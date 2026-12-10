@@ -48,15 +48,18 @@ study_declared_languages <- function(meta) {
 #' R packages declared in replication.yml
 #'
 #' Uses \code{paper.dependencies} and optional top-level \code{r_dependencies:}.
+#' Supports bare CRAN names and maps with \code{name:} plus \code{github:} or
+#' \code{url:} (see [parse_r_dependency_item()]). Returns package names only
+#' for probing; install uses [study_declared_r_dependency_specs()].
 #'
 #' @param meta Parsed replication metadata.
 #' @keywords internal
 study_declared_r_packages <- function(meta) {
-  yaml_string_list(
-    meta$paper$dependencies %||% NULL,
-    meta$r_dependencies %||% NULL,
-    meta$paper$r_dependencies %||% NULL
-  )
+  specs <- study_declared_r_dependency_specs(meta)
+  if (length(specs) == 0L) {
+    return(character(0))
+  }
+  unique(vapply(specs, function(s) s$name, character(1)))
 }
 
 #' Python packages declared in replication.yml

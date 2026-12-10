@@ -85,6 +85,75 @@ test_that("shiny_live_run_enabled reads replicate_shiny.live_run option", {
   })
 })
 
+test_that("shiny_live_run_disable_engines and for_engine gate Stata/Python", {
+  withr::with_options(list(
+    replicate_shiny.live_run = TRUE,
+    replicate_shiny.live_run_disable_engines = NULL
+  ), {
+    expect_identical(shiny_live_run_disable_engines(), character(0))
+    expect_true(shiny_live_run_for_engine("r"))
+    expect_true(shiny_live_run_for_engine("stata"))
+    expect_null(shiny_live_run_engines_footer_note())
+  })
+
+  withr::with_options(list(
+    replicate_shiny.live_run = TRUE,
+    replicate_shiny.live_run_disable_engines = c("stata", "python")
+  ), {
+    expect_equal(sort(shiny_live_run_disable_engines()), c("python", "stata"))
+    expect_true(shiny_live_run_for_engine("r"))
+    expect_true(shiny_live_run_for_engine("dataverse"))
+    expect_false(shiny_live_run_for_engine("stata"))
+    expect_false(shiny_live_run_for_engine("python"))
+    expect_false(shiny_live_run_for_engine("py"))
+    expect_match(
+      shiny_live_run_engine_disabled_message("stata"),
+      "Stata steps",
+      fixed = TRUE
+    )
+    expect_equal(
+      shiny_live_run_engines_footer_note(),
+      "Live Run on this server is deactivated for Stata and Python steps."
+    )
+  })
+
+  withr::with_options(list(
+    replicate_shiny.live_run = FALSE,
+    replicate_shiny.live_run_disable_engines = c("stata", "python")
+  ), {
+    expect_false(shiny_live_run_for_engine("r"))
+    expect_null(shiny_live_run_engines_footer_note())
+  })
+})
+
+test_that("save_local_shiny writes live_run_disable_engines", {
+  src <- shiny_app_dir()
+  skip_if_not(nzchar(src) && dir.exists(src), "inst/shiny not available")
+
+  dest <- tempfile("shiny-deploy-engines-")
+  dir.create(dest)
+  on.exit(unlink(dest, recursive = TRUE), add = TRUE)
+
+  save_local_shiny(
+    dest,
+    live_run = TRUE,
+    live_run_disable_engines = c("stata", "python")
+  )
+  opts <- readLines(file.path(dest, "deploy-options.R"))
+  expect_true(any(grepl("replicate_shiny.live_run = TRUE", opts, fixed = TRUE)))
+  expect_true(any(grepl(
+    'replicate_shiny.live_run_disable_engines = c("stata", "python")',
+    opts,
+    fixed = TRUE
+  )))
+  app_lines <- readLines(file.path(dest, "app.R"), warn = FALSE)
+  expect_true(any(grepl(
+    'replicate_shiny.live_run_disable_engines = c("stata", "python")',
+    app_lines,
+    fixed = TRUE
+  )))
+})
+
 test_that("save_local_shiny does not overwrite local.R", {
   src <- shiny_app_dir()
   skip_if_not(nzchar(src) && dir.exists(src), "inst/shiny not available")

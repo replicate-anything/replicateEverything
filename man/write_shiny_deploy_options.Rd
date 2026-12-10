@@ -7,6 +7,7 @@
 write_shiny_deploy_options(
   dest,
   live_run = TRUE,
+  live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,
   wzb_live_run_max_seconds = 600,
@@ -17,6 +18,10 @@ write_shiny_deploy_options(
 \item{dest}{Deploy directory.}
 
 \item{live_run}{If \code{TRUE}, enable Live Run; if \code{FALSE}, display-only.}
+
+\item{live_run_disable_engines}{Character vector of engines whose Live Run
+controls are greyed out even when \code{live_run = TRUE}
+(e.g. \code{c("stata", "python")}). Default none.}
 
 \item{feedback_enabled}{If \code{TRUE}, enable in-app feedback form and
 server-side CSV logging.}
@@ -36,5 +41,12 @@ Sets \code{options(replicate_shiny.live_run = ...)} and feedback options
 when the deployed \code{app.R} starts (always overwritten on deploy, like
 \code{BUNDLE_SHA}). Does \strong{not} require \code{local.R}; if present,
 \code{local.R} is sourced afterward and may override.
+}
+\details{
+For hosts with R but not Stata/Python (e.g. WZB), keep
+\code{live_run = TRUE} and pass
+\code{live_run_disable_engines = c("stata", "python")} so R Live Run stays
+available. Local full-stack deploys leave \code{live_run_disable_engines}
+empty.
 }
 \keyword{internal}

@@ -1,3 +1,34 @@
+# replicateEverything 0.7.61
+
+## Shiny Live Run: engine-aware disable (Stata / Python)
+
+* New option `replicate_shiny.live_run_disable_engines` greys out Live Run for
+  listed engines while leaving other engines runnable. Prefer this over global
+  `replicate_shiny.live_run = FALSE` when the host has R but not Stata/Python.
+* Helpers: [shiny_live_run_disable_engines()], [shiny_live_run_for_engine()],
+  [shiny_live_run_engine_disabled_message()], [shiny_live_run_engines_footer_note()].
+* [save_local_shiny()] / [write_shiny_deploy_options()] accept
+  `live_run_disable_engines = c("stata", "python")`. WZB deploy snippet:
+  `live_run = TRUE` plus that disable list. Footer when active:
+  **"Live Run on this server is deactivated for Stata and Python steps."**
+* Stata/Python steps show a **disabled** Run button (tooltip explains why);
+  R steps keep a normal Run control. [shiny_run_action()] enforces the same gate.
+
+## Explicit non-CRAN R dependencies in replication.yml
+
+* **`paper.dependencies` / `r_dependencies`:** bare strings remain CRAN
+  packages. Non-CRAN packages must declare an explicit source map with
+  `name:` plus `github: owner/repo` (optional `@ref`) or `url:`.
+  [install_dependencies()] installs declared GitHub/URL sources only after
+  interactive confirmation (`remotes::install_github` / `install_url`).
+  Non-interactive sessions do not silent-install; they stop with a message
+  naming the package and declared source.
+* Bare package names that are **not** on CRAN and lack `github:`/`url:` stop
+  with a contributor-facing error showing the yaml shape to add. The package
+  does not scrape or invent GitHub URLs from failed CRAN installs.
+* Live Run / Shiny still probe only (skip / maintainer hint when missing);
+  maintainer [install_dependencies()] remains the install path.
+
 # replicateEverything 0.7.60
 
 ## Clearer error when study GitHub repo is missing or private

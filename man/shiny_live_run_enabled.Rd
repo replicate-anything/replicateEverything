@@ -11,5 +11,12 @@ Logical scalar.
 }
 \description{
 Reads \code{options(replicate_shiny.live_run)}; default \code{TRUE}.
+This is the global switch. Prefer \code{\link[=shiny_live_run_for_engine]{shiny_live_run_for_engine()}} when
+deciding whether a specific step's Run control should be active —
+deployments can leave Live Run on for R while disabling Stata/Python via
+\code{options(replicate_shiny.live_run_disable_engines = c("stata", "python"))}.
+}
+\seealso{
+\code{\link[=shiny_live_run_for_engine]{shiny_live_run_for_engine()}}, \code{\link[=shiny_live_run_disable_engines]{shiny_live_run_disable_engines()}}
 }
 \keyword{internal}

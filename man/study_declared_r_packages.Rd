@@ -11,5 +11,8 @@ study_declared_r_packages(meta)
 }
 \description{
 Uses \code{paper.dependencies} and optional top-level \code{r_dependencies:}.
+Supports bare CRAN names and maps with \code{name:} plus \code{github:} or
+\code{url:} (see \code{\link[=parse_r_dependency_item]{parse_r_dependency_item()}}). Returns package names only
+for probing; install uses \code{\link[=study_declared_r_dependency_specs]{study_declared_r_dependency_specs()}}.
 }
 \keyword{internal}

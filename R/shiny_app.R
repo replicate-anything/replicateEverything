@@ -65,11 +65,182 @@ shiny_path_has_suffix <- function(path, suffix) {
 #' Whether the Shiny app allows live replication runs
 #'
 #' Reads \code{options(replicate_shiny.live_run)}; default \code{TRUE}.
+#' This is the global switch. Prefer [shiny_live_run_for_engine()] when
+#' deciding whether a specific step's Run control should be active —
+#' deployments can leave Live Run on for R while disabling Stata/Python via
+#' \code{options(replicate_shiny.live_run_disable_engines = c("stata", "python"))}.
 #'
 #' @return Logical scalar.
 #' @keywords internal
+#' @seealso [shiny_live_run_for_engine()], [shiny_live_run_disable_engines()]
 shiny_live_run_enabled <- function() {
   isTRUE(getOption("replicate_shiny.live_run", TRUE))
+}
+
+#' Normalize a Live Run engine token
+#'
+#' @param engine Engine / language token (e.g. \code{"Stata"}, \code{"py"}).
+#' @return Lowercase token: \code{"r"}, \code{"stata"}, \code{"python"},
+#'   \code{"mathematica"}, or another trimmed token. Empty input becomes
+#'   \code{"r"}.
+#' @keywords internal
+normalize_shiny_live_run_engine <- function(engine = NULL) {
+  eng <- tolower(trimws(as.character(engine[[1L]] %||% engine %||% "")))
+  if (!nzchar(eng) || identical(eng, "dataverse")) {
+    return("r")
+  }
+  if (identical(eng, "py")) {
+    return("python")
+  }
+  if (eng %in% c("wolfram", "wolframscript")) {
+    return("mathematica")
+  }
+  eng
+}
+
+#' Engines with Live Run disabled in this Shiny deployment
+#'
+#' Reads \code{options(replicate_shiny.live_run_disable_engines)}. Default is
+#' no engine-specific disable (\code{character(0)}). Tokens are normalized
+#' with [normalize_shiny_live_run_engine()]. Typical WZB server config:
+#' \code{options(replicate_shiny.live_run_disable_engines = c("stata", "python"))}
+#' with \code{replicate_shiny.live_run = TRUE} so R steps remain runnable.
+#'
+#' @return Character vector of disabled engine tokens.
+#' @keywords internal
+#' @seealso [shiny_live_run_for_engine()], [write_shiny_deploy_options()]
+shiny_live_run_disable_engines <- function() {
+  raw <- getOption("replicate_shiny.live_run_disable_engines", NULL)
+  if (is.null(raw)) {
+    return(character(0))
+  }
+  toks <- unlist(raw, use.names = FALSE)
+  if (!length(toks)) {
+    return(character(0))
+  }
+  unique(vapply(toks, normalize_shiny_live_run_engine, character(1), USE.NAMES = FALSE))
+}
+
+#' Whether Live Run is allowed for a given engine
+#'
+#' Requires the global [shiny_live_run_enabled()] switch and that
+#' \code{engine} is not listed in [shiny_live_run_disable_engines()].
+#'
+#' @param engine Engine / language token (default \code{"r"}).
+#' @return Logical scalar.
+#' @keywords internal
+shiny_live_run_for_engine <- function(engine = NULL) {
+  if (!shiny_live_run_enabled()) {
+    return(FALSE)
+  }
+  eng <- normalize_shiny_live_run_engine(engine)
+  !(eng %in% shiny_live_run_disable_engines())
+}
+
+#' Tooltip / gate message when Live Run is disabled for an engine
+#'
+#' @param engine Engine / language token.
+#' @return Character scalar, bracket style matching [step_shiny_run_message()].
+#' @keywords internal
+shiny_live_run_engine_disabled_message <- function(engine = NULL) {
+  eng <- normalize_shiny_live_run_engine(engine)
+  label <- switch(
+    eng,
+    stata = "Stata",
+    python = "Python",
+    r = "R",
+    mathematica = "Mathematica",
+    {
+      if (!nzchar(eng)) {
+        "this engine"
+      } else {
+        paste0(toupper(substr(eng, 1L, 1L)), substr(eng, 2L, nchar(eng)))
+      }
+    }
+  )
+  sprintf("[live run not available on shiny for %s steps]", label)
+}
+
+#' Format engine labels for a short footer / banner note
+#'
+#' @param engines Character vector of engine tokens.
+#' @return Character scalar like \code{"Stata and Python"}, or \code{""}.
+#' @keywords internal
+format_shiny_live_run_engine_labels <- function(engines) {
+  if (!length(engines)) {
+    return("")
+  }
+  labels <- vapply(
+    engines,
+    function(eng) {
+      switch(
+        normalize_shiny_live_run_engine(eng),
+        stata = "Stata",
+        python = "Python",
+        r = "R",
+        mathematica = "Mathematica",
+        {
+          e <- normalize_shiny_live_run_engine(eng)
+          paste0(toupper(substr(e, 1L, 1L)), substr(e, 2L, nchar(e)))
+        }
+      )
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
+  labels <- unique(labels[nzchar(labels)])
+  if (!length(labels)) {
+    return("")
+  }
+  if (length(labels) == 1L) {
+    return(labels[[1L]])
+  }
+  if (length(labels) == 2L) {
+    return(paste(labels, collapse = " and "))
+  }
+  paste0(
+    paste(labels[-length(labels)], collapse = ", "),
+    ", and ",
+    labels[[length(labels)]]
+  )
+}
+
+#' Footer note when Live Run is engine-restricted
+#'
+#' Shown when global Live Run is on but
+#' [shiny_live_run_disable_engines()] is non-empty. Returns \code{NULL}
+#' when the policy is inactive (full Live Run or global display-only).
+#'
+#' @return Character scalar or \code{NULL}.
+#' @keywords internal
+shiny_live_run_engines_footer_note <- function() {
+  if (!shiny_live_run_enabled()) {
+    return(NULL)
+  }
+  disabled <- shiny_live_run_disable_engines()
+  if (!length(disabled)) {
+    return(NULL)
+  }
+  labels <- format_shiny_live_run_engine_labels(disabled)
+  if (!nzchar(labels)) {
+    return(NULL)
+  }
+  paste0(
+    "Live Run on this server is deactivated for ",
+    labels,
+    " steps."
+  )
+}
+
+#' Serialize a character vector for deploy-options.R
+#' @keywords internal
+format_r_character_vector_literal <- function(x) {
+  x <- as.character(unlist(x, use.names = FALSE) %||% character(0))
+  x <- x[!is.na(x)]
+  if (!length(x)) {
+    return("character(0)")
+  }
+  paste0("c(", paste(encodeString(x, quote = '"'), collapse = ", "), ")")
 }
 
 #' Source deploy-options.R and local.R from a Shiny deploy directory
@@ -113,8 +284,17 @@ source_shiny_deploy_config <- function(dir) {
 #' \code{BUNDLE_SHA}). Does **not** require \code{local.R}; if present,
 #' \code{local.R} is sourced afterward and may override.
 #'
+#' For hosts with R but not Stata/Python (e.g. WZB), keep
+#' \code{live_run = TRUE} and pass
+#' \code{live_run_disable_engines = c("stata", "python")} so R Live Run stays
+#' available. Local full-stack deploys leave \code{live_run_disable_engines}
+#' empty.
+#'
 #' @param dest Deploy directory.
 #' @param live_run If \code{TRUE}, enable Live Run; if \code{FALSE}, display-only.
+#' @param live_run_disable_engines Character vector of engines whose Live Run
+#'   controls are greyed out even when \code{live_run = TRUE}
+#'   (e.g. \code{c("stata", "python")}). Default none.
 #' @param feedback_enabled If \code{TRUE}, enable in-app feedback form and
 #'   server-side CSV logging.
 #' @param feedback_file Relative or absolute feedback CSV path.
@@ -127,6 +307,7 @@ source_shiny_deploy_config <- function(dir) {
 write_shiny_deploy_options <- function(
   dest,
   live_run = TRUE,
+  live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,
   wzb_live_run_max_seconds = 600,
@@ -137,6 +318,13 @@ write_shiny_deploy_options <- function(
   if (!nzchar(feedback_file)) {
     feedback_file <- SHINY_FEEDBACK_DEFAULT_FILE
   }
+  disable_engines <- unique(vapply(
+    as.character(unlist(live_run_disable_engines, use.names = FALSE) %||% character(0)),
+    normalize_shiny_live_run_engine,
+    character(1),
+    USE.NAMES = FALSE
+  ))
+  disable_engines <- disable_engines[nzchar(disable_engines)]
 
   pkg_info <- package_build_info(package)
   lib_path <- package_library_path(package)
@@ -154,6 +342,7 @@ write_shiny_deploy_options <- function(
       format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
     ),
     "# Sourced at app startup (no local.R required). Optional local.R may override.",
+    "# WZB (R only): live_run = TRUE + live_run_disable_engines = c(\"stata\", \"python\").",
     ""
   )
 
@@ -168,6 +357,10 @@ write_shiny_deploy_options <- function(
   lines <- c(
     stamp,
     sprintf("options(replicate_shiny.live_run = %s)", live_txt),
+    sprintf(
+      "options(replicate_shiny.live_run_disable_engines = %s)",
+      format_r_character_vector_literal(disable_engines)
+    ),
     sprintf("options(replicate_shiny.feedback_enabled = %s)", feedback_txt),
     sprintf("options(replicate_shiny.feedback_in_app_enabled = %s)", feedback_txt),
     sprintf(
@@ -194,6 +387,7 @@ write_shiny_deploy_options <- function(
   writeLines(lines, file.path(dest, "deploy-options.R"), useBytes = TRUE)
   invisible(list(
     live_run = isTRUE(live_run),
+    live_run_disable_engines = disable_engines,
     feedback_enabled = isTRUE(feedback_enabled),
     feedback_file = feedback_file,
     wzb_live_run_max_seconds = limit_seconds,
@@ -216,6 +410,7 @@ write_shiny_deploy_options <- function(
 bake_shiny_app_deploy_options <- function(
   app_path,
   live_run = TRUE,
+  live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,
   wzb_live_run_max_seconds = 600
@@ -228,6 +423,13 @@ bake_shiny_app_deploy_options <- function(
   if (!nzchar(feedback_file)) {
     feedback_file <- SHINY_FEEDBACK_DEFAULT_FILE
   }
+  disable_engines <- unique(vapply(
+    as.character(unlist(live_run_disable_engines, use.names = FALSE) %||% character(0)),
+    normalize_shiny_live_run_engine,
+    character(1),
+    USE.NAMES = FALSE
+  ))
+  disable_engines <- disable_engines[nzchar(disable_engines)]
   live_txt <- if (isTRUE(live_run)) "TRUE" else "FALSE"
   feedback_txt <- if (isTRUE(feedback_enabled)) "TRUE" else "FALSE"
   limit_seconds <- suppressWarnings(as.numeric(wzb_live_run_max_seconds[[1L]] %||% wzb_live_run_max_seconds))
@@ -240,6 +442,10 @@ bake_shiny_app_deploy_options <- function(
     "# BAKED_DEPLOY_OPTIONS_START",
     "# Written by save_local_shiny(); redeploy overwrites. No local.R required.",
     sprintf("options(replicate_shiny.live_run = %s)", live_txt),
+    sprintf(
+      "options(replicate_shiny.live_run_disable_engines = %s)",
+      format_r_character_vector_literal(disable_engines)
+    ),
     sprintf("options(replicate_shiny.feedback_enabled = %s)", feedback_txt),
     sprintf("options(replicate_shiny.feedback_in_app_enabled = %s)", feedback_txt),
     sprintf(
@@ -401,6 +607,8 @@ parse_shiny_deep_link_from_search <- function(url_search) {
 #' @param overwrite If `TRUE`, replace existing app files except `local.R`.
 #' @param live_run If `TRUE` (default), deployed app shows Live Run controls;
 #'   if `FALSE`, display-only deployment.
+#' @param live_run_disable_engines Engines to grey out for Live Run even when
+#'   `live_run = TRUE` (e.g. `c("stata", "python")` on WZB). Default none.
 #' @param feedback_enabled If `TRUE` (default for server deploys), enable the
 #'   in-app feedback form and CSV logging at `feedback_file`. Interactive
 #'   [run_shiny_app()] leaves feedback off unless you set options yourself.
@@ -416,12 +624,19 @@ parse_shiny_deep_link_from_search <- function(url_search) {
 #' # After install_github("replicate-anything/replicateEverything"):
 #' save_local_shiny("/srv/shiny/replicate", live_run = FALSE, feedback_enabled = TRUE)
 #' save_local_shiny("/srv/shiny/replicate", live_run = TRUE) # feedback ON by default
+#' # WZB: R Live Run on; Stata/Python Live Run off
+#' save_local_shiny(
+#'   "/srv/shiny/replicate",
+#'   live_run = TRUE,
+#'   live_run_disable_engines = c("stata", "python")
+#' )
 #' }
 save_local_shiny <- function(
   dest = getwd(),
   package = "replicateEverything",
   overwrite = TRUE,
   live_run = TRUE,
+  live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = "data/feedback.csv",
   wzb_live_run_max_seconds = 600
@@ -461,6 +676,7 @@ save_local_shiny <- function(
   bake_shiny_app_deploy_options(
     dest_app,
     live_run = live_run,
+    live_run_disable_engines = live_run_disable_engines,
     feedback_enabled = feedback_enabled,
     feedback_file = feedback_file,
     wzb_live_run_max_seconds = wzb_live_run_max_seconds
@@ -488,12 +704,30 @@ save_local_shiny <- function(
   write_shiny_deploy_options(
     dest,
     live_run = live_run,
+    live_run_disable_engines = live_run_disable_engines,
     feedback_enabled = feedback_enabled,
     feedback_file = feedback_file,
     wzb_live_run_max_seconds = wzb_live_run_max_seconds,
     package = package
   )
-  mode_label <- if (isTRUE(live_run)) "live run" else "display-only"
+  disable_engines <- unique(vapply(
+    as.character(unlist(live_run_disable_engines, use.names = FALSE) %||% character(0)),
+    normalize_shiny_live_run_engine,
+    character(1),
+    USE.NAMES = FALSE
+  ))
+  disable_engines <- disable_engines[nzchar(disable_engines)]
+  mode_label <- if (!isTRUE(live_run)) {
+    "display-only"
+  } else if (length(disable_engines)) {
+    paste0(
+      "live run (disabled: ",
+      paste(disable_engines, collapse = "/"),
+      ")"
+    )
+  } else {
+    "live run"
+  }
   feedback_label <- if (isTRUE(feedback_enabled)) "feedback on" else "feedback off"
   message(
     "Shiny app written to ", dest,

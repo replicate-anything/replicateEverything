@@ -2,11 +2,12 @@
 % Please edit documentation in R/maintainer_dependencies.R
 \name{install_study_r_packages}
 \alias{install_study_r_packages}
-\title{Install CRAN packages declared for a study}
+\title{Install R packages declared for a study (CRAN and explicit non-CRAN)}
 \usage{
-install_study_r_packages(meta)
+install_study_r_packages(meta, ask = NULL)
 }
 \description{
-Install CRAN packages declared for a study
+Bare names install from CRAN. Maps with \code{github:} / \code{url:} ask for
+confirmation when interactive (see \code{\link[=install_r_dependency_specs]{install_r_dependency_specs()}}).
 }
 \keyword{internal}

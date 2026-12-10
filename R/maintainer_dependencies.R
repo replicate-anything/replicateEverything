@@ -26,39 +26,16 @@ with_maintainer_install_opts <- function(code) {
   force(code)
 }
 
-#' Install CRAN packages declared for a study
+#' Install R packages declared for a study (CRAN and explicit non-CRAN)
+#'
+#' Bare names install from CRAN. Maps with \code{github:} / \code{url:} ask for
+#' confirmation when interactive (see [install_r_dependency_specs()]).
 #' @keywords internal
-install_study_r_packages <- function(meta) {
-  pkgs <- study_declared_r_packages(meta)
-  pkgs <- unique(pkgs[nzchar(pkgs)])
-  if (length(pkgs) == 0L) {
-    return(invisible(TRUE))
-  }
-  missing <- pkgs[
-    !vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)
-  ]
-  if (length(missing) == 0L) {
-    message("R packages already satisfied: ", paste(pkgs, collapse = ", "))
-    return(invisible(TRUE))
-  }
-  old_repos <- getOption("repos")
-  on.exit(options(repos = old_repos), add = TRUE)
-  if (is.null(old_repos) || identical(old_repos[["CRAN"]], "@CRAN@")) {
-    options(repos = c(CRAN = "https://cloud.r-project.org"))
-  }
-  message("Installing R packages: ", paste(missing, collapse = ", "))
-  utils::install.packages(missing, quiet = TRUE)
-  still <- missing[
-    !vapply(missing, requireNamespace, logical(1), quietly = TRUE)
-  ]
-  if (length(still) > 0L) {
-    stop(
-      "Unable to install R packages: ",
-      paste(still, collapse = ", "),
-      call. = FALSE
-    )
-  }
-  invisible(TRUE)
+install_study_r_packages <- function(meta, ask = NULL) {
+  install_r_dependency_specs(
+    study_declared_r_dependency_specs(meta),
+    ask = ask
+  )
 }
 
 #' Install Python packages declared for a study
@@ -126,9 +103,10 @@ install_package_dependencies <- function(meta, ctx) {
 
 #' Install dependencies for one folder-backed or registry study
 #'
-#' Maintainer setup only. Installs declared R CRAN packages, Python pip
-#' packages, and runs study Stata install scripts (\code{install_stata_deps.do})
-#' once. Works for **folder-backed** and **package-backed** registry studies.
+#' Maintainer setup only. Installs declared R packages (CRAN strings, or maps
+#' with explicit \code{github:}/\code{url:}), Python pip packages, and runs
+#' study Stata install scripts (\code{install_stata_deps.do}) once. Works for
+#' **folder-backed** and **package-backed** registry studies.
 #' Does **not** build display outputs — use [build_study_outputs()] for that.
 #'
 #' Live Run and Shiny probe dependencies only; call this function (or
@@ -384,6 +362,12 @@ install_registry_dependencies <- function(
 #' [build_outputs()] / [validate_outputs()] scope pattern: pass a study
 #' location to install for one study, or \code{what = "everywhere"} to install
 #' for every study in the registry index (see [load_index()]).
+#'
+#' R packages in \code{paper.dependencies} may be bare CRAN names or maps with
+#' \code{name:} plus \code{github:} / \code{url:}. Declared non-CRAN sources
+#' require interactive confirmation; non-interactive sessions fail instead of
+#' silent-installing. Bare names that are not on CRAN must be rewritten with an
+#' explicit source (no GitHub guessing).
 #'
 #' @param what Study DOI, registry handle, local path, or GitHub slug
 #'   (default \code{"."}, the current working directory); or

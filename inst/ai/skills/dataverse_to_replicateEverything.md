@@ -521,7 +521,7 @@ Goal: a fresh machine or Shiny server should run prep + tables + figures **witho
 | Engine | Where to declare | How it installs |
 |--------|------------------|-----------------|
 | **Stata** | `stata_packages:` (SSC ado names) | Maintainers: `install_dependencies(doi)` â€” package auto-installs from SSC and probes before live Run |
-| **R** | `paper.dependencies:` (CRAN only) | `install_dependencies(doi)` or `build_study_outputs(install_deps=TRUE)` |
+| **R** | `paper.dependencies:` (CRAN strings; non-CRAN via `name:` + `github:`/`url:`) | `install_dependencies(doi)` or `build_study_outputs(install_deps=TRUE)` |
 | **Python** | `python_dependencies:` (study-wide) **or** entry-level `dependencies:` on `engine: python` rows | Same maintainer install API â†’ `pip install` |
 
 **Do not** put Stata SSC package names (`reghdfe`, `estout`, `ftools`) in R `dependencies` â€” replicateEverything only installs CRAN packages for `engine: r` entries and paper-level R deps.

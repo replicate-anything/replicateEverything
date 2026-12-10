@@ -31,13 +31,26 @@ In Shiny, use **Check system compatibility** above the tables list. When somethi
 
 ## Install dependencies for one study
 
-Use **one function** for folder-backed and package-backed registry studies (R CRAN, Python pip, Stata `install_stata_deps.do`):
+Use **one function** for folder-backed and package-backed registry studies (R packages, Python pip, Stata `install_stata_deps.do`):
 
 ```{r}
 install_dependencies("10.1017/S0003055426101749")
 install_dependencies("10.1371/journal.pone.0278337")  # package-backed too
 install_dependencies("path/to/study-repo")
 ```
+
+R dependencies in `replication.yml` are CRAN names by default. Non-CRAN packages must declare an explicit source (no guessing from failed CRAN installs):
+
+```yaml
+paper:
+  dependencies:
+    - ggplot2
+    - name: excheckr
+      github: owner/repo
+    # or: url: https://example.com/pkg_1.0.tar.gz
+```
+
+`install_dependencies()` prompts before installing declared GitHub/URL sources in an interactive session; non-interactive sessions fail with a clear message instead of silent-installing. Live Run still probes only.
 
 This does **not** rebuild display artifacts — only dependencies. After setup, build artifacts with the kind-specific builder (paths differ by design):
 

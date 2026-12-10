@@ -7,6 +7,7 @@
 bake_shiny_app_deploy_options(
   app_path,
   live_run = TRUE,
+  live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,
   wzb_live_run_max_seconds = 600
@@ -16,6 +17,10 @@ bake_shiny_app_deploy_options(
 \item{app_path}{Path to the deployed \code{app.R}.}
 
 \item{live_run}{If \code{TRUE}, enable Live Run; if \code{FALSE}, display-only.}
+
+\item{live_run_disable_engines}{Character vector of engines whose Live Run
+controls are greyed out even when \code{live_run = TRUE}
+(e.g. \code{c("stata", "python")}). Default none.}
 
 \item{feedback_enabled}{If \code{TRUE}, enable in-app feedback form and
 server-side CSV logging.}

@@ -485,8 +485,134 @@ ensure_replicate_everything <- function() {
 # configure_registry_source() is cheap path wiring and stays on the critical path.
 configure_registry_source()
 
+# Prefer package helpers when installed; fall back to the same option protocol
+# so early app.R startup works before feedback_pkg_fn is defined.
+shiny_live_run_pkg_fn <- function(name) {
+  if (!requireNamespace("replicateEverything", quietly = TRUE)) {
+    return(NULL)
+  }
+  ns <- asNamespace("replicateEverything")
+  if (exists(name, envir = ns, inherits = FALSE)) {
+    get(name, envir = ns, inherits = FALSE)
+  } else {
+    NULL
+  }
+}
+
 shiny_live_run_enabled <- function() {
+  fn <- shiny_live_run_pkg_fn("shiny_live_run_enabled")
+  if (is.function(fn)) {
+    return(isTRUE(fn()))
+  }
   isTRUE(getOption("replicate_shiny.live_run", TRUE))
+}
+
+shiny_normalize_live_run_engine <- function(engine = NULL) {
+  eng <- tolower(trimws(as.character(engine[[1]] %||% engine %||% "")))
+  if (!nzchar(eng) || identical(eng, "dataverse")) {
+    return("r")
+  }
+  if (identical(eng, "py")) {
+    return("python")
+  }
+  if (eng %in% c("wolfram", "wolframscript")) {
+    return("mathematica")
+  }
+  eng
+}
+
+shiny_live_run_disable_engines <- function() {
+  fn <- shiny_live_run_pkg_fn("shiny_live_run_disable_engines")
+  if (is.function(fn)) {
+    return(as.character(fn()))
+  }
+  raw <- getOption("replicate_shiny.live_run_disable_engines", NULL)
+  if (is.null(raw)) {
+    return(character(0))
+  }
+  unique(vapply(
+    unlist(raw, use.names = FALSE),
+    shiny_normalize_live_run_engine,
+    character(1),
+    USE.NAMES = FALSE
+  ))
+}
+
+shiny_live_run_for_engine <- function(engine = NULL) {
+  fn <- shiny_live_run_pkg_fn("shiny_live_run_for_engine")
+  if (is.function(fn)) {
+    return(isTRUE(fn(engine)))
+  }
+  if (!shiny_live_run_enabled()) {
+    return(FALSE)
+  }
+  eng <- shiny_normalize_live_run_engine(engine)
+  !(eng %in% shiny_live_run_disable_engines())
+}
+
+shiny_live_run_engine_disabled_message <- function(engine = NULL) {
+  fn <- shiny_live_run_pkg_fn("shiny_live_run_engine_disabled_message")
+  if (is.function(fn)) {
+    return(as.character(fn(engine))[[1]] %||% "")
+  }
+  eng <- shiny_normalize_live_run_engine(engine)
+  label <- switch(
+    eng,
+    stata = "Stata",
+    python = "Python",
+    r = "R",
+    mathematica = "Mathematica",
+    "this engine"
+  )
+  sprintf("[live run not available on shiny for %s steps]", label)
+}
+
+shiny_live_run_engines_footer_note <- function() {
+  fn <- shiny_live_run_pkg_fn("shiny_live_run_engines_footer_note")
+  if (is.function(fn)) {
+    note <- fn()
+    if (is.null(note) || !nzchar(as.character(note)[[1]] %||% "")) {
+      return(NULL)
+    }
+    return(as.character(note)[[1]])
+  }
+  if (!shiny_live_run_enabled()) {
+    return(NULL)
+  }
+  disabled <- shiny_live_run_disable_engines()
+  if (!length(disabled)) {
+    return(NULL)
+  }
+  labels <- vapply(disabled, function(eng) {
+    switch(
+      shiny_normalize_live_run_engine(eng),
+      stata = "Stata",
+      python = "Python",
+      r = "R",
+      mathematica = "Mathematica",
+      shiny_normalize_live_run_engine(eng)
+    )
+  }, character(1))
+  labels <- unique(labels[nzchar(labels)])
+  if (!length(labels)) {
+    return(NULL)
+  }
+  joined <- if (length(labels) == 1L) {
+    labels[[1]]
+  } else if (length(labels) == 2L) {
+    paste(labels, collapse = " and ")
+  } else {
+    paste0(paste(labels[-length(labels)], collapse = ", "), ", and ", labels[[length(labels)]])
+  }
+  paste0("Live Run on this server is deactivated for ", joined, " steps.")
+}
+
+shiny_live_run_engines_footer_note_ui <- function() {
+  note <- shiny_live_run_engines_footer_note()
+  if (is.null(note) || !nzchar(note)) {
+    return(NULL)
+  }
+  tags$span(note)
 }
 
 using_local_replicate_everything <- function() {
@@ -854,6 +980,7 @@ app_build_footer_ui <- function() {
         # Reactive slot: a health-bar rendering failure shows a discreet
         # maintainer note here instead of a red Shiny error banner up top.
         uiOutput("app_footer_health_note", inline = TRUE),
+        shiny_live_run_engines_footer_note_ui(),
         shiny_app_stale_footer_note_ui()
       )
     )
@@ -9107,9 +9234,15 @@ server <- function(input, output, session) {
         if (shiny_live_run_enabled()) {
           run_title <- "Run live replication"
           long_mark <- NULL
+          engine_live_ok <- shiny_live_run_for_engine(engine)
           if (!isTRUE(shiny_run_on)) {
             run_btn(
               title = shiny_run_msg %||% "[live run not available on shiny]",
+              enabled = FALSE
+            )
+          } else if (!isTRUE(engine_live_ok)) {
+            run_btn(
+              title = shiny_live_run_engine_disabled_message(engine),
               enabled = FALSE
             )
           } else {
@@ -9388,16 +9521,19 @@ server <- function(input, output, session) {
                     step_gap$engine %||% req_eng
                   )
                 } else if (shiny_live_run_enabled()) {
-                  if (step_blocked || !isTRUE(shiny_run_on)) {
+                  step_engine_live_ok <- shiny_live_run_for_engine(step_engine)
+                  if (step_blocked || !isTRUE(shiny_run_on) || !isTRUE(step_engine_live_ok)) {
                     actionButton(
                       paste0("data_run_", safe_id),
                       "Run",
                       class = step_action_btn_class(unavailable = TRUE),
                       disabled = "disabled",
-                      title = if (!isTRUE(shiny_run_on) && !step_blocked) {
+                      title = if (step_blocked) {
+                        step_blocked_reason
+                      } else if (!isTRUE(shiny_run_on)) {
                         shiny_run_msg %||% "[live run not available on shiny]"
                       } else {
-                        step_blocked_reason
+                        shiny_live_run_engine_disabled_message(step_engine)
                       }
                     )
                   } else {
@@ -9792,6 +9928,14 @@ server <- function(input, output, session) {
   run_live_replication <- function(doi, what, language = "r") {
     if (!shiny_live_run_enabled()) {
       state$selected_result <- simpleError("Live Run is disabled in this deployment.")
+      state$selected_source <- "live"
+      state$progress <- NULL
+      return(invisible(NULL))
+    }
+    if (!shiny_live_run_for_engine(language)) {
+      state$selected_result <- simpleError(
+        shiny_live_run_engine_disabled_message(language)
+      )
       state$selected_source <- "live"
       state$progress <- NULL
       return(invisible(NULL))

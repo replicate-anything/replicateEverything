@@ -47,7 +47,8 @@ List with \code{ok}, \code{ok_to_execute}, \code{gate},
 \code{message}, optional live result fields, and estimate metadata.
 }
 \description{
-Gates (in order): \code{shiny_run: false}, padlock/hammer gap, study
+Gates (in order): \code{shiny_run: false}, engine Live Run policy
+(\code{replicate_shiny.live_run_disable_engines}), padlock/hammer gap, study
 compatibility, then long-run estimate. When gates pass and
 \code{execute = TRUE}, runs leaf-only live display
 (\code{prefer = "live"}) and resolves via \code{\link[=resolve_replication_display]{resolve_replication_display()}}.

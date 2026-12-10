@@ -37,6 +37,13 @@ Single maintainer entry point for dependency setup. Mirrors the
 location to install for one study, or \code{what = "everywhere"} to install
 for every study in the registry index (see \code{\link[=load_index]{load_index()}}).
 }
+\details{
+R packages in \code{paper.dependencies} may be bare CRAN names or maps with
+\code{name:} plus \code{github:} / \code{url:}. Declared non-CRAN sources
+require interactive confirmation; non-interactive sessions fail instead of
+silent-installing. Bare names that are not on CRAN must be rewritten with an
+explicit source (no GitHub guessing).
+}
 \examples{
 \dontrun{
 install_dependencies("10.1017/S0003055403000534")

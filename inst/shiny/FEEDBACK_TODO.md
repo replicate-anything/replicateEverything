@@ -19,7 +19,8 @@ Local interactive runs hide the tab by default.
 ```r
 replicateEverything::save_local_shiny(
   "/path/to/ipi/replicate",
-  live_run = FALSE,          # display-only when preferred
+  live_run = TRUE,
+  live_run_disable_engines = c("stata", "python"),  # WZB: R on; Stata/Python off
   feedback_enabled = TRUE    # default; comments ON
 )
 ```

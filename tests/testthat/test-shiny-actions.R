@@ -112,6 +112,37 @@ test_that("shiny_run_action skips shiny_run: false without live execute", {
   expect_match(out$message, "live run not available", fixed = TRUE)
 })
 
+test_that("shiny_run_action skips disabled Live Run engines", {
+  local_mocked_bindings(
+    get_replication_meta = function(...) list(paper = list(doi = "10.0/example")),
+    find_replication_entry = function(...) {
+      list(id = "tab_1_stata", engine = "stata", shiny_run = TRUE)
+    },
+    load_replication_for_display = function(...) {
+      stop("should not live-run when engine is disabled")
+    },
+    .package = "replicateEverything"
+  )
+  withr::with_options(list(
+    replicate_shiny.live_run = TRUE,
+    replicate_shiny.live_run_disable_engines = c("stata", "python")
+  ), {
+    out <- shiny_run_action(
+      "10.0/example",
+      "tab_1_stata",
+      language = "stata",
+      check_compatibility = FALSE,
+      on_wzb = FALSE,
+      execute = TRUE
+    )
+    expect_false(out$ok)
+    expect_false(out$ok_to_execute)
+    expect_true(out$skipped)
+    expect_equal(out$gate, "live_run_engine")
+    expect_match(out$message, "Stata steps", fixed = TRUE)
+  })
+})
+
 test_that("shiny_run_action hard-blocks long estimates on WZB and soft-warns locally", {
   chrome <- list(
     displayable = TRUE,

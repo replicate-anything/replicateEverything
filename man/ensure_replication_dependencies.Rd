@@ -15,7 +15,9 @@ ensure_replication_dependencies(
 
 \item{paper_meta}{Optional paper-level metadata list.}
 
-\item{install_missing}{Logical. Install missing CRAN packages when \code{TRUE}.}
+\item{install_missing}{Logical. Install missing packages when \code{TRUE}
+(maintainer path only). Non-CRAN sources require an explicit
+\code{github:}/\code{url:} declaration and interactive confirmation.}
 }
 \value{
 Invisibly \code{TRUE}.

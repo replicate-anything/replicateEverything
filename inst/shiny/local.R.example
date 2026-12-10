@@ -12,6 +12,15 @@
 # save_local_shiny(dest, live_run = FALSE) writes deploy-options.R (display-only prod).
 # Override here only when you need a different mode than deploy-options.R:
 # options(replicate_shiny.live_run = TRUE)
+#
+# WZB (R available; Stata/Python not wired): keep Live Run on for R, disable
+# Stata/Python only — prefer this over global live_run = FALSE:
+# options(
+#   replicate_shiny.live_run = TRUE,
+#   replicate_shiny.live_run_disable_engines = c("stata", "python")
+# )
+# Local full-stack: clear the disable list (or omit the option):
+# options(replicate_shiny.live_run_disable_engines = character(0))
 
 # --- Monorepo development (sibling registry/ and rep-* study folders) ---
 # Paths relative to the shiny app directory (monorepo layout):

@@ -399,7 +399,7 @@ Before drafting yaml, **search the entire study tree** (delivered folder and/or 
 
 | Engine | Search patterns (examples) | Yaml destination |
 |--------|---------------------------|------------------|
-| **R** | `library(`, `require(`, `requireNamespace(`, `::` on package names | `paper.dependencies:` (study-wide CRAN list) |
+| **R** | `library(`, `require(`, `requireNamespace(`, `::` on package names | `paper.dependencies:` (study-wide; CRAN strings or maps with `github:`/`url:`) |
 | **Stata** | `ssc install`, `net install`, `ado install`, `github install`; commands like `reghdfe`, `esttab`, `eststo`, `ftools`, `ivreg2`, `outreg2` | `stata_packages:` (study-wide SSC ado names) |
 | **Python** | `^import `, `^from ` in `.py`; notebook `pip install`; `requirements.txt` | `python_dependencies:` (study-wide PyPI names) |
 | **All** | Author README / `README.txt` “Requirements”, “Software”, numbered install steps | Cross-check; README often lists Stata SSC stacks authors forgot to script |
@@ -423,11 +423,11 @@ rg -n "pip install|!pip" code/ --glob "*.{py,ipynb}"
 
 **Deduplicate into three lists:**
 
-1. **R (CRAN)** — package names only (not Stata ado names).
+1. **R** — CRAN package names as bare strings. Non-CRAN packages must use an explicit map (`name:` + `github: owner/repo` or `url:`); never leave a bare name that is not on CRAN (replicateEverything will not invent a GitHub URL).
 2. **Stata (SSC)** — ado command names for `stata_packages:` (e.g. `reghdfe`, `estout`, `ftools`). When **`reghdfe` appears anywhere in `.do` files, also list `require`** — SSC `reghdfe` 6.x depends on it and tables fail at runtime without it even when `help reghdfe` works. replicateEverything auto-installs from SSC and auto-probes (`which` + `help`; refreshes the `ftools` / `reghdfe` / `require` stack when needed).
 3. **Python (PyPI)** — distribution names (`scikit-learn`, not `sklearn`).
 
-**Do not** put Stata ado names in `paper.dependencies` or R `dependencies:` — replicateEverything installs CRAN packages for R only.
+**Do not** put Stata ado names in `paper.dependencies` or R `dependencies:`.
 
 ### Step 4b — Construct `replication.yml`
 
@@ -447,6 +447,9 @@ paper:
   dependencies:
     - ggplot2
     - haven
+    # Non-CRAN only with an explicit source (never invent a GitHub URL):
+    # - name: somepkg
+    #   github: owner/repo
 
 repo: replicate-anything/rep-10.1177-00491241211036161
 
@@ -660,7 +663,7 @@ Maintainers: `install_dependencies(doi)` once. Live Run and Shiny probe only.
 | Field | Example | Purpose |
 |-------|---------|-------------|
 | `languages:` | `[r, python]` | Engines for system compatibility check |
-| `dependencies:` (paper) | `[ggplot2]` | R CRAN packages |
+| `dependencies:` (paper) | `[ggplot2]` or `{name: pkg, github: owner/repo}` | R packages (CRAN string, or explicit `github:`/`url:`) |
 | `python_dependencies:` | `[pandas]` | Pip packages (study-wide; preferred over per-entry lists) |
 | `code:` ending in `.py` / `.ipynb` | `code/fig_1.py` | Python engine |
 | `format:` | `format_fig_1` or `code/helpers/format_stata.R` | Display step when artifact is HTML/PNG |

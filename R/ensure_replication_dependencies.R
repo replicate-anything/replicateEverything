@@ -2,7 +2,9 @@
 #'
 #' @param replication_meta A single replication entry from \code{replication.yml}.
 #' @param paper_meta Optional paper-level metadata list.
-#' @param install_missing Logical. Install missing CRAN packages when \code{TRUE}.
+#' @param install_missing Logical. Install missing packages when \code{TRUE}
+#'   (maintainer path only). Non-CRAN sources require an explicit
+#'   \code{github:}/\code{url:} declaration and interactive confirmation.
 #'
 #' @importFrom stats na.omit
 #'
@@ -13,61 +15,56 @@ ensure_replication_dependencies <- function(
   paper_meta = NULL,
   install_missing = FALSE
 ) {
-  deps <- character(0)
-
+  specs <- list()
   if (!is.null(paper_meta) && !is.null(paper_meta$dependencies)) {
-    deps <- c(deps, unlist(paper_meta$dependencies, use.names = FALSE))
+    specs <- c(specs, parse_r_dependency_specs(paper_meta$dependencies))
   }
 
   if (!is.null(replication_meta) && !is.null(replication_meta$dependencies)) {
     # Entry-level dependencies are engine-specific (Stata SSC, pip, etc.).
     if (identical(replication_engine(replication_meta, paper_meta), "r")) {
-      deps <- c(deps, unlist(replication_meta$dependencies, use.names = FALSE))
+      specs <- c(specs, parse_r_dependency_specs(replication_meta$dependencies))
     }
   }
 
-  deps <- unique(na.omit(as.character(deps)))
-  deps <- deps[nzchar(deps)]
-
-  if (length(deps) == 0) {
+  if (length(specs) == 0L) {
     return(invisible(TRUE))
   }
 
-  missing <- deps[!vapply(deps, requireNamespace, logical(1), quietly = TRUE)]
+  # Deduplicate by package name (first declaration wins).
+  seen <- character(0)
+  uniq <- list()
+  for (spec in specs) {
+    if (spec$name %in% seen) {
+      next
+    }
+    seen <- c(seen, spec$name)
+    uniq[[length(uniq) + 1L]] <- spec
+  }
+  specs <- uniq
 
-  if (length(missing) == 0) {
+  names <- vapply(specs, function(s) s$name, character(1))
+  missing_idx <- which(
+    !vapply(names, requireNamespace, logical(1), quietly = TRUE)
+  )
+
+  if (length(missing_idx) == 0L) {
     return(invisible(TRUE))
   }
+
+  missing_names <- names[missing_idx]
 
   if (!install_missing) {
     stop(
       "Missing required replication dependencies: ",
-      paste(missing, collapse = ", "),
+      paste(missing_names, collapse = ", "),
       ".\n\n",
       maintainer_dependency_hint(),
       call. = FALSE
     )
   }
 
-  old_repos <- getOption("repos")
-  on.exit(options(repos = old_repos), add = TRUE)
-  if (is.null(old_repos) || identical(old_repos[["CRAN"]], "@CRAN@")) {
-    options(repos = c(CRAN = "https://cloud.r-project.org"))
-  }
-
-  utils::install.packages(missing, quiet = TRUE)
-
-  still_missing <- missing[
-    !vapply(missing, requireNamespace, logical(1), quietly = TRUE)
-  ]
-
-  if (length(still_missing) > 0) {
-    stop(
-      "Unable to install required replication dependencies: ",
-      paste(still_missing, collapse = ", ")
-    )
-  }
-
+  install_r_dependency_specs(specs[missing_idx])
   invisible(TRUE)
 }
 

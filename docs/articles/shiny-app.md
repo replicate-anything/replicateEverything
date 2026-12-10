@@ -108,9 +108,27 @@ This writes `deploy-options.R` with
 and shows a subtle banner. Use `live_run = TRUE` (the default) when the
 server should execute replications on demand.
 
+When the host has **R but not Stata/Python** (WZB), keep Live Run on and
+disable only those engines:
+
+``` r
+save_local_shiny(
+  "/srv/shiny/replicate",
+  live_run = TRUE,
+  live_run_disable_engines = c("stata", "python")
+)
+```
+
+That writes
+`options(replicate_shiny.live_run_disable_engines = c("stata", "python"))`.
+R steps keep a working Run control; Stata/Python steps show a greyed Run
+button with a tooltip. The footer notes:
+“Live Run on this server is deactivated for Stata and Python steps.”
+
 For local development, set `options(replicate_shiny.live_run = TRUE)` in
 `local.R` if you copied a display-only deploy bundle but want Live Run
-while developing (see `local.R.example`).
+while developing (see `local.R.example`). Clear
+`replicate_shiny.live_run_disable_engines` for a full-stack local host.
 
 ### Server update workflow
 

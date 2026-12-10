@@ -311,7 +311,8 @@ shiny_display_action <- function(
 
 #' Shared Shiny Live Run button action
 #'
-#' Gates (in order): \code{shiny_run: false}, padlock/hammer gap, study
+#' Gates (in order): \code{shiny_run: false}, engine Live Run policy
+#' (\code{replicate_shiny.live_run_disable_engines}), padlock/hammer gap, study
 #' compatibility, then long-run estimate. When gates pass and
 #' \code{execute = TRUE}, runs leaf-only live display
 #' (\code{prefer = "live"}) and resolves via [resolve_replication_display()].
@@ -406,6 +407,25 @@ shiny_run_action <- function(
       skipped = TRUE,
       message = msg,
       error = simpleError(msg)
+    ))
+  }
+
+  eng <- tolower(trimws(as.character(language[[1L]] %||% language %||% "")))
+  if (!nzchar(eng) && !is.null(entry)) {
+    eng <- tryCatch(audit_replication_engine(entry), error = function(e) "r")
+  }
+  if (!isTRUE(shiny_live_run_for_engine(eng))) {
+    msg <- if (!shiny_live_run_enabled()) {
+      "Live Run is disabled in this deployment."
+    } else {
+      shiny_live_run_engine_disabled_message(eng)
+    }
+    return(empty_ok(
+      gate = "live_run_engine",
+      skipped = TRUE,
+      message = msg,
+      error = simpleError(msg),
+      engine = normalize_shiny_live_run_engine(eng)
     ))
   }
 
