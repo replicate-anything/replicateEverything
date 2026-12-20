@@ -10,6 +10,14 @@ infer_result_format <- function(object, type) {
     return("ggplot")
   }
 
+  # Multi-panel figures (egg::ggarrange, gtable) are lists/grobs, not ggplot.
+  if (identical(as.character(type[[1]] %||% type), "figure") &&
+      (inherits(object, "gtable") || inherits(object, "grob") ||
+         inherits(object, "arrangelist") ||
+         (is.list(object) && !is.data.frame(object)))) {
+    return("plot")
+  }
+
   if (inherits(object, "stata_replication_result")) {
     path <- object$output_path %||% object$smcl_path %||% NULL
     if (!is.null(path) && stata_output_is_image(path)) {

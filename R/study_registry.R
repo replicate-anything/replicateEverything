@@ -209,15 +209,20 @@ resolve_study_root <- function(location) {
 #' Detect study layout from a local repository root
 #' @keywords internal
 detect_study_kind_from_root <- function(study_root) {
+  yml <- file.path(study_root, "replication.yml")
+  if (file.exists(yml)) {
+    meta <- tryCatch(yaml::read_yaml(yml), error = function(e) NULL)
+    if (!is.null(meta) && isTRUE(is_package_replication(meta))) {
+      return("package")
+    }
+    return("folder")
+  }
   if (file.exists(file.path(study_root, "DESCRIPTION"))) {
     return("package")
   }
-  if (file.exists(file.path(study_root, "replication.yml"))) {
-    return("folder")
-  }
   stop(
     "Not a recognized study repository: ", study_root,
-    " (expected replication.yml or DESCRIPTION).",
+    " (expected replication.yml).",
     call. = FALSE
   )
 }

@@ -32,11 +32,11 @@ Heart of contributing a study under **Contributing replications**. Gold shape: [
 
 Create `replication.yml` before filling the repo with materials. Declare paper metadata, `maintainer:`, `collections:`, `languages:`, and a unified `steps:` DAG that points at originals (URLs, Dataverse file ids, `engine: dataverse`) rather than shipping binaries.
 
-Field-level contract and examples: [Folder replication checklist](folder-replication-checklist.html) or [Package replication checklist](package-replication-checklist.html). Stata engines: [Stata replications](stata-replications.html).
+Field-level contract and examples: [Folder replication checklist](folder-replication-checklist.html). Stata engines: [Stata replications](stata-replications.html). Canonical folders are `code/`, `data/`, and `outputs/`; yaml names any remapped path.
 
 ### 2. Then make `code/` and `data/` (if any)
 
-Add step scripts under `code/` (thin runners; pure `make_*` / `format_*`). Add `data/` only when files must live in-repo. Prefer package fetch helpers over study-local download scripts — see **Wire, do not ship** below.
+Add step scripts under `code/` (thin runners; pure `make_*` / `format_*`). Add `data/` only when files must live in-repo. If scripts or data live elsewhere, point yaml at those paths. Prefer package fetch helpers over study-local download scripts — see **Wire, do not ship** below.
 
 ### 3. Then bake (creates `outputs/`)
 
@@ -50,6 +50,8 @@ check_and_bake_study(".", build_artifacts = TRUE)
 ```
 
 That validates the yaml DAG and writes display products under `outputs/` (plus `manifest.json`). Do not invent a parallel bake path in the study.
+
+Optional but valued: published-value checks under `truth/` + `tests/substantive/` (partial coverage OK). See [Folder replication checklist — Substantive checks](folder-replication-checklist.html#substantive-published-value-checks).
 
 ### 4. Then share
 
@@ -149,6 +151,5 @@ Yaml DAG rules (`steps:`, `outputs:`, `parents:`, format children): see [Folder 
 ## Next
 
 - [Folder replication checklist](folder-replication-checklist.html)
-- [Package replication checklist](package-replication-checklist.html)
 - [Stata replications](stata-replications.html)
 - [Reanalysis and extension studies](reanalysis-studies.html)

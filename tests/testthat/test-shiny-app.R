@@ -219,6 +219,37 @@ test_that("parse_shiny_deep_link_from_search accepts handle and ignores legacy w
   expect_null(link$language)
 })
 
+test_that("shiny_deep_link_study_key prefers URL-safe handle over slash DOI", {
+  index <- data.frame(
+    folder = c("10.1017_s0003055403000534", "rep-template"),
+    handle = c("10.1017_s0003055403000534", "rep-template"),
+    doi = c("10.1017/s0003055403000534", ""),
+    stringsAsFactors = FALSE
+  )
+  expect_equal(
+    shiny_deep_link_study_key("10.1017/s0003055403000534", index = index),
+    "10.1017_s0003055403000534"
+  )
+  expect_equal(
+    shiny_deep_link_study_key("10.1017_s0003055403000534", index = index),
+    "10.1017_s0003055403000534"
+  )
+  expect_equal(
+    shiny_deep_link_study_key("rep-template", index = index),
+    "rep-template"
+  )
+  # Unknown slash DOI kept (normalized); no invented handle.
+  expect_equal(
+    shiny_deep_link_study_key("10.9999/unknown", index = index),
+    "10.9999/unknown"
+  )
+})
+
+test_that("parse_shiny_deep_link_from_search accepts folder-style underscore DOI", {
+  link <- parse_shiny_deep_link_from_search("?doi=10.1017_s0003055403000534")
+  expect_equal(link$doi, "10.1017_s0003055403000534")
+})
+
 test_that("parse_shiny_deep_link_from_search ignores path prefixes and what", {
   # Host mounts under /ipi/replicate/; only the search string is parsed.
   link <- parse_shiny_deep_link_from_search(

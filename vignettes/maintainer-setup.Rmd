@@ -31,11 +31,11 @@ In Shiny, use **Check system compatibility** above the tables list. When somethi
 
 ## Install dependencies for one study
 
-Use **one function** for folder-backed and package-backed registry studies (R packages, Python pip, Stata `install_stata_deps.do`):
+Use **one function** for registry studies (R packages, Python pip, Stata `install_stata_deps.do`):
 
 ```{r}
 install_dependencies("10.1017/S0003055426101749")
-install_dependencies("10.1371/journal.pone.0278337")  # package-backed too
+install_dependencies("10.1371/journal.pone.0278337")
 install_dependencies("path/to/study-repo")
 ```
 
@@ -52,14 +52,13 @@ paper:
 
 `install_dependencies()` prompts before installing declared GitHub/URL sources in an interactive session; non-interactive sessions fail with a clear message instead of silent-installing. Live Run still probes only.
 
-This does **not** rebuild display artifacts — only dependencies. After setup, build artifacts with the kind-specific builder (paths differ by design):
+This does **not** rebuild display artifacts — only dependencies. After setup, build artifacts with:
 
 ```{r}
-build_study_outputs("path/to/folder-study", install_deps = TRUE)
-build_study_outputs("rep1371journalpone0278337", install_deps = TRUE)
+build_study_outputs("path/to/study", install_deps = TRUE)
 ```
 
-Folder-backed studies write under `outputs/`; package-backed studies use `inst/report/outputs/` (or legacy `inst/report/artifacts/`).
+Display files go to the default `outputs/` unless yaml `outputs:` names another path.
 
 ## Install dependencies for every registry study
 
@@ -69,7 +68,7 @@ On a shared audit or Shiny server, run once:
 install_dependencies("everywhere")
 ```
 
-Covers folder- and package-backed entries. Failures are collected per DOI; other studies continue.
+Covers every registry study. Failures are collected per DOI; other studies continue.
 
 ## Point R at Python and Stata permanently
 
@@ -109,8 +108,7 @@ See also *Meet the functions*, the folder replication checklist, and `inst/ai/sk
 
 ## Register studies in the central registry (maintainer)
 
-There is **no study-local registry handoff** — not `registry/` in a
-folder-backed repo, not `inst/registry/` in a package. Contributors validate
+There is **no study-local registry handoff**. Contributors validate
 with [check_and_bake_study()]; a maintainer with a local checkout of the
 [registry repository](https://github.com/replicate-anything/registry) uses
 [register_study()] to validate then write the stub **directly from the study's

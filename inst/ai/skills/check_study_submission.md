@@ -9,7 +9,7 @@ description: >-
 
 # Check a study submission
 
-Maintainer / review pass for a folder-backed (or package-backed) study before
+Maintainer / review pass for a yaml-mapped study before
 Shiny and registry sync. Companion to `folder_replication.md` and
 `include_study_in_registry.md` — those teach how to build; this teaches how to
 **reject or request fixes**.

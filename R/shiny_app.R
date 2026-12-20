@@ -556,15 +556,107 @@ coerce_shiny_deep_link <- function(x) {
   NULL
 }
 
+#' Prefer a URL-safe registry key for Shiny deep links
+#'
+#' Journal DOIs contain \code{/}, which becomes \code{\%2F} in query strings and
+#' can break on some reverse proxies. Registry \code{handle}/\code{folder} values
+#' already use underscores (e.g. \code{10.1017_s0003055403000534}) or \code{rep-*}
+#' slugs. Prefer those when present; fall back to the normalized DOI.
+#'
+#' Inbound parsing still accepts raw slash DOIs and \code{\%2F}-encoded values.
+#'
+#' @param key DOI or handle.
+#' @param index Optional registry index data frame. When \code{NULL}, uses
+#'   \code{load_index()} if available.
+#' @return Character scalar for \code{?doi=} (no slash when a handle exists).
+#' @keywords internal
+shiny_deep_link_study_key <- function(key, index = NULL) {
+  key <- trimws(as.character(key %||% ""))
+  if (!nzchar(key)) {
+    return("")
+  }
+  if (is.null(index)) {
+    index <- tryCatch(load_index(), error = function(e) NULL)
+  }
+  if (is.data.frame(index) && nrow(index) > 0L) {
+    index <- ensure_index_handles(index)
+    norm <- tryCatch(normalize_doi(key), error = function(e) tolower(key))
+    hit <- NULL
+    if ("doi" %in% names(index)) {
+      index_dois <- as.character(index$doi %||% "")
+      normalized_index <- vapply(index_dois, function(x) {
+        x <- trimws(x)
+        if (!nzchar(x)) {
+          return(NA_character_)
+        }
+        tryCatch(normalize_doi(x), error = function(e) x)
+      }, character(1))
+      row <- index[!is.na(normalized_index) & normalized_index == norm, , drop = FALSE]
+      if (nrow(row) > 0L) {
+        hit <- row
+      }
+    }
+    if (is.null(hit) && "handle" %in% names(index)) {
+      row <- index[tolower(as.character(index$handle)) == tolower(key), , drop = FALSE]
+      if (nrow(row) > 0L) {
+        hit <- row
+      }
+    }
+    if (is.null(hit) && "folder" %in% names(index)) {
+      row <- index[tolower(as.character(index$folder)) == tolower(key), , drop = FALSE]
+      if (nrow(row) > 0L) {
+        hit <- row
+      }
+    }
+    # Folder-style DOI alias: 10.1017_s000... ↔ 10.1017/s000...
+    if (is.null(hit) && grepl("^10\\.[0-9]+_", key)) {
+      doi_alias <- tryCatch(
+        normalize_doi(gsub("_", "/", key, fixed = TRUE)),
+        error = function(e) gsub("_", "/", key, fixed = TRUE)
+      )
+      if ("doi" %in% names(index)) {
+        index_dois <- as.character(index$doi %||% "")
+        normalized_index <- vapply(index_dois, function(x) {
+          x <- trimws(x)
+          if (!nzchar(x)) {
+            return(NA_character_)
+          }
+          tryCatch(normalize_doi(x), error = function(e) x)
+        }, character(1))
+        row <- index[
+          !is.na(normalized_index) & normalized_index == doi_alias,
+          ,
+          drop = FALSE
+        ]
+        if (nrow(row) > 0L) {
+          hit <- row
+        }
+      }
+    }
+    if (!is.null(hit) && nrow(hit) > 0L) {
+      handle <- trimws(as.character(hit$handle[[1]] %||% hit$folder[[1]] %||% ""))
+      if (nzchar(handle) && !grepl("/", handle, fixed = TRUE)) {
+        return(handle)
+      }
+    }
+  }
+  if (!grepl("/", key, fixed = TRUE)) {
+    return(key)
+  }
+  tryCatch(normalize_doi(key), error = function(e) key)
+}
+
 #' Extract study deep-link key from a parsed query list
 #'
 #' Query contract (path prefix such as \code{/ipi/replicate/} is irrelevant;
 #' only the search string matters):
 #' \itemize{
-#'   \item \code{doi} — study DOI (preferred), or
+#'   \item \code{doi} — study DOI or URL-safe registry handle/folder, or
 #'   \item \code{handle} — registry handle / study key when there is no DOI
 #' }
 #' Legacy \code{what} / \code{language} query params are ignored if present.
+#' Prefer emitting underscore handles (see [shiny_deep_link_study_key()]); raw
+#' slash DOIs remain accepted for bookmarks.
 #'
 #' @param query_list Named list from \code{parse_shiny_query_string()}.
 #' @return List with \code{doi} (study key: DOI or handle), or \code{NULL}.

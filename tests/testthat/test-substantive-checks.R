@@ -101,3 +101,91 @@ test_that("check_replication reports substantive check coverage", {
     expect_true(any(grepl("Recommended: tests/substantive/", substantive$message)))
   })
 })
+
+test_that("resolve_step_truth_path finds truth CSV and yaml pointer", {
+  tmp <- withr::local_tempdir()
+  dir.create(file.path(tmp, "truth"), recursive = TRUE)
+  writeLines(
+    "claim_id,value_published\nt1_a,1.23\n",
+    file.path(tmp, "truth", "tab_1.csv")
+  )
+  writeLines(
+    c(
+      "paper:",
+      "  doi: 10.9999/truth-demo",
+      "steps:",
+      "- id: tab_1",
+      "  type: table",
+      "  truth: truth/tab_1.csv",
+      "- id: tab_2",
+      "  type: table"
+    ),
+    file.path(tmp, "replication.yml")
+  )
+  expect_true(nzchar(resolve_step_truth_path(tmp, "tab_1")))
+  expect_true(file.exists(resolve_step_truth_path(tmp, "tab_1")))
+  expect_identical(resolve_step_truth_path(tmp, "tab_2"), "")
+  truth <- load_step_truth(tmp, "tab_1")
+  expect_equal(as.numeric(truth$value_published), 1.23)
+  expect_identical(truth_expected_column(truth, "published"), "value_published")
+  expect_identical(truth_expected_column(truth, "corrected"), "value_published")
+})
+
+test_that("invoke_substantive_check_fn honors Coppock truth= formal", {
+  seen <- new.env(parent = emptyenv())
+  seen$truth <- NULL
+  fn <- function(object, truth = c("corrected", "published")) {
+    truth <- match.arg(truth)
+    seen$truth <- truth
+    invisible(TRUE)
+  }
+  invoke_substantive_check_fn(fn, list())
+  expect_identical(seen$truth, "corrected")
+  invoke_substantive_check_fn(fn, list(), truth = "published")
+  expect_identical(seen$truth, "published")
+
+  plain <- function(object) invisible(TRUE)
+  expect_true(isTRUE(invoke_substantive_check_fn(plain, list(), truth = "published")))
+})
+
+test_that("Coppock-style substantive script runs with one-arg package call", {
+  study_root <- normalizePath(
+    file.path(testthat::test_path(".."), "..", "..", "coppock_etal_2017"),
+    winslash = "/",
+    mustWork = FALSE
+  )
+  skip_if_not(dir.exists(study_root), "coppock_etal_2017 missing")
+  skip_if_not(
+    file.exists(file.path(study_root, "tests/substantive/tab_1.R")),
+    "Coppock substantive check missing"
+  )
+  skip_if_not(requireNamespace("tibble", quietly = TRUE), "tibble missing")
+  skip_if_not(requireNamespace("purrr", quietly = TRUE), "purrr missing")
+  skip_if_not(requireNamespace("stringr", quietly = TRUE), "stringr missing")
+
+  fake <- data.frame(
+    did_not_respond = c(264, 272, 536),
+    invited = c(50, 50, 100),
+    n_initial = c(995, 985, 1980),
+    responded = c(731, 713, 1444),
+    responded_to_invitation = c(39, 33, 72)
+  )
+  ok <- run_substantive_check(
+    fake,
+    doi = "10.1017/pan.2016.6",
+    what = "tab_1",
+    study_root = study_root
+  )
+  expect_true(ok$checked)
+  expect_true(ok$ok)
+
+  pub <- run_substantive_check(
+    fake,
+    doi = "10.1017/pan.2016.6",
+    what = "tab_1",
+    study_root = study_root,
+    truth = "published"
+  )
+  expect_true(pub$checked)
+  expect_true(pub$ok)
+})

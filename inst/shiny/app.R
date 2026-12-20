@@ -1590,6 +1590,7 @@ empty_registry_index <- function() {
 
 # Shared with collection filter UI / baked shiny_studies.json ui block.
 ALL_STUDIES_COLLECTION <- "__all_studies__"
+LOCAL_STUDIES_COLLECTION <- "__local__"
 
 #' Load Studies list from registry-baked shiny_studies.json (no live yaml)
 load_studies_session_data <- function() {
@@ -1633,11 +1634,57 @@ load_studies_session_data <- function() {
   if (!length(collection_choices)) {
     collection_choices <- c("All studies" = ALL_STUDIES_COLLECTION)
   }
+  collection_choices <- studies_collection_choices_with_local(collection_choices)
   list(
     cache = cache,
     index = index,
     select_choices = select_choices,
     collection_choices = collection_choices
+  )
+}
+
+#' Prepend Local onto Studies collection choices when a local study exists
+studies_collection_choices_with_local <- function(choices) {
+  available <- tryCatch(
+    isTRUE(replicate_fn("shiny_studies_local_collection_available")),
+    error = function(e) {
+      root <- tryCatch(replicate_fn("find_local_study_root"), error = function(e2) NULL)
+      !is.null(root) && length(root) && dir.exists(root)
+    }
+  )
+  merged <- tryCatch(
+    replicate_fn(
+      "shiny_studies_add_local_collection_choice",
+      choices,
+      available = available
+    ),
+    error = function(e) {
+      if (!isTRUE(available) || !is.character(choices)) {
+        return(choices)
+      }
+      if (LOCAL_STUDIES_COLLECTION %in% unname(choices)) {
+        return(choices)
+      }
+      local_named <- c("Local" = LOCAL_STUDIES_COLLECTION)
+      all_idx <- which(unname(choices) == ALL_STUDIES_COLLECTION)
+      if (length(all_idx)) {
+        i <- all_idx[[1]]
+        return(c(choices[seq_len(i)], local_named, choices[-seq_len(i)]))
+      }
+      c(local_named, choices)
+    }
+  )
+  if (is.character(merged) && length(merged)) {
+    return(merged)
+  }
+  choices
+}
+
+#' Local study keys for the Studies "Local" collection filter
+studies_local_filter_keys <- function() {
+  tryCatch(
+    as.character(replicate_fn("shiny_studies_local_filter_keys")),
+    error = function(e) character(0)
   )
 }
 
@@ -3318,12 +3365,38 @@ filter_index_by_collection <- function(index_df, collection = "") {
   index_df[keep, , drop = FALSE]
 }
 
-shiny_deep_link_query_list <- function(doi) {
-  doi_norm <- tryCatch(
-    replicate_fn("normalize_doi", doi),
-    error = function(e) trimws(as.character(doi))
+#' Prefer registry handle/folder (URL-safe: `_` not `/`) for share / deep links.
+shiny_deep_link_study_key <- function(key, index_df = registry_index) {
+  key <- trimws(as.character(key %||% ""))
+  if (!nzchar(key)) {
+    return("")
+  }
+  tryCatch(
+    replicate_fn("shiny_deep_link_study_key", key, index = index_df),
+    error = function(e) {
+      row <- tryCatch(
+        registry_index_row_for(key, index_df),
+        error = function(err) NULL
+      )
+      if (!is.null(row) && nrow(row) > 0L) {
+        handle <- trimws(as.character(row$handle[[1]] %||% row$folder[[1]] %||% ""))
+        if (nzchar(handle) && !grepl("/", handle, fixed = TRUE)) {
+          return(handle)
+        }
+      }
+      if (!grepl("/", key, fixed = TRUE)) {
+        return(key)
+      }
+      tryCatch(
+        replicate_fn("normalize_doi", key),
+        error = function(err) key
+      )
+    }
   )
-  list(doi = doi_norm)
+}
+
+shiny_deep_link_query_list <- function(doi) {
+  list(doi = shiny_deep_link_study_key(doi))
 }
 
 parse_shiny_deep_link_from_search <- function(url_search) {
@@ -3378,6 +3451,238 @@ link_icon_svg <- function() {
     '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>',
     "</svg>"
   ))
+}
+
+#' Magnifying-glass icon for Display action buttons
+display_action_icon_svg <- function() {
+  HTML(paste0(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" ',
+    'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" ',
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ',
+    'class="step-action-icon">',
+    '<circle cx="11" cy="11" r="7"></circle>',
+    '<path d="M20 20l-3.5-3.5"></path>',
+    "</svg>"
+  ))
+}
+
+#' Play / execute icon for Run action buttons
+run_action_icon_svg <- function() {
+  HTML(paste0(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" ',
+    'viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ',
+    'class="step-action-icon">',
+    '<path d="M8 5.14v13.72L19 12 8 5.14z"></path>',
+    "</svg>"
+  ))
+}
+
+display_action_button_label <- function() {
+  tagList(
+    display_action_icon_svg(),
+    tags$span(class = "visually-hidden", "Display")
+  )
+}
+
+run_action_button_label <- function() {
+  tagList(
+    run_action_icon_svg(),
+    tags$span(class = "visually-hidden", "Run")
+  )
+}
+
+#' Compact Studies-column header: icon + tooltip title
+audit_status_check_icon_svg <- function() {
+  HTML(paste0(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" ',
+    'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" ',
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+    '<path d="M20 6L9 17l-5-5"></path>',
+    "</svg>"
+  ))
+}
+
+audit_status_cross_icon_svg <- function() {
+  HTML(paste0(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" ',
+    'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" ',
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+    '<path d="M18 6L6 18"></path>',
+    '<path d="M6 6l12 12"></path>',
+    "</svg>"
+  ))
+}
+
+#' Human label for engine token in audit tooltips / badge titles
+exhibit_audit_engine_label <- function(engine = NULL) {
+  eng <- tolower(trimws(as.character(engine %||% "")))
+  if (!nzchar(eng)) {
+    return("")
+  }
+  switch(
+    eng,
+    r = "R",
+    stata = "Stata",
+    python = "Python",
+    mathematica = "Mathematica",
+    wolfram = "Mathematica",
+    wolframscript = "Mathematica",
+    paste0(toupper(substr(eng, 1L, 1L)), substring(eng, 2L))
+  )
+}
+
+#' Prefix audit tooltip with engine name when known
+exhibit_audit_title <- function(msg, engine = NULL) {
+  lab <- exhibit_audit_engine_label(engine)
+  if (!nzchar(lab)) {
+    return(as.character(msg))
+  }
+  paste0(lab, ": ", msg)
+}
+
+#' CSS class for engine-pick status rim (build / verified for that engine)
+exhibit_engine_pick_status_class <- function(entry = NULL) {
+  audit <- tryCatch(
+    replicate_fn("exhibit_entry_audit_status", entry),
+    error = function(e) list(build_ok = NA, verified = NA)
+  )
+  if (isTRUE(audit$verified)) {
+    "engine-pick-verified"
+  } else if (isFALSE(audit$verified)) {
+    "engine-pick-verified-fail"
+  } else if (isTRUE(audit$build_ok)) {
+    "engine-pick-build-ok"
+  } else if (isFALSE(audit$build_ok)) {
+    "engine-pick-build-fail"
+  } else {
+    "engine-pick-audit-unknown"
+  }
+}
+
+#' Tooltip describing one engine badge's audit state
+exhibit_engine_pick_status_title <- function(engine, entry = NULL) {
+  lab <- exhibit_audit_engine_label(engine)
+  if (!nzchar(lab)) {
+    lab <- "Engine"
+  }
+  audit <- tryCatch(
+    replicate_fn("exhibit_entry_audit_status", entry),
+    error = function(e) list(build_ok = NA, verified = NA)
+  )
+  if (isTRUE(audit$verified)) {
+    paste0(lab, ": verified")
+  } else if (isFALSE(audit$verified)) {
+    paste0(lab, ": ground-truth check failed")
+  } else if (isTRUE(audit$build_ok)) {
+    paste0(lab, ": build ok (not verified)")
+  } else if (isFALSE(audit$build_ok)) {
+    paste0(lab, ": build failed")
+  } else {
+    paste0(lab, ": not audited")
+  }
+}
+
+#' Compact pass/fail/neutral mark for exhibit-row audit status
+exhibit_audit_bool_mark <- function(
+  value,
+  title_true,
+  title_false,
+  title_na,
+  pass_class = "exhibit-audit-build"
+) {
+  if (isTRUE(value)) {
+    tags$span(
+      class = paste("exhibit-audit-status", pass_class),
+      title = title_true,
+      `aria-label` = title_true,
+      audit_status_check_icon_svg()
+    )
+  } else if (isFALSE(value)) {
+    tags$span(
+      class = "exhibit-audit-status exhibit-audit-fail",
+      title = title_false,
+      `aria-label` = title_false,
+      audit_status_cross_icon_svg()
+    )
+  } else {
+    tags$span(
+      class = "exhibit-audit-status exhibit-audit-na",
+      title = title_na,
+      `aria-label` = title_na,
+      "\u2014"
+    )
+  }
+}
+
+#' Runtime mark for exhibit-row audit timing
+exhibit_audit_runtime_mark <- function(audit, engine = NULL) {
+  label <- trimws(as.character(audit$runtime_label %||% ""))
+  timed_out <- isTRUE(audit$timed_out)
+  if (!nzchar(label) && !timed_out) {
+    return(tags$span(
+      class = "exhibit-audit-runtime exhibit-audit-na",
+      title = exhibit_audit_title("No audit runtime recorded", engine),
+      `aria-label` = exhibit_audit_title("No audit runtime recorded", engine),
+      "\u2014"
+    ))
+  }
+  if (!nzchar(label) && timed_out) {
+    label <- "timeout"
+  }
+  tags$span(
+    class = paste(
+      "exhibit-audit-runtime",
+      if (timed_out) "exhibit-audit-timeout" else NULL
+    ),
+    title = if (timed_out) {
+      exhibit_audit_title(paste0("Audit timed out / maxed out: ", label), engine)
+    } else {
+      exhibit_audit_title(paste0("Last audit runtime: ", label), engine)
+    },
+    label
+  )
+}
+
+#' Compact build / verified / timing cluster for one Tables & figures row
+#'
+#' Status follows the currently selected engine's TOC/audit entry (not an
+#' AND across bilingual siblings).
+exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL) {
+  if (is.null(engine) || !nzchar(as.character(engine %||% ""))) {
+    engine <- tryCatch(entry_engine(entry), error = function(e) NULL)
+  }
+  audit <- tryCatch(
+    replicate_fn("exhibit_entry_audit_status", entry),
+    error = function(e) {
+      list(
+        build_ok = NA,
+        verified = NA,
+        runtime_seconds = NA_real_,
+        timed_out = FALSE,
+        timeout_seconds = NA_real_,
+        runtime_label = ""
+      )
+    }
+  )
+  tags$span(
+    class = "exhibit-audit-cluster",
+    title = NULL,
+    exhibit_audit_bool_mark(
+      audit$build_ok,
+      title_true = exhibit_audit_title("Build audit passed", engine),
+      title_false = exhibit_audit_title("Build audit failed or timed out", engine),
+      title_na = exhibit_audit_title("Build audit unknown", engine),
+      pass_class = "exhibit-audit-build"
+    ),
+    exhibit_audit_bool_mark(
+      audit$verified,
+      title_true = exhibit_audit_title("Numbers verified against ground truth", engine),
+      title_false = exhibit_audit_title("Ground-truth check failed", engine),
+      title_na = exhibit_audit_title("Ground-truth verification N/A", engine),
+      pass_class = "exhibit-audit-verified"
+    ),
+    exhibit_audit_runtime_mark(audit, engine = engine)
+  )
 }
 
 share_link_ui <- function(params, title = "Link to this page") {
@@ -4052,6 +4357,29 @@ registry_index_row_for <- function(key, index_df = registry_index) {
       return(row)
     }
   }
+  # Folder-style DOI alias used in share URLs: 10.1017_s000... → 10.1017/s000...
+  if (grepl("^10\\.[0-9]+_", key) && "doi" %in% names(index_df)) {
+    doi_alias <- tryCatch(
+      replicate_fn("normalize_doi", gsub("_", "/", key, fixed = TRUE)),
+      error = function(e) gsub("_", "/", key, fixed = TRUE)
+    )
+    index_dois <- as.character(index_df$doi %||% "")
+    normalized_index <- vapply(index_dois, function(x) {
+      x <- trimws(x)
+      if (!nzchar(x)) {
+        return(NA_character_)
+      }
+      tryCatch(replicate_fn("normalize_doi", x), error = function(e) x)
+    }, character(1))
+    row <- index_df[
+      !is.na(normalized_index) & normalized_index == doi_alias,
+      ,
+      drop = FALSE
+    ]
+    if (nrow(row) > 0L) {
+      return(row)
+    }
+  }
   empty
 }
 
@@ -4199,7 +4527,55 @@ read_local_registry_stub <- function(folder) {
   NULL
 }
 
+#' Prefer prebuilt registry/exhibit_toc/<folder>.json when present (fast list load)
+read_study_exhibit_toc_entries <- function(stub, folder = NULL, repo = DEFAULT_REGISTRY_REPO) {
+  ref <- as.character(
+    (stub$paper$study_ref %||% stub$study_ref %||% list("main"))[[1]] %||% "main"
+  )
+  lookup <- stub$paper$doi %||% stub$paper$study_handle %||% NULL
+  doi <- if (!is.null(lookup) && length(lookup) && nzchar(as.character(lookup[[1]] %||% lookup))) {
+    as.character(lookup[[1]] %||% lookup)
+  } else {
+    NULL
+  }
+  folder_key <- folder
+  if (is.null(folder_key) || !nzchar(as.character(folder_key[[1]] %||% ""))) {
+    folder_key <- stub$folder %||% stub$handle %||% NULL
+  }
+  registry_root <- getOption("replicateEverything.registry_root", NULL)
+  toc <- tryCatch(
+    replicate_fn(
+      "load_study_exhibit_toc",
+      doi = doi,
+      folder = folder_key,
+      registry_root = registry_root,
+      registry_repo = repo,
+      ref = ref
+    ),
+    error = function(e) NULL
+  )
+  if (is.null(toc)) {
+    return(NULL)
+  }
+  entries <- tryCatch(
+    replicate_fn("study_exhibit_toc_as_entries", toc),
+    error = function(e) NULL
+  )
+  if (is.null(entries) || !length(entries)) {
+    return(NULL)
+  }
+  attr(entries, "from_exhibit_toc") <- TRUE
+  if (is.list(toc$sidebar) && length(toc$sidebar)) {
+    attr(entries, "sidebar_labels") <- as.character(unlist(toc$sidebar, use.names = FALSE))
+  }
+  entries
+}
+
 read_local_study_replication_index <- function(stub, folder, repo = DEFAULT_REGISTRY_REPO) {
+  toc_entries <- read_study_exhibit_toc_entries(stub, folder = folder, repo = repo)
+  if (!is.null(toc_entries) && length(toc_entries) > 0L) {
+    return(toc_entries)
+  }
   lookup <- stub$paper$doi %||% stub$paper$study_handle %||% NULL
   if (is.null(lookup) || !length(lookup) || !nzchar(as.character(lookup[[1]] %||% lookup))) {
     return(NULL)
@@ -4319,6 +4695,11 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
   )
 
   if (is_folder_study) {
+    # Prefer prebuilt exhibit TOC (local or remote) before full yaml enrich.
+    toc_reps <- read_study_exhibit_toc_entries(stub, folder = folder, repo = repo)
+    if (!is.null(toc_reps) && length(toc_reps) > 0L) {
+      return(toc_reps)
+    }
     local_reps <- read_local_study_replication_index(stub, folder, repo = repo)
     if (!is.null(local_reps) && length(local_reps) > 0L) {
       return(local_reps)
@@ -4688,6 +5069,7 @@ get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
   }
 
   all_reps <- replications %||% list()
+  from_exhibit_toc <- isTRUE(attr(all_reps, "from_exhibit_toc"))
   split <- split_replication_entries(all_reps)
   data_order <- tryCatch(
     replicate_fn("replication_sidebar_data_order", all_reps),
@@ -4713,22 +5095,27 @@ get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
     }
   )
 
-  full_meta <- tryCatch({
-    replicate_fn(
-      "get_replication_meta",
-      doi,
-      folder = ctx$folder,
-      repo = ctx$repo
-    )
-  }, error = function(e) NULL)
-
-  sidebar_labels <- tryCatch({
-    if (is.null(full_meta)) {
-      character(0)
-    } else {
-      replicate_fn("study_sidebar_section_labels", full_meta)
-    }
-  }, error = function(e) character(0))
+  # Exhibit TOC already carries sidebar labels — skip full yaml enrich.
+  toc_sidebar <- attr(all_reps, "sidebar_labels")
+  if (isTRUE(from_exhibit_toc)) {
+    sidebar_labels <- as.character(toc_sidebar %||% character(0))
+  } else {
+    full_meta <- tryCatch({
+      replicate_fn(
+        "get_replication_meta",
+        doi,
+        folder = ctx$folder,
+        repo = ctx$repo
+      )
+    }, error = function(e) NULL)
+    sidebar_labels <- tryCatch({
+      if (is.null(full_meta)) {
+        character(0)
+      } else {
+        replicate_fn("study_sidebar_section_labels", full_meta)
+      }
+    }, error = function(e) character(0))
+  }
 
   list(
     replications = split$replications,
@@ -5611,55 +5998,29 @@ contribute_tab_ui <- function() {
 
       tags$h6(class = "contribute-subhead", "1.2 Structure your repository folder"),
       contribute_prose(
-        "Choose one of two layouts for the study materials."
-      ),
-      contribute_prose(
-        tags$strong("Folder-backed study repository. "),
-        "Dedicated Git repo with ",
+        "One study path: root ",
+        code("replication.yml"),
+        " is the contract. Canonical folders are ",
         code("code/"),
         ", ",
         code("data/"),
         ", and ",
         code("outputs/"),
-        "; scripts on disk linked from yaml; R, Stata, and/or Python. Good default for delivered archives and multi-engine papers. Start from ",
+        ". If a file is not at the default, yaml names the path. The package uses the default, else the yaml pointer; it does not search the tree."
+      ),
+      contribute_prose(
+        tags$strong("Study repository. "),
+        "Dedicated Git repo with scripts linked from yaml; R, Stata, and/or Python. Start from ",
         code("rep-template"),
         " or create ",
         contribute_hint(code("code/ / data/ / outputs/"), example_folder_repo, "Study repo layout"),
         " plus root ",
         contribute_hint(code("replication.yml"), example_template_yaml, "Template study yaml"),
-        "."
-      ),
-      contribute_prose(
-        tags$strong("Package-backed study. "),
-        "Materials live in an R package (LazyData / ",
-        code("data/"),
-        ", functions in ",
+        ". Remapped layouts (for example code under ",
         code("R/"),
-        "); R only (Stata belongs in the folder-backed model). Convenient when many tables/figures share packaged datasets. Include ",
-        contribute_hint(code("replication.yml"), example_package_stub, "Package registry stub"),
-        " (and ",
-        code("inst/replication.yml"),
-        ") with ",
-        code("paper.package"),
-        ", ",
-        code("maintainer:"),
-        ", and ",
-        code("collections:"),
-        ". Layout sketch: ",
-        contribute_hint(code("R/ / inst/ / data/"), example_package_layout, "Package study layout"),
-        ". Do not define or ship ",
-        code("run_replication()"),
-        ", ",
-        code("list_replications()"),
-        ", ",
-        code("load_artifact()"),
-        ", or ",
-        code("get_code()"),
-        " in the study package — those verbs live only in ",
-        tags$strong("replicateEverything"),
-        ". Export only the ",
-        contribute_hint(code("make_*() / format_*()"), example_package_fns, "Study package helpers"),
-        " named in yaml (plus any true study helpers)."
+        " or ",
+        code("maintained/"),
+        ") stay valid when yaml points at those files."
       ),
       contribute_prose(
         tags$strong("Common guidance. "),
@@ -5675,24 +6036,20 @@ contribute_tab_ui <- function() {
         code("tests/testthat/"),
         " after a live run. ",
         code("check_replication()"),
-        " reports coverage of these checks. See vignettes ",
+        " reports coverage of these checks. See vignette ",
         code("folder-replication-checklist"),
-        " and ",
-        code("package-replication-checklist"),
-        " for full checklists."
+        " for the full checklist."
       ),
 
       tags$h6(class = "contribute-subhead", "1.3 Bake outputs"),
       contribute_prose(
-        "Common to both layouts: run ",
+        "Run ",
         contribute_hint(code("build_study_outputs()"), example_build_outputs, "Bake Display outputs"),
-        " so Display can load precomputed HTML/figures quickly. Folder studies write under ",
+        " so Display can load precomputed HTML/figures quickly. Default sink is ",
         code("outputs/"),
-        "; package studies write under ",
-        code("inst/report/artifacts/"),
-        " (or ",
-        code("inst/report/outputs/"),
-        "). One entrypoint covers both."
+        "; yaml ",
+        code("outputs:"),
+        " may name another path."
       )
     ),
 
@@ -6830,6 +7187,47 @@ ui <- tagList(
       box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.35);
       border-radius: 999px;
     }
+    /* Per-engine audit rim on bilingual badges (independent of selection) */
+    .engine-pick.engine-pick-verified svg {
+      box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.85);
+      border-radius: 999px;
+    }
+    .engine-pick.engine-pick-build-ok svg {
+      box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.85);
+      border-radius: 999px;
+    }
+    .engine-pick.engine-pick-verified-fail svg,
+    .engine-pick.engine-pick-build-fail svg {
+      box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.75);
+      border-radius: 999px;
+    }
+    .engine-pick.engine-pick-audit-unknown svg {
+      box-shadow: 0 0 0 1px rgba(173, 181, 189, 0.55);
+      border-radius: 999px;
+    }
+    .engine-pick.is-active.engine-pick-verified svg {
+      box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.95), 0 0 0 4px rgba(13, 110, 253, 0.25);
+    }
+    .engine-pick.is-active.engine-pick-build-ok svg {
+      box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.95), 0 0 0 4px rgba(13, 110, 253, 0.25);
+    }
+    .path-pick.engine-pick-verified .path-pick-icons {
+      box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.85);
+      border-radius: 999px;
+    }
+    .path-pick.engine-pick-build-ok .path-pick-icons {
+      box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.85);
+      border-radius: 999px;
+    }
+    .path-pick.engine-pick-verified-fail .path-pick-icons,
+    .path-pick.engine-pick-build-fail .path-pick-icons {
+      box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.75);
+      border-radius: 999px;
+    }
+    .path-pick.engine-pick-audit-unknown .path-pick-icons {
+      box-shadow: 0 0 0 1px rgba(173, 181, 189, 0.55);
+      border-radius: 999px;
+    }
     /* Path picks look like a standard engine-pick toggle (no bordered box,
        no visible caption) - the only difference is two icons per pick since
        each path is a language pair (e.g. Stata+R vs Stata+Mathematica). */
@@ -6906,11 +7304,25 @@ ui <- tagList(
       text-decoration-color: rgba(108, 117, 125, 0.6);
       opacity: 0.55;
     }
-    /* Filled white-on-dark Display/Run (figures, tables, and data/prep) */
+    /* Filled white-on-dark Display/Run — compact icon square (≈ engine badge) */
     .replication-row .btn-step-action {
       background-color: #374151;
       border-color: #374151;
       color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.7rem;
+      height: 1.7rem;
+      min-width: 1.7rem;
+      max-width: 1.7rem;
+      padding: 0;
+      line-height: 1;
+      box-sizing: border-box;
+    }
+    .replication-row .btn-step-action .step-action-icon {
+      display: block;
+      line-height: 0;
     }
     .replication-row .btn-step-action:hover:not(:disabled):not(.disabled):not(.is-unavailable),
     .replication-row .btn-step-action:focus:not(:disabled):not(.disabled):not(.is-unavailable) {
@@ -7001,14 +7413,19 @@ ui <- tagList(
       max-width: 11rem;
       cursor: help;
     }
+    .studies-bibliography-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
     .study-list-header,
     .study-citation {
       display: grid;
-      /* Study (~20% wider), Collection, Source, Repo, Languages, Notes, Link, Go */
-      grid-template-columns: minmax(0, 42rem) 4.5rem 2.25rem 3rem 5.5rem 4.75rem 2rem 2.75rem;
-      gap: 12px;
+      /* Study, Collection, Source, Repo, Languages, Notes, Link, Go */
+      grid-template-columns: minmax(12rem, 1fr) 4.5rem 2.25rem 3rem 5rem 4.25rem 2rem 2.75rem;
+      gap: 10px;
       align-items: start;
       justify-content: start;
+      min-width: 40rem;
     }
     .study-list-header {
       font-size: 0.82rem;
@@ -7031,6 +7448,59 @@ ui <- tagList(
     }
     .study-notes-col {
       min-height: 1.4rem;
+    }
+    .study-col-header-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 0;
+      color: #6c757d;
+      cursor: help;
+    }
+    .exhibit-audit-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      flex: 0 0 auto;
+      margin-right: 0.1rem;
+    }
+    .exhibit-audit-status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 0;
+      min-width: 0.9rem;
+    }
+    .exhibit-audit-build {
+      color: #198754;
+    }
+    .exhibit-audit-verified {
+      color: #0d6efd;
+    }
+    .exhibit-audit-fail {
+      color: #dc3545;
+    }
+    .exhibit-audit-na {
+      color: #adb5bd;
+      font-size: 0.78rem;
+      line-height: 1;
+    }
+    .exhibit-audit-runtime {
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
+      color: #495057;
+      line-height: 1.1;
+      min-width: 1.6rem;
+      text-align: right;
+    }
+    .exhibit-audit-runtime.exhibit-audit-timeout {
+      color: #b45309;
+      font-weight: 600;
+    }
+    .exhibit-audit-runtime.exhibit-audit-na {
+      color: #adb5bd;
+      font-weight: 400;
+      text-align: center;
     }
     .study-related-link {
       display: inline-flex;
@@ -7392,7 +7862,8 @@ ui <- tagList(
       margin: 0;
     }
     .doi-input-field input::placeholder { color: #9aa0a6; }
-    .replication-actions .btn {
+    /* Text action buttons only — icon Display/Run use .btn-step-action sizing */
+    .replication-actions .btn:not(.btn-step-action) {
       min-width: 3.25rem;
       padding: 0.12rem 0.35rem;
       font-size: 0.75rem;
@@ -7563,7 +8034,10 @@ ui <- tagList(
           )
         )
       ),
-      uiOutput("studies_bibliography")
+      tags$div(
+        class = "studies-bibliography-wrap",
+        uiOutput("studies_bibliography")
+      )
     )
   ),
   tabPanel(
@@ -7770,6 +8244,8 @@ server <- function(input, output, session) {
     if (!length(collection_ch)) {
       collection_ch <- registry_collection_choices(registry_index)
     }
+    collection_ch <- studies_collection_choices_with_local(collection_ch)
+    shiny_studies_collection_choices_global <<- collection_ch
     updateSelectInput(
       session,
       "study_select",
@@ -7794,10 +8270,11 @@ server <- function(input, output, session) {
   # mutate shared state (plain-list `$<-` rebinds only the local frame).
   #
   # Study deep links (study-only; ignore legacy ?what= / ?language=):
-  # 1. Parse URL once → pending study key (doi or handle).
+  # 1. Parse URL once → pending study key (doi, handle, or folder-style 10.x_…).
   # 2. When registry ready → select study + load_study once; clear pending.
   # 3. User dropdown / Go → always load_study (clears any pending; no what= guards).
-  # 4. URL bar reflects current study (?doi= only); sync does not re-queue.
+  # 4. URL bar reflects current study (?doi=<URL-safe handle> preferred over
+  #    slash DOI / %2F); sync does not re-queue.
   deep_link_flags <- new.env(parent = emptyenv())
   deep_link_flags$url_deep_link_parsed <- FALSE
   deep_link_flags$welcome_shown <- FALSE
@@ -8504,11 +8981,21 @@ server <- function(input, output, session) {
     if (is.null(cache)) {
       return(tags$p(class = "text-muted", "Loading studies…"))
     }
+    coll <- input$studies_collection_filter
+    local_keys <- if (
+      identical(as.character(coll %||% ""), LOCAL_STUDIES_COLLECTION) ||
+        identical(tolower(as.character(coll %||% "")), "local")
+    ) {
+      studies_local_filter_keys()
+    } else {
+      NULL
+    }
     rows_data <- tryCatch(
       replicate_fn(
         "studies_table_data",
         cache,
-        collection = input$studies_collection_filter
+        collection = coll,
+        local_keys = local_keys
       ),
       error = function(e) list()
     )
@@ -8985,9 +9472,9 @@ server <- function(input, output, session) {
     display_btn <- function(title = NULL, unavailable = FALSE) {
       actionButton(
         paste0("display_", safe_group),
-        "Display",
+        label = display_action_button_label(),
         class = step_action_btn_class(unavailable = unavailable),
-        title = title,
+        title = title %||% "Display",
         onclick = sprintf(
           "Shiny.setInputValue('replication_action', 'display:%s', {priority: 'event'})",
           group
@@ -8998,9 +9485,9 @@ server <- function(input, output, session) {
       if (isTRUE(enabled)) {
         actionButton(
           paste0("replicate_", safe_group),
-          "Run",
+          label = run_action_button_label(),
           class = step_action_btn_class(unavailable = FALSE),
-          title = title %||% "Run live replication",
+          title = title %||% "Run",
           onclick = sprintf(
             "Shiny.setInputValue('replication_action', 'replicate:%s', {priority: 'event'})",
             group
@@ -9009,10 +9496,10 @@ server <- function(input, output, session) {
       } else {
         actionButton(
           paste0("replicate_", safe_group),
-          "Run",
+          label = run_action_button_label(),
           class = step_action_btn_class(unavailable = TRUE),
           disabled = "disabled",
-          title = title
+          title = title %||% "Run"
         )
       }
     }
@@ -9036,16 +9523,20 @@ server <- function(input, output, session) {
     }
     engine_pick_btn <- function(eng) {
       active <- identical(engine, eng)
+      eng_entry <- group_entry_for_engine(row, eng)
+      status_class <- exhibit_engine_pick_status_class(eng_entry)
       btn_class <- paste(
         "engine-pick",
-        if (active) "is-active" else "is-inactive"
+        if (active) "is-active" else "is-inactive",
+        status_class
       )
       eng_label <- engine_pick_label(eng)
+      status_title <- exhibit_engine_pick_status_title(eng, eng_entry)
       tags$button(
         type = "button",
         class = btn_class,
-        title = eng_label,
-        `aria-label` = paste0("Use ", eng_label, " replication"),
+        title = status_title,
+        `aria-label` = paste0("Use ", eng_label, " replication. ", status_title),
         `aria-pressed` = if (active) "true" else "false",
         onclick = sprintf(
           "Shiny.setInputValue('engine_action', '%s:%s', {priority: 'event'})",
@@ -9109,6 +9600,8 @@ server <- function(input, output, session) {
           )
         }
       }
+      path_status_class <- exhibit_engine_pick_status_class(entry)
+      path_status_title <- exhibit_engine_pick_status_title(sel, entry)
       title_txt <- if (path_unavailable) {
         paste0(plain_lab, " (unavailable)")
       } else {
@@ -9117,12 +9610,14 @@ server <- function(input, output, session) {
       if (nzchar(path_note)) {
         title_txt <- paste0(title_txt, " — ", path_note)
       }
+      title_txt <- paste0(title_txt, " — ", path_status_title)
       tags$button(
         type = "button",
         class = paste(
           "path-pick",
           if (active) "is-active" else "is-inactive",
-          if (path_unavailable) "is-unavailable" else NULL
+          if (path_unavailable) "is-unavailable" else NULL,
+          path_status_class
         ),
         title = title_txt,
         `aria-label` = paste0(
@@ -9192,6 +9687,7 @@ server <- function(input, output, session) {
           } else if (req_eng %in% c("mathematica", "wolfram", "wolframscript")) {
             tags$span(class = "engine-badge", title = "Mathematica", engine_icon_mathematica())
           },
+          exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang),
           if (use_strikethrough) {
             tags$span(
               class = "blocked-reason-badge",
@@ -9230,6 +9726,7 @@ server <- function(input, output, session) {
       tags$div(
         class = "replication-actions",
         engine_picks,
+        exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang),
         display_btn(unavailable = !isTRUE(displayable)),
         if (shiny_live_run_enabled()) {
           run_title <- "Run live replication"
@@ -9494,18 +9991,18 @@ server <- function(input, output, session) {
                 },
                 actionButton(
                   paste0("data_display_", safe_id),
-                  "Display",
+                  label = display_action_button_label(),
                   class = step_action_btn_class(unavailable = !isTRUE(step_displayable)),
                   title = if (!isTRUE(step_displayable)) {
-                    step_blocked_reason
+                    step_blocked_reason %||% "Display"
                   } else if (step_blocked || step_data_gap || step_engine_gap) {
                     if (isTRUE(step_out_exists)) {
                       paste0(step_blocked_reason, " (baked output can still be shown)")
                     } else {
-                      step_blocked_reason
+                      step_blocked_reason %||% "Display"
                     }
                   } else {
-                    NULL
+                    "Display"
                   },
                   onclick = sprintf(
                     "Shiny.setInputValue('replication_action', 'display:%s', {priority: 'event'})",
@@ -9525,11 +10022,11 @@ server <- function(input, output, session) {
                   if (step_blocked || !isTRUE(shiny_run_on) || !isTRUE(step_engine_live_ok)) {
                     actionButton(
                       paste0("data_run_", safe_id),
-                      "Run",
+                      label = run_action_button_label(),
                       class = step_action_btn_class(unavailable = TRUE),
                       disabled = "disabled",
                       title = if (step_blocked) {
-                        step_blocked_reason
+                        step_blocked_reason %||% "Run"
                       } else if (!isTRUE(shiny_run_on)) {
                         shiny_run_msg %||% "[live run not available on shiny]"
                       } else {
@@ -9537,7 +10034,7 @@ server <- function(input, output, session) {
                       }
                     )
                   } else {
-                  step_run_title <- "Run live replication"
+                  step_run_title <- "Run"
                   step_long_mark <- NULL
                   step_rt <- tryCatch(
                     replicate_fn(
@@ -9576,7 +10073,7 @@ server <- function(input, output, session) {
                     step_long_mark,
                     actionButton(
                       paste0("data_run_", safe_id),
-                      "Run",
+                      label = run_action_button_label(),
                       class = step_action_btn_class(unavailable = FALSE),
                       title = step_run_title,
                       onclick = sprintf(
@@ -10558,8 +11055,8 @@ server <- function(input, output, session) {
     if ((is.null(linked_html) || !nzchar(linked_html)) && !nzchar(simple_code)) {
       return(helpText(
         "Could not load replication code. ",
-        "Package-backed studies need the study R package installed on this server; ",
-        "folder-backed and registry studies load scripts from the study or registry repo."
+        "Studies load scripts from the paths named in replication.yml ",
+        "(default code/)."
       ))
     }
     setup_audit <- state$study_audit

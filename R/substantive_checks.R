@@ -113,10 +113,161 @@ substantive_check_path <- function(study_root, what) {
   ""
 }
 
+#' Resolve a step's machine-readable truth table path
+#'
+#' Discovery order (first hit wins):
+#' \enumerate{
+#'   \item Explicit \code{truth:} on the step in \code{replication.yml}
+#'   \item \code{truth/<what>.csv}
+#'   \item \code{ground_truth/<what>.csv} (Coppock-style alternate folder name)
+#' }
+#' Truth tables are optional when expectations are embedded in the substantive
+#' script (generated Coppock tribble wrappers).
+#'
+#' @param study_root Study repository root.
+#' @param what Replication step id.
+#' @param meta Optional parsed \code{replication.yml} list (avoids a re-read).
+#' @return Normalized path, or \code{""} when none found.
+#' @keywords internal
+resolve_step_truth_path <- function(study_root, what, meta = NULL) {
+  if (is.null(study_root) || !nzchar(study_root) || is.null(what) || !nzchar(what)) {
+    return("")
+  }
+  root <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
+  if (!dir.exists(root)) {
+    return("")
+  }
+
+  if (is.null(meta)) {
+    yml <- file.path(root, "replication.yml")
+    if (file.exists(yml)) {
+      meta <- tryCatch(yaml::read_yaml(yml), error = function(e) NULL)
+    }
+  }
+  step_truth <- ""
+  if (is.list(meta) && !is.null(meta$steps)) {
+    for (st in meta$steps) {
+      sid <- as.character(st$id[[1]] %||% st$id %||% "")
+      if (!identical(sid, as.character(what))) {
+        next
+      }
+      cand <- st$truth %||% st$truth_file %||% st$ground_truth %||% ""
+      step_truth <- as.character(cand[[1]] %||% cand %||% "")
+      break
+    }
+  }
+  candidates <- character(0)
+  if (nzchar(trimws(step_truth))) {
+    p <- step_truth
+    if (!grepl("^(https?:|/|[A-Za-z]:)", p)) {
+      p <- file.path(root, p)
+    }
+    candidates <- c(candidates, p)
+  }
+  candidates <- c(
+    candidates,
+    file.path(root, "truth", paste0(what, ".csv")),
+    file.path(root, "ground_truth", paste0(what, ".csv"))
+  )
+  for (path in candidates) {
+    if (nzchar(path) && file.exists(path)) {
+      return(normalizePath(path, winslash = "/", mustWork = FALSE))
+    }
+  }
+  ""
+}
+
+#' Load a step truth table (CSV) when present
+#'
+#' @param study_root Study repository root.
+#' @param what Replication step id.
+#' @param meta Optional parsed yaml.
+#' @return Data frame, or \code{NULL} when no truth file exists.
+#' @keywords internal
+load_step_truth <- function(study_root, what, meta = NULL) {
+  path <- resolve_step_truth_path(study_root, what, meta = meta)
+  if (!nzchar(path)) {
+    return(NULL)
+  }
+  utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE, comment.char = "")
+}
+
+#' Choose the expected-value column for dual or single truth tables
+#'
+#' Prefers \code{value_corrected} / \code{value_published} when present;
+#' falls back to a single \code{value} column. Studies without dual truth
+#' need only \code{value} (or \code{value_published}).
+#'
+#' @param truth_df Truth table data frame.
+#' @param truth \code{"corrected"} (default) or \code{"published"}.
+#' @return Column name (character scalar).
+#' @keywords internal
+truth_expected_column <- function(truth_df, truth = c("corrected", "published")) {
+  truth <- match.arg(truth)
+  if (is.null(truth_df) || !is.data.frame(truth_df)) {
+    stop("truth_df must be a data frame.", call. = FALSE)
+  }
+  dual <- paste0("value_", truth)
+  if (dual %in% names(truth_df)) {
+    return(dual)
+  }
+  if (identical(truth, "corrected") && "value_published" %in% names(truth_df) &&
+      !"value_corrected" %in% names(truth_df)) {
+    return("value_published")
+  }
+  if ("value" %in% names(truth_df)) {
+    return("value")
+  }
+  if ("value_published" %in% names(truth_df)) {
+    return("value_published")
+  }
+  stop(
+    "Truth table needs value, value_published, and/or value_corrected columns.",
+    call. = FALSE
+  )
+}
+
+#' Optional yaml \code{truth_mode:} for a step (\code{published} / \code{corrected})
+#' @keywords internal
+resolve_step_truth_mode <- function(study_root, what, meta = NULL) {
+  if (is.null(study_root) || !nzchar(study_root)) {
+    return(NULL)
+  }
+  if (is.null(meta)) {
+    yml <- file.path(study_root, "replication.yml")
+    if (!file.exists(yml)) {
+      return(NULL)
+    }
+    meta <- tryCatch(yaml::read_yaml(yml), error = function(e) NULL)
+  }
+  if (!is.list(meta) || is.null(meta$steps)) {
+    return(NULL)
+  }
+  for (st in meta$steps) {
+    sid <- as.character(st$id[[1]] %||% st$id %||% "")
+    if (!identical(sid, as.character(what))) {
+      next
+    }
+    mode <- st$truth_mode %||% st$truth_mode_default %||% NULL
+    if (is.null(mode)) {
+      return(NULL)
+    }
+    mode <- tolower(trimws(as.character(mode[[1]] %||% mode)))
+    if (mode %in% c("published", "corrected")) {
+      return(mode)
+    }
+    return(NULL)
+  }
+  NULL
+}
+
 #' Load a study substantive-check function, if defined
 #'
 #' Looks for \code{tests/substantive/<what>.R} defining
 #' \code{substantive_check_<what>()} or \code{substantive_check()}.
+#' Injects helpers: \code{check_glm_table_benchmark()},
+#' \code{load_step_truth()}, \code{resolve_step_truth_path()},
+#' \code{truth_expected_column()}, plus \code{study_root} / \code{step_id}.
 #'
 #' @keywords internal
 load_substantive_check_fn <- function(study_root, what) {
@@ -127,6 +278,29 @@ load_substantive_check_fn <- function(study_root, what) {
 
   env <- new.env(parent = globalenv())
   env$check_glm_table_benchmark <- check_glm_table_benchmark
+  env$study_root <- study_root
+  env$step_id <- what
+  env$resolve_step_truth_path <- function(what = env$step_id, meta = NULL) {
+    resolve_step_truth_path(env$study_root, what, meta = meta)
+  }
+  env$load_step_truth <- function(what = env$step_id, meta = NULL) {
+    load_step_truth(env$study_root, what, meta = meta)
+  }
+  env$truth_expected_column <- truth_expected_column
+  # Studies often resolve shared helpers via REPLICATE_STUDY_ROOT / getwd().
+  root_norm <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
+  old_root <- Sys.getenv("REPLICATE_STUDY_ROOT", unset = NA)
+  Sys.setenv(REPLICATE_STUDY_ROOT = root_norm)
+  on.exit(
+    {
+      if (is.na(old_root)) {
+        Sys.unsetenv("REPLICATE_STUDY_ROOT")
+      } else {
+        Sys.setenv(REPLICATE_STUDY_ROOT = old_root)
+      }
+    },
+    add = TRUE
+  )
   tryCatch(
     sys.source(path, envir = env, keep.source = FALSE),
     error = function(e) {
@@ -263,6 +437,12 @@ substantive_check_study_root <- function(doi, repo = NULL, folder = NULL) {
 
 #' Run a study substantive check on a replication result
 #'
+#' Calls \code{substantive_check_<what>(object)} (or \code{substantive_check()}).
+#' When the study function declares a \code{truth=} formal (Coppock dual-truth
+#' API), the package passes \code{truth} if supplied or if the step yaml sets
+#' \code{truth_mode:}; otherwise the one-argument call uses the study default
+#' (Coppock: corrected).
+#'
 #' @param object Analysis object returned by [render_replication()].
 #' @param doi Study DOI or registry handle.
 #' @param what Replication step id.
@@ -270,6 +450,8 @@ substantive_check_study_root <- function(doi, repo = NULL, folder = NULL) {
 #'   when omitted.
 #' @param repo Optional registry repo slug.
 #' @param folder Optional registry folder name.
+#' @param truth Optional \code{"corrected"} or \code{"published"} for checks
+#'   that accept a dual-truth argument.
 #' @return List with \code{checked} (logical), \code{ok} (logical or \code{NA}),
 #'   and \code{message} (character).
 #' @keywords internal
@@ -279,17 +461,36 @@ run_substantive_check <- function(
   what,
   study_root = NULL,
   repo = NULL,
-  folder = NULL
+  folder = NULL,
+  truth = NULL
 ) {
   study_root <- study_root %||% substantive_check_study_root(doi, repo = repo, folder = folder)
   if (is.null(study_root) || !has_substantive_check(study_root, what)) {
     return(list(checked = FALSE, ok = NA, message = ""))
   }
 
+  root_norm <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
+  old_root <- Sys.getenv("REPLICATE_STUDY_ROOT", unset = NA)
+  Sys.setenv(REPLICATE_STUDY_ROOT = root_norm)
+  on.exit(
+    {
+      if (is.na(old_root)) {
+        Sys.unsetenv("REPLICATE_STUDY_ROOT")
+      } else {
+        Sys.setenv(REPLICATE_STUDY_ROOT = old_root)
+      }
+    },
+    add = TRUE
+  )
+
   fn <- load_substantive_check_fn(study_root, what)
+  truth_arg <- truth
+  if (is.null(truth_arg)) {
+    truth_arg <- resolve_step_truth_mode(study_root, what)
+  }
   out <- tryCatch(
     {
-      fn(object)
+      invoke_substantive_check_fn(fn, object, truth = truth_arg)
       list(checked = TRUE, ok = TRUE, message = "")
     },
     error = function(e) {
@@ -301,4 +502,18 @@ run_substantive_check <- function(
     }
   )
   out
+}
+
+#' Call a substantive check, honoring optional Coppock-style \code{truth=}
+#' @keywords internal
+invoke_substantive_check_fn <- function(fn, object, truth = NULL) {
+  if (!is.function(fn)) {
+    stop("substantive check is not a function.", call. = FALSE)
+  }
+  fmls <- names(formals(fn))
+  if (!is.null(truth) && "truth" %in% fmls) {
+    return(fn(object, truth = truth))
+  }
+  # One-arg call: Coppock defaults truth via match.arg(c("corrected","published"))
+  fn(object)
 }

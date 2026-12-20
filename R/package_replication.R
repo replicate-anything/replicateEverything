@@ -11,7 +11,40 @@ NULL
 #' @keywords internal
 is_package_replication <- function(meta) {
   pkg <- meta$paper$package %||% NULL
-  !is.null(pkg) && nzchar(as.character(pkg[[1]]))
+  if (is.null(pkg) || !nzchar(as.character(pkg[[1]]))) {
+    return(FALSE)
+  }
+  # Yaml is the contract: file-path `code:` values use the standard study
+  # runner even when the repo also has DESCRIPTION / paper.package.
+  if (yaml_meta_uses_file_code_paths(meta)) {
+    return(FALSE)
+  }
+  TRUE
+}
+
+#' Whether any yaml step `code:` value is a file path
+#'
+#' File paths contain `/` or a script extension (`.R`, `.do`, `.py`, `.ipynb`).
+#' Bare function names (legacy package yaml) return `FALSE`.
+#' @keywords internal
+yaml_meta_uses_file_code_paths <- function(meta) {
+  steps <- meta$steps %||% meta$replications %||% list()
+  if (!length(steps)) {
+    return(FALSE)
+  }
+  any(vapply(steps, function(step) {
+    code <- as.character(step$code[[1]] %||% step$code %||% "")
+    yaml_code_is_file_path(code)
+  }, logical(1)))
+}
+
+#' @keywords internal
+yaml_code_is_file_path <- function(code) {
+  code <- as.character(code[[1]] %||% "")
+  if (!nzchar(code)) {
+    return(FALSE)
+  }
+  grepl("[/\\\\]", code) || grepl("\\.(R|r|do|py|ipynb)$", code)
 }
 
 #' Resolve GitHub repo slug for a package-backed replication

@@ -145,7 +145,7 @@ check_folder_replication <- function(
   if (length(display_reps) == 0) {
     checks <- bind_check_results(
       checks,
-      check_result("replications_list", FALSE, "No figure/table entries in replications:")
+      check_result("replications_list", FALSE, "No figure/table entries in steps:")
     )
   } else {
     checks <- bind_check_results(
@@ -215,8 +215,18 @@ check_folder_replication <- function(
   )
 
   artifact_dir <- file.path(study_root, "outputs")
-  if (!dir.exists(artifact_dir) && dir.exists(file.path(study_root, "artifacts"))) {
-    artifact_dir <- file.path(study_root, "artifacts")
+  if (!dir.exists(artifact_dir) && length(display_reps)) {
+    yaml_dirs <- unique(vapply(display_reps, function(rep) {
+      rel <- study_artifact_rel_path(rep)
+      if (!nzchar(rel)) {
+        return("")
+      }
+      dirname(rel)
+    }, character(1)))
+    yaml_dirs <- yaml_dirs[nzchar(yaml_dirs) & yaml_dirs != "."]
+    if (length(yaml_dirs) == 1L && dir.exists(file.path(study_root, yaml_dirs[[1]]))) {
+      artifact_dir <- file.path(study_root, yaml_dirs[[1]])
+    }
   }
   if (!dir.exists(artifact_dir)) {
     checks <- bind_check_results(
@@ -224,7 +234,7 @@ check_folder_replication <- function(
       check_result(
         "artifact_directory",
         FALSE,
-        "Missing outputs/ (run build_study_outputs())"
+        "Missing outputs/ (or the outputs: directory named in replication.yml). Run build_study_outputs()."
       )
     )
   } else {

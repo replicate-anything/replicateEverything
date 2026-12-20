@@ -127,6 +127,49 @@ read_data_path <- function(path, ext = tolower(tools::file_ext(path))) {
       }
       haven::read_dta(path)
     },
+    rda = read_r_save_file(path),
+    rdata = read_r_save_file(path),
     stop("Unsupported data file format: .", ext)
   )
+}
+
+#' Bind yaml-loaded objects into the step environment by file stem
+#'
+#' Lets analysis functions keep default arguments named after the data files
+#' (`data/wave2_survey.rda` → `wave2_survey`) without searching the tree.
+#' @keywords internal
+bind_replication_data_objects <- function(env, data, data_paths) {
+  if (is.null(data) || !length(data_paths)) {
+    return(invisible(env))
+  }
+  data_paths <- as.character(data_paths)
+  if (length(data_paths) == 1L) {
+    nm <- tools::file_path_sans_ext(basename(data_paths[[1]]))
+    if (nzchar(nm)) {
+      assign(nm, data, envir = env)
+    }
+    return(invisible(env))
+  }
+  if (is.list(data) && !is.null(names(data))) {
+    for (nm in names(data)) {
+      if (nzchar(nm)) {
+        assign(nm, data[[nm]], envir = env)
+      }
+    }
+  }
+  invisible(env)
+}
+
+#' Load a yaml-named .rda / .RData file
+#'
+#' Returns the single stored object, or a named list when the file holds
+#' several objects. Does not search other files.
+#' @keywords internal
+read_r_save_file <- function(path) {
+  env <- new.env(parent = emptyenv())
+  nms <- load(path, envir = env)
+  if (length(nms) == 1L) {
+    return(get(nms[[1]], envir = env, inherits = FALSE))
+  }
+  as.list(env)
 }

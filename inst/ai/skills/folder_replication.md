@@ -1,19 +1,19 @@
 ---
 name: folder-replication
 description: >-
-  Set up a folder-backed replication study repo for replicate-anything (data/,
+  Set up a replication study repo for replicate-anything (canonical data/,
   code/, outputs/, replication.yml with a steps DAG), register a registry stub,
   and validate with replicateEverything and testthat. Use when migrating a classic
   registry paper to an external study repo, onboarding a delivered code/data folder,
   or when the user mentions folder-backed replication, study repo, rep-* DOI repos,
-  steps DAG, or step inheritance.
+  steps DAG, or step inheritance. Yaml names any path that is not the default.
 ---
 
 # Folder-backed replication study
 
-Turn delivered analysis materials into a **folder-backed study repository** wired to the [replicate-anything registry](https://github.com/replicate-anything/registry) and [replicateEverything](https://github.com/replicate-anything/replicateEverything).
+Turn delivered analysis materials into a **study repository** wired to the [replicate-anything registry](https://github.com/replicate-anything/registry) and [replicateEverything](https://github.com/replicate-anything/replicateEverything).
 
-**Not** an R package — use the package-replication skill for package-backed studies.
+**One path:** root `replication.yml` is the contract. Canonical folders are `code/`, `data/`, `outputs/`, `truth/`, `tests/`. If a study keeps another structure (`R/`, `maintained/`, generated `steps.R`), yaml must name those paths. The package uses the default location, else the yaml pointer. It does not search the tree.
 
 **Gold example:** [`rep-template`](https://github.com/replicate-anything/rep-template) — minimal `replication.yml`, pure `make_*`/`format_*`, no script footers, registry stub via maintainer sync.
 
@@ -30,20 +30,24 @@ Turn delivered analysis materials into a **folder-backed study repository** wire
 | **Registry stub** | Maintainer runs [register_study()] (or [refresh_registry()] after batch) from study root yaml — **no** study-local `registry/` handoff folder. |
 | **Public maintainer API** | [register_study()], [refresh_registry()], [audit_everything()], [audit_report()]. Contribute: [check_and_bake_study()], [build_study_outputs()]. |
 
-## Target layout
+## Target layout (canonical default)
 
 ```
 rep-<doi-with-hyphens>/
   replication.yml      # full metadata + unified steps: DAG
   README.md
   code/                # one script per step (transform / table / figure / format)
+                       # optional code/helpers.R
   data/                # raw inputs only; paths relative to repo root
   outputs/             # flat step products: analysis_data.rds, tab_1.html, …
+  truth/               # optional published-value CSVs
   tests/
     testthat.R
     testthat/
       test-<id>.R
 ```
+
+Remapped files stay valid when yaml points at them (`code: R/make_fig_1.R`, `helpers: [R/helpers.R]`, `outputs: …`). Do not ask the package to hunt for objects.
 
 `replication.yml` must declare a non-empty **`steps:`** block and write products
 under **`outputs/`**. `prep:` / `replications:` (and `requires:` / `depends_on:` /
@@ -101,7 +105,7 @@ source-repository gaps in the registry.
 - [ ] 6b. **Verify code file links** — relative `source()` / `do` paths resolve from the caller script (Step 6b)
 - [ ] 7. Build outputs; write outputs/manifest.json
 - [ ] 8. Add testthat tests (run_replication + output match)
-- [ ] 8b. Add substantive checks under `tests/substantive/<step_id>.R` when published benchmarks are available (see Fearon & Laitin tab_1)
+- [ ] 8b. Add hybrid substantive checks: optional `truth/<step_id>.csv` + thin `tests/substantive/<step_id>.R` (partial OK; dual `value_published`/`value_corrected` optional). See vignette *Folder replication checklist* § Substantive checks; Coppock generated scripts already fit
 - [ ] 9. Maintainer: **`register_study()`** (no study-local `registry/`); **`refresh_registry()`** so `index.csv` has repo, **collections**, **maintainer**, **languages**
 - [ ] 10. Remove code/data from registry study folder (if migrating)
 - [ ] 11. Verify replicateEverything + Shiny (Display + Run + system compatibility check)
@@ -613,19 +617,18 @@ stata_dependencies:
   - code/helpers/install_stata_deps.do              # optional
 ```
 
-### Package-backed vs folder-backed (maintainer API)
+### Maintainer API
 
-Both study types use the **same maintainer functions** for dependency setup:
+Studies use the **same maintainer functions** for dependency setup:
 
 | Task | Function |
 |------|----------|
 | Probe machine | `check_study_compatibility(doi)` |
 | Install deps | `install_dependencies(doi)` |
 | Registry bulk install | `install_dependencies("everywhere")` |
-| Layout | `replication_kind(meta)` → `"folder"` or `"package"` |
-| Artifact root | `study_output_dir(meta, ctx)` — **`outputs/`** for folder studies |
+| Artifact root | `study_output_dir(meta, ctx)` — default **`outputs/`**; yaml `outputs:` may remap |
 
-**Build** uses [build_study_outputs()] for folder- and package-backed studies. Declare the same yaml fields (`languages:`, `paper.dependencies`, `python_dependencies:`, `stata_*`) in both layouts.
+**Build** uses [build_study_outputs()]. Declare yaml fields (`languages:`, `paper.dependencies`, `python_dependencies:`, `stata_*`).
 
 ### Stata studies — declare packages in yaml (default)
 

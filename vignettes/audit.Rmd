@@ -37,7 +37,7 @@ Key behaviour:
 - **Failures do not stop the run** — results are collected in a data frame.
 - **Incomplete / unavailable steps are skipped** — yaml `incomplete: true` (including `requires_engine:` / `data_unavailable:` gaps) is **not** attempted. Rows are recorded with status **Skipped** and a reason, and are **not** counted as success or failure. Distinct from fail/timeout.
 - **Report fields** — study, object id, engine, success, skipped flag, elapsed seconds, timeout_seconds (audit cap), timed-out flag, and a short error / skip-reason snippet.
-- **Substantive checks** (default `substantive = TRUE`) — when a study defines `tests/substantive/<step_id>.R`, the audit compares replicated estimates to published benchmarks (see Fearon & Laitin `tab_1`). Failures appear as `[substantive]` in the printed summary.
+- **Substantive checks** (default `substantive = TRUE`) — when a study defines `tests/substantive/<step_id>.R`, the audit compares replicated estimates to published benchmarks (hybrid: optional `truth/<id>.csv` + thin executor; see the [Folder replication checklist](folder-replication-checklist.html#substantive-published-value-checks)). Failures appear as `[substantive]` in the printed summary. After upserting `audit_jobs.csv`, the audit **rewrites** each audited study’s `registry/exhibit_toc/<folder>.json` so Shiny blue ticks (`verified` / `substantive_ok`) refresh without a separate bake.
 - **Related studies** are compiled when the registry index is rebuilt ([refresh_registry()] / internal index build): upstream from `paper.related` / `paper.extends`, downstream by reversing those pointers. Use `summary(get_study(doi))` for a quick console view; the audit itself does not re-fetch related links per run.
 
 ```{r, eval = FALSE}
@@ -157,6 +157,18 @@ quarto::quarto_render(
 # Rscript scripts/run_audit.R
 # quarto render audit_everything.qmd -P refresh:false
 ```
+
+## Exhibit ticks after substantive audit
+
+Registry jobs feed the prebuilt exhibit TOC:
+
+| Mark | Field | Meaning |
+|------|-------|---------|
+| Green | `build_ok` | Runnable audit passed (not timed out) |
+| Blue | `verified` ← `substantive_ok` | ≥1 published-value claim checked and all matched |
+| Muted | `NA` | No substantive script for that step, or not yet checked |
+
+Partial truth coverage is enough for a blue tick on that exhibit. Details and contributor layout: [Folder replication checklist — Substantive checks](folder-replication-checklist.html#substantive-published-value-checks).
 
 ## Console progress tags (0.7.39)
 

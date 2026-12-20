@@ -1,7 +1,7 @@
 ---
 name: include-study-in-registry
 description: >-
-  Check a folder- or package-backed replication study and include it in the
+  Check a yaml-mapped replication study and include it in the
   replicate-anything registry: validate the study, maintainer sync stub into
   registry/studies/ from study replication.yml, rebuild index.csv, and audit.
 ---
@@ -30,9 +30,9 @@ writes the stub into the registry checkout.
 `outputs/` is for replication products only (`manifest.json`, tables, figures,
 intermediate data).
 
-The full contract stays at repo root: `replication.yml` (folder) or
-`replication.yml` / `inst/replication.yml` (package). Yaml must use a unified
-`steps:` DAG (`parents:` and `outputs:` only).
+The full contract stays at repo root: `replication.yml`. Yaml must use a unified
+`steps:` DAG (`parents:` and `outputs:` only). Canonical folders are `code/`,
+`data/`, `outputs/`; yaml names any remapped path.
 
 ## Contributor checklist
 

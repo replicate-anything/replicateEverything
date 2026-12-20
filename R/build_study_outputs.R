@@ -403,6 +403,25 @@ build_folder_outputs_impl <- function(
   manifest_path <- file.path(artifact_dir, "manifest.json")
   jsonlite::write_json(manifest, manifest_path, pretty = TRUE, auto_unbox = TRUE)
 
+  toc_path <- tryCatch(
+    {
+      audit_jobs <- load_study_audit_jobs_for_toc(
+        doi = doi,
+        folder = folder,
+        registry_root = registry_root
+      )
+      write_study_exhibit_toc(
+        build_study_exhibit_toc(meta, audit_jobs = audit_jobs),
+        registry_root = registry_root,
+        folder = folder
+      )
+    },
+    error = function(e) {
+      message("Exhibit TOC not written: ", conditionMessage(e))
+      NULL
+    }
+  )
+
   if (length(failures) > 0) {
     stop(
       "Artifact build failed:\n",
@@ -413,10 +432,14 @@ build_folder_outputs_impl <- function(
 
   message("Wrote artifacts to ", artifact_dir)
   message("Wrote manifest: ", manifest_path)
+  if (!is.null(toc_path) && nzchar(toc_path)) {
+    message("Wrote exhibit TOC: ", toc_path)
+  }
 
   invisible(list(
     artifact_dir = artifact_dir,
     manifest = manifest,
-    manifest_path = manifest_path
+    manifest_path = manifest_path,
+    exhibit_toc_path = toc_path
   ))
 }

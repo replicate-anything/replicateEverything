@@ -147,6 +147,42 @@ test_that("assert_study_ready_for_replication stops with hint when R deps missin
   )
 })
 
+test_that("assert_study_ready scopes engines so missing Stata does not block R", {
+  meta <- list(
+    paper = list(dependencies = list("stats")),
+    languages = c("r", "stata"),
+    steps = list(
+      list(id = "tab_1", engine = "r", type = "table"),
+      list(id = "tab_1_stata", engine = "stata", type = "table")
+    )
+  )
+  # No Stata on PATH / STATA unset: full-study assert fails.
+  old_stata <- Sys.getenv("STATA", unset = NA)
+  on.exit({
+    if (is.na(old_stata)) Sys.unsetenv("STATA") else Sys.setenv(STATA = old_stata)
+  }, add = TRUE)
+  Sys.unsetenv("STATA")
+  expect_error(
+    replicateEverything:::assert_study_ready_for_replication(
+      "10.9999/test-r-stata",
+      meta = meta,
+      install_deps = FALSE,
+      engines = NULL
+    ),
+    "install_dependencies|Stata",
+    perl = TRUE
+  )
+  # R-only scope should pass when R deps are available.
+  expect_silent(
+    replicateEverything:::assert_study_ready_for_replication(
+      "10.9999/test-r-stata",
+      meta = meta,
+      install_deps = FALSE,
+      engines = "r"
+    )
+  )
+})
+
 test_that("find_stata_executable respects STATA env var", {
   fake <- tempfile(fileext = ".exe")
   on.exit(unlink(fake), add = TRUE)

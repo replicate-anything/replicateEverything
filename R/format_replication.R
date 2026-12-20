@@ -179,6 +179,43 @@ format_script_path <- function(rep, meta = NULL) {
   NULL
 }
 
+#' Source study helper scripts named by the default path or yaml
+#'
+#' Default: `code/helpers.R` when that file exists. If helpers live elsewhere,
+#' `replication.yml` must list them under `helpers:`. Missing yaml paths error;
+#' the runner does not search the tree.
+#' @keywords internal
+source_study_helpers <- function(meta, ctx, env, install_deps = FALSE) {
+  root <- ctx$local_root %||% NULL
+  if (is.null(root) || !nzchar(as.character(root[[1]]))) {
+    return(invisible(env))
+  }
+  root <- as.character(root[[1]])
+  declared <- meta$helpers %||% meta$paper$helpers %||% NULL
+  paths <- character(0)
+  if (!is.null(declared)) {
+    paths <- as.character(unlist(declared, use.names = FALSE))
+    paths <- paths[nzchar(paths)]
+  } else {
+    default_helper <- file.path("code", "helpers.R")
+    if (file.exists(file.path(root, default_helper))) {
+      paths <- default_helper
+    }
+  }
+  for (rel in paths) {
+    full <- file.path(root, rel)
+    if (!file.exists(full)) {
+      stop(
+        "Yaml helpers path not found: ", rel,
+        ". Put helpers at code/helpers.R or set helpers: in replication.yml.",
+        call. = FALSE
+      )
+    }
+    source_replication_functions(full, env, install_deps = install_deps)
+  }
+  invisible(env)
+}
+
 #' Source replication and optional format scripts into an environment
 #'
 #' @keywords internal
@@ -187,6 +224,8 @@ source_replication_scripts <- function(rep, ctx, env, install_deps = FALSE, incl
   if (is.null(code_path) || !nzchar(code_path)) {
     stop("Replication ", rep$id, " is missing a code path.")
   }
+
+  source_study_helpers(meta, ctx, env, install_deps = install_deps)
 
   tmp_code <- resolve_registry_file(code_path, ctx, meta = meta)
   if (!grepl("\\.do$", code_path, ignore.case = TRUE)) {

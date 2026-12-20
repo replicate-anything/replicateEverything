@@ -131,6 +131,340 @@ shiny_studies_select_label <- function(authors, year, title) {
 #' @noRd
 SHINY_STUDIES_ALL_COLLECTION <- "__all_studies__"
 
+#' Sentinel value for the Shiny "Local" collection filter
+#' @noRd
+SHINY_STUDIES_LOCAL_COLLECTION <- "__local__"
+
+#' Empty / never-audited Studies audit status payload
+#' @noRd
+shiny_study_audit_status_empty <- function() {
+  list(
+    audited = FALSE,
+    passed = NA,
+    ground_truth = NA,
+    seconds = NA_real_,
+    timed_out = FALSE,
+    runtime_label = ""
+  )
+}
+
+#' Format elapsed audit seconds for the Studies table
+#'
+#' @param seconds Numeric elapsed seconds (possibly NA).
+#' @param timed_out Logical; when TRUE, prefer a timeout / max-out label.
+#' @param timeout_seconds Optional audit cap used when timed out.
+#' @return Character label (`""`, `"12s"`, `"timeout"`, `"timeout (60s)"`).
+#' @keywords internal
+shiny_study_audit_runtime_label <- function(
+  seconds = NA_real_,
+  timed_out = FALSE,
+  timeout_seconds = NA_real_
+) {
+  if (isTRUE(timed_out)) {
+    cap <- suppressWarnings(as.numeric(timeout_seconds[[1]] %||% NA_real_))
+    if (is.finite(cap) && cap > 0) {
+      return(sprintf("timeout (%ss)", format(round(cap), scientific = FALSE)))
+    }
+    return("timeout")
+  }
+  secs <- suppressWarnings(as.numeric(seconds[[1]] %||% NA_real_))
+  if (!is.finite(secs) || secs < 0) {
+    return("")
+  }
+  if (secs < 10) {
+    sprintf("%.1fs", secs)
+  } else {
+    sprintf("%ss", format(round(secs), scientific = FALSE))
+  }
+}
+
+#' Summarize one study's audit job rows for the Studies panel
+#'
+#' Pure helper: no disk I/O. Intended for baking into `shiny_studies.json` and
+#' for unit tests. Missing / empty jobs yield a muted never-audited payload.
+#'
+#' @param jobs_subset Data frame of `audit_jobs.csv` rows for one study.
+#' @return List with \code{audited}, \code{passed}, \code{ground_truth},
+#'   \code{seconds}, \code{timed_out}, \code{runtime_label}.
+#' @keywords internal
+shiny_study_audit_status <- function(jobs_subset) {
+  empty <- shiny_study_audit_status_empty()
+  if (is.null(jobs_subset) || !is.data.frame(jobs_subset) || nrow(jobs_subset) < 1L) {
+    return(empty)
+  }
+
+  skipped <- if ("skipped" %in% names(jobs_subset)) {
+    isTRUE_vec(jobs_subset$skipped %||% FALSE)
+  } else {
+    rep(FALSE, nrow(jobs_subset))
+  }
+  timed_out <- if ("timed_out" %in% names(jobs_subset)) {
+    isTRUE_vec(jobs_subset$timed_out %||% FALSE)
+  } else {
+    rep(FALSE, nrow(jobs_subset))
+  }
+  success <- if ("success" %in% names(jobs_subset)) {
+    as.logical(jobs_subset$success)
+  } else {
+    rep(NA, nrow(jobs_subset))
+  }
+  active <- !skipped
+  if (!any(active)) {
+    # Only skipped rows: treated as audited-but-neutral for pass/fail.
+    return(list(
+      audited = TRUE,
+      passed = NA,
+      ground_truth = NA,
+      seconds = NA_real_,
+      timed_out = FALSE,
+      runtime_label = ""
+    ))
+  }
+
+  active_ok <- success[active]
+  active_to <- timed_out[active]
+  passed <- all(!is.na(active_ok) & active_ok & !active_to)
+
+  ground_truth <- NA
+  if ("substantive_ok" %in% names(jobs_subset)) {
+    so <- as.logical(jobs_subset$substantive_ok)
+    tested <- !is.na(so)
+    if (any(tested)) {
+      ground_truth <- all(so[tested])
+    }
+  }
+
+  seconds_vec <- if ("seconds" %in% names(jobs_subset)) {
+    as.numeric(jobs_subset$seconds)
+  } else {
+    rep(NA_real_, nrow(jobs_subset))
+  }
+  seconds_vec <- seconds_vec[is.finite(seconds_vec)]
+  seconds <- if (length(seconds_vec)) max(seconds_vec) else NA_real_
+
+  any_timeout <- any(timed_out)
+  timeout_cap <- NA_real_
+  if (any_timeout && "timeout_seconds" %in% names(jobs_subset)) {
+    caps <- as.numeric(jobs_subset$timeout_seconds[timed_out])
+    caps <- caps[is.finite(caps) & caps > 0]
+    if (length(caps)) {
+      timeout_cap <- max(caps)
+    }
+  }
+
+  list(
+    audited = TRUE,
+    passed = passed,
+    ground_truth = ground_truth,
+    seconds = seconds,
+    timed_out = any_timeout,
+    runtime_label = shiny_study_audit_runtime_label(
+      seconds = seconds,
+      timed_out = any_timeout,
+      timeout_seconds = timeout_cap
+    )
+  )
+}
+
+#' Build a DOI/handle-keyed audit status map from registry audit jobs
+#'
+#' @param jobs Data frame from [read_registry_audit_jobs()] (or equivalent).
+#' @return Named list of [shiny_study_audit_status()] payloads.
+#' @keywords internal
+shiny_studies_audit_status_map <- function(jobs) {
+  out <- list()
+  if (is.null(jobs) || !is.data.frame(jobs) || nrow(jobs) < 1L) {
+    return(out)
+  }
+  doi <- as.character(jobs$doi %||% "")
+  folder <- if ("folder" %in% names(jobs)) {
+    as.character(jobs$folder %||% "")
+  } else {
+    rep("", nrow(jobs))
+  }
+  keys <- ifelse(nzchar(trimws(doi)), trimws(doi), trimws(folder))
+  doi_like <- grepl("/", keys, fixed = TRUE) | grepl("^10\\.", keys)
+  if (any(doi_like)) {
+    keys[doi_like] <- vapply(
+      keys[doi_like],
+      function(k) tryCatch(normalize_doi(k), error = function(e) k),
+      character(1)
+    )
+  }
+  keep <- nzchar(keys)
+  if (!any(keep)) {
+    return(out)
+  }
+  split_idx <- split(seq_len(nrow(jobs))[keep], keys[keep])
+  for (nm in names(split_idx)) {
+    status <- shiny_study_audit_status(jobs[split_idx[[nm]], , drop = FALSE])
+    out[[nm]] <- status
+    # Alias bare DOI folder forms when present.
+    folders <- unique(trimws(folder[split_idx[[nm]]]))
+    folders <- folders[nzchar(folders) & !identical(folders, nm)]
+    for (f in folders) {
+      if (is.null(out[[f]])) {
+        out[[f]] <- status
+      }
+    }
+  }
+  out
+}
+
+#' Load a per-study audit status map from registry artifacts (read-only)
+#'
+#' Prefer `audit_jobs.csv`; falls back to `audit_latest.rds`$results. Never
+#' re-runs audits.
+#'
+#' @param registry_root Optional registry checkout.
+#' @return Named list from [shiny_studies_audit_status_map()].
+#' @keywords internal
+shiny_studies_audit_status_map_from_registry <- function(registry_root = NULL) {
+  jobs <- tryCatch(
+    read_registry_audit_jobs(registry_root),
+    error = function(e) NULL
+  )
+  if (!is.null(jobs) && is.data.frame(jobs) && nrow(jobs) > 0L) {
+    return(shiny_studies_audit_status_map(jobs))
+  }
+  snap <- tryCatch(
+    load_registry_audit_snapshot(registry_root),
+    error = function(e) NULL
+  )
+  if (!is.null(snap) && is.data.frame(snap$results) && nrow(snap$results) > 0L) {
+    return(shiny_studies_audit_status_map(snap$results))
+  }
+  list()
+}
+
+#' Look up a baked / mapped audit status for one Studies cache record
+#' @noRd
+shiny_studies_lookup_audit_status <- function(rec, audit_map = NULL) {
+  baked <- rec$audit %||% NULL
+  if (is.list(baked) && isTRUE(baked$audited)) {
+    return(baked)
+  }
+  if (!is.list(audit_map) || !length(audit_map)) {
+    return(if (is.list(baked)) baked else shiny_study_audit_status_empty())
+  }
+  candidates <- unique(c(
+    as.character(rec$key %||% ""),
+    as.character(rec$doi %||% ""),
+    as.character(rec$handle %||% ""),
+    as.character(rec$folder %||% "")
+  ))
+  candidates <- candidates[nzchar(candidates)]
+  for (k in candidates) {
+    hit <- audit_map[[k]]
+    if (is.list(hit)) {
+      return(hit)
+    }
+    if (grepl("/", k, fixed = TRUE) || grepl("^10\\.", k)) {
+      kn <- tryCatch(normalize_doi(k), error = function(e) k)
+      hit <- audit_map[[kn]]
+      if (is.list(hit)) {
+        return(hit)
+      }
+    }
+  }
+  if (is.list(baked)) baked else shiny_study_audit_status_empty()
+}
+
+#' Registry keys that identify the local study folder (for Local collection)
+#'
+#' @param local_root Optional study root. Defaults to [find_local_study_root()].
+#' @return Character vector of DOI / handle / folder keys (possibly empty).
+#' @keywords internal
+shiny_studies_local_filter_keys <- function(local_root = NULL) {
+  root <- local_root
+  if (is.null(root) || !nzchar(as.character(root %||% ""))) {
+    root <- tryCatch(find_local_study_root(), error = function(e) NULL)
+  }
+  if (is.null(root) || !dir.exists(root)) {
+    return(character(0))
+  }
+  meta <- tryCatch(
+    read_study_replication_yaml(root),
+    error = function(e) NULL
+  )
+  keys <- character(0)
+  if (is.list(meta) && is.list(meta$paper)) {
+    paper <- meta$paper
+    doi <- trimws(as.character(paper$doi %||% ""))
+    if (nzchar(doi)) {
+      keys <- c(keys, tryCatch(normalize_doi(doi), error = function(e) doi))
+    }
+    handle <- trimws(as.character(
+      paper$study_handle %||% paper$handle %||% paper$study_folder %||% ""
+    ))
+    if (nzchar(handle)) {
+      keys <- c(keys, handle)
+    }
+    folder <- tryCatch(
+      registry_folder_from_paper(paper),
+      error = function(e) ""
+    )
+    if (nzchar(as.character(folder %||% ""))) {
+      keys <- c(keys, as.character(folder))
+    }
+  }
+  keys <- c(keys, basename(normalizePath(root, winslash = "/", mustWork = FALSE)))
+  unique(keys[nzchar(trimws(keys))])
+}
+
+#' Whether a Local collection option should appear in the Studies filter
+#'
+#' True when a local study folder with `replication.yml` is discoverable.
+#'
+#' @param local_root Optional study root override.
+#' @return Logical scalar.
+#' @keywords internal
+shiny_studies_local_collection_available <- function(local_root = NULL) {
+  length(shiny_studies_local_filter_keys(local_root)) > 0L
+}
+
+#' Prepend a Local choice onto baked / named collection choices
+#'
+#' @param choices Named character vector (`names` = labels) or list of
+#'   \code{value}/\code{label} pairs.
+#' @param available Logical; when FALSE, choices are returned unchanged.
+#' @return Same shape as \code{choices}, with Local inserted after All studies
+#'   when available.
+#' @keywords internal
+shiny_studies_add_local_collection_choice <- function(choices, available = FALSE) {
+  if (!isTRUE(available)) {
+    return(choices)
+  }
+  if (is.character(choices)) {
+    if (SHINY_STUDIES_LOCAL_COLLECTION %in% unname(choices)) {
+      return(choices)
+    }
+    local_named <- c("Local" = SHINY_STUDIES_LOCAL_COLLECTION)
+    all_idx <- which(unname(choices) == SHINY_STUDIES_ALL_COLLECTION)
+    if (length(all_idx)) {
+      i <- all_idx[[1]]
+      return(c(choices[seq_len(i)], local_named, choices[-seq_len(i)]))
+    }
+    return(c(local_named, choices))
+  }
+  if (is.list(choices)) {
+    vals <- vapply(choices, function(x) {
+      as.character(x$value[[1]] %||% x$value %||% "")
+    }, character(1))
+    if (SHINY_STUDIES_LOCAL_COLLECTION %in% vals) {
+      return(choices)
+    }
+    local_pair <- list(list(value = SHINY_STUDIES_LOCAL_COLLECTION, label = "Local"))
+    all_idx <- which(vals == SHINY_STUDIES_ALL_COLLECTION)
+    if (length(all_idx)) {
+      i <- all_idx[[1]]
+      return(c(choices[seq_len(i)], local_pair, choices[-seq_len(i)]))
+    }
+    return(c(local_pair, choices))
+  }
+  choices
+}
+
 #' Bake selectInput / collection filter payloads for Shiny startup
 #'
 #' Studies must already be sorted in display order. Returns list columns of
@@ -368,7 +702,8 @@ shiny_studies_record_from_row <- function(
   row,
   meta = NULL,
   index = NULL,
-  audit_gap_map = NULL
+  audit_gap_map = NULL,
+  audit_status_map = NULL
 ) {
   folder <- index_row_field(row, "folder", "")
   handle <- index_row_field(row, "handle", folder)
@@ -474,6 +809,11 @@ shiny_studies_record_from_row <- function(
     character(0)
   }
 
+  audit_status <- shiny_studies_lookup_audit_status(
+    list(key = key, doi = doi, handle = handle, folder = folder),
+    audit_map = audit_status_map
+  )
+
   list(
     folder = folder,
     handle = handle,
@@ -488,6 +828,7 @@ shiny_studies_record_from_row <- function(
     languages = as.list(languages),
     engines = engines,
     notes = notes,
+    audit = audit_status,
     related_upstream = related_up,
     related_downstream = related_down,
     article_url = article_url,
@@ -506,10 +847,11 @@ shiny_studies_record_from_row <- function(
 #'
 #' Writes \code{registry/shiny_studies.json} with one record per study: citation
 #' fields, collections, languages/engines, notes flags (data unavailable /
-#' missing engine), related upstream/downstream (dois, titles, urls), article
-#' and study/repo urls, plus a baked \code{ui} block (select / collection
-#' choices) so Shiny startup does not reassemble dropdowns. Intended for the
-#' Shiny Studies tab — no live yaml fetch at list time.
+#' missing engine), compact audit status (pass / ground truth / runtime from
+#' registry audit artifacts), related upstream/downstream (dois, titles, urls),
+#' article and study/repo urls, plus a baked \code{ui} block (select /
+#' collection choices) so Shiny startup does not reassemble dropdowns.
+#' Intended for the Shiny Studies tab — no live yaml fetch at list time.
 #'
 #' Called from [build_registry_index()]. Gap flags come from stub
 #' \code{notes:} (written by [sync_study_to_registry()]), declared languages
@@ -551,13 +893,15 @@ build_shiny_studies_cache <- function(
   }
 
   audit_gap_map <- shiny_studies_gap_map_from_audit(registry_root)
+  audit_status_map <- shiny_studies_audit_status_map_from_registry(registry_root)
 
   studies <- lapply(seq_len(nrow(index)), function(i) {
     shiny_studies_record_from_row(
       index[i, , drop = FALSE],
       meta = if (length(metas) >= i) metas[[i]] else NULL,
       index = index,
-      audit_gap_map = audit_gap_map
+      audit_gap_map = audit_gap_map,
+      audit_status_map = audit_status_map
     )
   })
 
@@ -574,7 +918,7 @@ build_shiny_studies_cache <- function(
 
   cache <- list(
     generated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    schema_version = 2L,
+    schema_version = 3L,
     n = length(studies),
     studies = studies,
     # Pre-assembled Shiny widgets — session start should not rebuild labels.
@@ -689,16 +1033,20 @@ load_shiny_studies_cache <- function(registry_root = NULL, force = FALSE) {
 
 #' Filter / sort studies from the precomputed Shiny cache
 #'
-#' Trivial collection filter only — no yaml fetch.
+#' Trivial collection filter only — no yaml fetch. The Local sentinel
+#' (\code{"__local__"} / \code{"Local"}) keeps rows whose DOI / handle /
+#' folder matches \code{local_keys}.
 #'
 #' @param cache Result of [load_shiny_studies_cache()] or
 #'   [build_shiny_studies_cache()].
 #' @param collection Optional collection tag, or \code{NULL} / empty /
 #'   \code{"__all_studies__"} for all.
+#' @param local_keys Optional character vector of local-study keys used when
+#'   \code{collection} is Local.
 #' @return List of study records.
 #'
 #' @keywords internal
-studies_table_data <- function(cache, collection = NULL) {
+studies_table_data <- function(cache, collection = NULL, local_keys = NULL) {
   studies <- if (is.list(cache) && !is.null(cache$studies)) {
     cache$studies
   } else if (is.list(cache) && !is.null(cache$cache$studies)) {
@@ -719,6 +1067,37 @@ studies_table_data <- function(cache, collection = NULL) {
       identical(tolower(want), "all studies")
   ) {
     return(studies)
+  }
+
+  if (
+    identical(want, SHINY_STUDIES_LOCAL_COLLECTION) ||
+      identical(tolower(want), "local")
+  ) {
+    keys <- unique(trimws(as.character(local_keys %||% character(0))))
+    keys <- keys[nzchar(keys)]
+    if (!length(keys)) {
+      return(list())
+    }
+    keys_norm <- keys
+    doi_like <- grepl("/", keys, fixed = TRUE) | grepl("^10\\.", keys)
+    if (any(doi_like)) {
+      keys_norm[doi_like] <- vapply(
+        keys[doi_like],
+        function(k) tryCatch(normalize_doi(k), error = function(e) k),
+        character(1)
+      )
+    }
+    keys_all <- unique(c(keys, keys_norm))
+    return(Filter(function(s) {
+      candidates <- unique(c(
+        as.character(s$key %||% ""),
+        as.character(s$doi %||% ""),
+        as.character(s$handle %||% ""),
+        as.character(s$folder %||% "")
+      ))
+      candidates <- candidates[nzchar(candidates)]
+      any(candidates %in% keys_all)
+    }, studies))
   }
 
   Filter(function(s) {

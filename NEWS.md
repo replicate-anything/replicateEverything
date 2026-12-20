@@ -1,3 +1,122 @@
+# replicateEverything 0.7.67
+
+## Exhibit TOC lives in the registry
+
+* Per-study exhibit TOC is now
+  **`registry/exhibit_toc/<folder>.json`** (same stem as
+  `studies/<folder>.yml` via [doi_to_registry_folder()]), not
+  `outputs/study_exhibit_toc.json` in study repos.
+* [audit_everything()] / [rewrite_audited_study_exhibit_tocs()] rewrite
+  registry TOC after upserting `audit_jobs.csv`. Bake / check-and-bake
+  write to the registry when a registry root is configured.
+* Shiny loads exhibit list + build/verified/timing from the registry TOC
+  (yaml on-the-fly fallback if missing). Study-repo TOC files are ignored.
+* Studies should not commit exhibit TOC under `outputs/`.
+
+## Bilingual exhibit audit display
+
+* Tables & figures green/blue/timing marks follow the **selected engine**
+  (R vs Stata badge); tooltips name that engine. Engine badges get a
+  status rim (green = build ok, blue = verified, red = fail, muted =
+  unknown) so bilingual state is visible without ANDing engines into one
+  blue tick.
+* [merge_study_exhibit_toc_audit()] matches audit jobs by exact step id
+  only (`tab_1` vs `tab_1_stata`); it no longer borrows sibling-engine
+  rows onto an unaudited step.
+
+# replicateEverything 0.7.66
+
+## Engine-scoped readiness for multi-language studies
+
+* [render_replication()] passes the requested `language` into
+  [assert_study_ready_for_replication()] as `engines`, so an R audit/live
+  run is not blocked when a sibling Stata/Python engine is missing on the
+  machine. Full-study [check_study_compatibility()] still probes every
+  declared language.
+* [run_substantive_check()] / [load_substantive_check_fn()] set
+  `REPLICATE_STUDY_ROOT` while sourcing and running study check scripts so
+  shared helpers (e.g. `tests/substantive/_truth_helpers.R`) resolve even
+  when audit cwd is not the study folder.
+
+# replicateEverything 0.7.65
+
+## Substantive checks: hybrid truth + Coppock-compatible audit
+
+* **Contributor guide** in the folder-replication checklist vignette:
+  `truth/<step>.csv` (expectations) + thin `tests/substantive/<id>.R`
+  (executor); optional yaml `truth:` / `truth_mode:`; partial coverage OK;
+  blue tick = checked claims all matched; dual
+  `value_published` / `value_corrected` optional.
+* **Helpers** injected into substantive scripts:
+  [load_step_truth()], [resolve_step_truth_path()],
+  [truth_expected_column()] (alongside [check_glm_table_benchmark()]).
+* **Coppock dual-truth API:** [run_substantive_check()] still calls
+  one-argument `substantive_check_*(object)` by default (corrected);
+  passes `truth=` only when the study function declares it and yaml /
+  caller sets a mode — **no Coppock repo edits required**.
+* **[audit_everything()]** records registry `folder` on job rows and
+  rewrites local `outputs/study_exhibit_toc.json` after upserting
+  `audit_jobs.csv` so Shiny blue ticks refresh with the audit.
+
+# replicateEverything 0.7.64
+
+## Exhibit-level audit status (not Studies bibliography)
+
+* **Removed** Studies-list audit columns (pass / ground-truth / runtime).
+  Audits and timings are artifact-level, not study-level.
+* **Tables & figures rows** show compact per-exhibit marks beside engine /
+  Display / Run: green tick = build audit passed (`build_ok`), blue tick =
+  numbers verified against ground truth (`verified` / `substantive_ok`),
+  plus runtime seconds or timeout/max-out. Unknown values render muted `—`.
+* **Exhibit TOC schema v2** (`outputs/study_exhibit_toc.json`) carries
+  `build_ok`, `verified`, `runtime_seconds`, `timed_out`, optional
+  `timeout_seconds` / `runtime_label` per step. Populated at bake /
+  [build_study_exhibit_toc()] from registry `audit_jobs.csv` via
+  [merge_study_exhibit_toc_audit()] / [exhibit_step_audit_status()].
+  Shiny prefers TOC fields ([exhibit_entry_audit_status()]); missing TOC
+  still lists from yaml with muted placeholders.
+
+# replicateEverything 0.7.63
+
+## Shiny: compact Display/Run, exhibit TOC
+
+* **Narrow Display / Run buttons:** Replicate “Tables & figures” icon
+  actions are fixed-size squares (~engine-badge width). The older
+  `.replication-actions .btn { min-width: 3.25rem }` rule no longer
+  widens `.btn-step-action` controls; tooltips remain Display / Run.
+* **Prebuilt exhibit TOC:** folder studies can ship
+  `outputs/study_exhibit_toc.json` (schema `study_exhibit_toc`) listing
+  compact step rows for fast Shiny list load. Helpers:
+  [build_study_exhibit_toc()], [write_study_exhibit_toc()],
+  [read_study_exhibit_toc()], [load_study_exhibit_toc()],
+  [build_and_write_study_exhibit_toc()]. Written by
+  [build_study_outputs()] / [check_and_bake_study()]. Shiny prefers the TOC
+  when present (local or GitHub raw); otherwise falls back to yaml-derived
+  lists (e.g. Coppock until baked). **Not** the checklist
+  [check_and_bake_toc()] summary.
+
+# replicateEverything 0.7.62
+
+## Shiny Studies: audit columns, Local filter, icon actions
+
+* **Studies panel audit status:** each row shows compact precomputed fields —
+  most recent audit passed (check / cross / muted), ground-truth tested
+  (check / cross / N/A), and last audit runtime (seconds or timeout /
+  max-out). Column headers are icons with hover tooltips. Status is baked
+  into `shiny_studies.json` from `audit_jobs.csv` / `audit_latest.rds`
+  ([shiny_study_audit_status()], [shiny_studies_audit_status_map()]) and
+  also loaded once at Shiny startup — no live audits in the UI.
+* **Display / Run icons:** Replicate sidebar Display uses a magnifying-glass
+  icon and Run a play icon; `title` tooltips still say Display / Run.
+* **Collections → Local:** when a local study folder with `replication.yml`
+  is discoverable ([shiny_studies_local_collection_available()]), the
+  Studies collection filter offers **Local** and keeps matching DOI /
+  handle / folder rows ([studies_table_data(..., local_keys = )]).
+* **check_and_bake TOC:** [check_and_bake_study()] attaches a compact
+  [check_and_bake_toc()] summary (pass/fail counts, failed check names),
+  prints it for paste, and writes `outputs/check_and_bake_toc.json` when
+  possible.
+
 # replicateEverything 0.7.61
 
 ## Shiny Live Run: engine-aware disable (Stata / Python)

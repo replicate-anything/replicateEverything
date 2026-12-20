@@ -13,31 +13,33 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 See `vignette("why-replicateEverything", package = "replicateEverything")` for motivation and a tour of the consumer API.
 
-## Two models
+## One study path
 
-| Model | Registry | Materials |
-|-------|----------|-----------|
-| **Folder-backed** | `studies/<folder>.yml` stub only | Study repo: `code/`, `data/`, `outputs/` |
-| **Package-backed** | `studies/<folder>.yml` stub only | Study R package on GitHub |
+A study is a repository whose root `replication.yml` is the contract. The registry holds only a stub (`studies/<folder>.yml`) pointing at that repo.
 
-This checklist covers **folder-backed** studies (simple Git repo, not an R package).
-
-## Study repo layout
+## Study repo layout (canonical default)
 
 ```
 rep-<doi-slug>/
   replication.yml
   README.md
-  code/                 # one script per step
+  code/                 # one script per step; optional code/helpers.R
   data/                 # optional raw inputs
+  truth/                # optional published-value tables (CSV)
+    <step_id>.csv
   outputs/              # step outputs + display files + manifest.json
+                        #   (exhibit TOC lives in registry/exhibit_toc/, not here)
   tests/
     testthat.R
     testthat/
       test-<id>.R
-    substantive/          # published-value benchmarks (recommended)
+    substantive/          # thin executors for published-value checks
       <step_id>.R
 ```
+
+If a file is not at the default location, **yaml must name the path** (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). The package looks at the default, then at the yaml path. It does not search the tree.
+
+Examples of remapped layouts that stay valid when yaml points at them: code under `R/` or `maintained/`, a generated `replicate_everything/steps.R`, display files outside `outputs/`.
 
 There is **no study-local `registry/` folder**. A maintainer with a local
 registry checkout writes `studies/<folder>.yml` directly from this repo's
@@ -247,9 +249,66 @@ Run tests before `check_and_bake_study()` so the checklist reflects a merge-read
 
 ### Substantive (published-value) checks
 
-Smoke tests confirm that `run_replication()` returns an object. **Substantive checks** go further: they compare replicated estimates to **numbers in the published table** (coefficients, standard errors, sample sizes, etc.).
+Smoke tests confirm that `run_replication()` returns an object. **Substantive checks** go further: they compare replicated estimates to **numbers the paper prints** (coefficients, means, sample sizes, etc.). Partial coverage is fine — you do not need every cell of every table.
 
-**Submitters:** add `tests/substantive/<step_id>.R` for each table or figure where you can quote benchmarks from the paper. Reference implementation: [Fearon & Laitin `tab_1`](https://github.com/replicate-anything/rep-10.1017-S0003055403000534/blob/main/tests/substantive/tab_1.R).
+#### Hybrid model (recommended)
+
+| Layer | Role |
+|-------|------|
+| **`truth/<step_id>.csv`** (or claims table) | Expectations — machine-readable published values |
+| **`tests/substantive/<step_id>.R`** | Thin executor — extract cells from `object` and compare |
+| **`registry/audit_jobs.csv`** | Last-run results (`run_ok`, `substantive_ok`, timing) |
+| **`registry/exhibit_toc/<folder>.json`** | What Shiny paints (green / blue / timing ticks) |
+
+Keep numbers out of the already-busy yaml. Point at the truth file when useful:
+
+```yaml
+- id: tab_1
+  type: table
+  # ...
+  truth: truth/tab_1.csv          # optional pointer
+  # truth_mode: published         # optional; default corrected when dual columns exist
+```
+
+**Lookup:** default `truth/<id>.csv`. If the CSV lives elsewhere, set step `truth:` in yaml. Scripts stay at the default `tests/substantive/<id>.R` even when no CSV exists (Fearon-style inline benchmarks, Coppock generated tribbles).
+
+#### Blue tick meaning
+
+On Tables & figures rows:
+
+- **Green** = build / run audit passed (`build_ok`)
+- **Blue** = numbers verified (`verified` / `substantive_ok`): at least one claim was checked and **all checked claims matched**
+- **Muted `—`** = no substantive check for that step, or not yet audited
+
+Partial truth still earns a blue tick for that exhibit. Uncovered exhibits stay muted.
+
+#### Dual truth (optional)
+
+Coppock-style tables may carry both `value_published` (article as printed) and `value_corrected` (erratum, or published when no erratum). Most studies need only a single `value` or `value_published` column. Dual columns are never required.
+
+Generated Coppock checks accept `truth = c("corrected", "published")` and default to **corrected**. The package calls them with one argument (`object`); that preserves their default. Optional yaml `truth_mode:` or a package `truth=` override can select published without editing the study script.
+
+#### Minimal Acemoglu-style sketch (Table 1)
+
+```csv
+claim_id,panel,variable,stat,value_published,source
+t1_ww_logpgp95_mean,whole_world,logpgp95,Mean,8.086,Table 1 col 1
+t1_base_avexpr_mean,base_sample,avexpr,Mean,6.516,Table 1 col 2
+```
+
+```r
+# tests/substantive/tab_1.R
+substantive_check_tab_1 <- function(object) {
+  truth <- load_step_truth("tab_1")   # injected; reads truth/tab_1.csv
+  # Extract matching cells from object (study-specific shape) and compare
+  # to truth[[truth_expected_column(truth)]]. Stop on mismatch.
+  invisible(TRUE)
+}
+```
+
+`load_step_truth()`, `resolve_step_truth_path()`, `truth_expected_column()`, and `check_glm_table_benchmark()` are injected when the package sources the script. Study-specific numbers stay in the study repo.
+
+Fearon & Laitin style (inline GLM benchmarks, no CSV) remains valid:
 
 ```r
 # tests/substantive/tab_1.R — see Fearon & Laitin reference implementation
@@ -258,11 +317,24 @@ substantive_check_tab_1 <- function(object) {
 }
 ```
 
-`check_glm_table_benchmark()` is injected when the package loads substantive check scripts (via [audit_everything()] or [check_and_bake_study()] with `full_replication = TRUE`). Study-specific benchmark values belong in the study repo, not the package.
+#### Coppock-style generated scripts (already hybrid)
 
-Call the same function from `tests/testthat/test-<step_id>.R` so `testthat::test_dir()` exercises it locally.
+Active-maintenance Coppock repos embed expectations in a tribble inside `tests/substantive/<id>.R` (generated from `ground_truth/`). That is the same hybrid split — expectations + thin comparator — without requiring a separate `truth/` CSV or yaml `truth:` pointers. **No Coppock repo edits are required** for the package MVP: discovery by `tests/substantive/<id>.R` and a one-argument call already work.
 
-**Maintainers:** [check_and_bake_study()] with `full_replication = TRUE` runs defined substantive checks. [audit_everything()] runs them registry-wide by default (`substantive = TRUE`); failures appear as `[substantive]` in the audit summary.
+#### Audit → Shiny flow
+
+```r
+audit_everything(dois = "10.1257/aer.91.5.1369", substantive = TRUE)
+```
+
+1. Runs each exhibit; when `tests/substantive/<id>.R` exists, compares to truth
+2. Upserts `registry/audit_jobs.csv` (`substantive_ok` on checked steps)
+3. Rewrites `registry/exhibit_toc/<folder>.json` from yaml structure + jobs store (blue / green / timing). Same stem as `studies/<folder>.yml` (`doi_to_registry_folder(doi)`).
+4. Shiny reads the **registry** TOC — no live re-audit in the UI; yaml on-the-fly if the TOC is missing
+
+Studies do **not** commit exhibit TOC under `outputs/`. Rebuilds happen on audit (and bake when a registry root is configured).
+
+Also: [check_and_bake_study()] with `full_replication = TRUE` runs defined checks during contributor bake. Call the same `substantive_check_*` from `tests/testthat/` for local `testthat::test_dir()`.
 
 ### Maintainer shortcut
 
@@ -276,6 +348,6 @@ register_study("../rep-10.1177-00491241211036161", audit = TRUE)
 - [rep-10.1017-S0003055403000534](https://github.com/replicate-anything/rep-10.1017-S0003055403000534) (Fearon & Laitin)
 - [rep-10.1177-00491241211036161](https://github.com/replicate-anything/rep-10.1177-00491241211036161) (Bounding Causes)
 
-## Package-backed studies
+## Remapped layouts
 
-For studies maintained as R packages, see `vignette("package-replication-checklist", package = "replicateEverything")` and [check_and_bake_study()].
+Keep `replication.yml` at the study root. Point `code:`, `data:`, `outputs:`, `helpers:`, and `truth:` at the files the study actually uses. Then run the same checks: `check_and_bake_study(".")`.

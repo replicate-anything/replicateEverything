@@ -51,7 +51,7 @@ test_that("build_shiny_studies_cache writes schema with notes and related", {
 
   cache <- load_shiny_studies_cache(tmp, force = TRUE)
   expect_equal(cache$n, 2L)
-  expect_equal(cache$schema_version, 2L)
+  expect_equal(cache$schema_version, 3L)
   expect_true(length(cache$studies) == 2L)
   expect_true(is.list(cache$ui))
   expect_true(length(cache$ui$select_choices) >= 2L)

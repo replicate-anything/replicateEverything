@@ -15,7 +15,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 Start with the overview: `vignette("why-replicateEverything", package = "replicateEverything")`.
 
-This vignette walks through the main exported functions on each side. For full contributor checklists see the folder and package replication articles; for Stata-specific behaviour see *Stata replications*.
+This vignette walks through the main exported functions on each side. For the contributor checklist see the folder replication article; for Stata-specific behaviour see *Stata replications*.
 
 ```{r setup}
 library(replicateEverything)
@@ -196,7 +196,7 @@ Live Run and Shiny **probe** dependencies only. Maintainers install once with:
 
 ```{r}
 check_study_compatibility("10.1017/S0003055426101749")
-install_dependencies("10.1017/S0003055426101749")  # folder or package DOI
+install_dependencies("10.1017/S0003055426101749")
 install_dependencies("everywhere")                  # every study in the registry
 ```
 
@@ -259,21 +259,18 @@ options(replicateEverything.registry_root = "../registry")
 validate_outputs(doi = "everywhere", what = "everything")
 ```
 
-### Package-backed studies (contributor)
+### Remapped layouts (contributor)
 
-Package-backed studies must **not** define or ship `run_replication()`,
-`list_replications()`, `load_artifact()`, or `get_code()` — those verbs live
-only in **replicateEverything**. Study packages export pure `make_*()` /
-`format_*()` analysis helpers named in yaml. Validate with
-[check_and_bake_study()], then a maintainer registers with `register_study()`
-— no `inst/registry/` handoff files.
+A study may keep code in `R/` or another folder. Yaml must name those paths.
+Validate with [check_and_bake_study()], then a maintainer registers with
+`register_study()`. Do not ship `run_replication()`, `list_replications()`,
+`load_artifact()`, or `get_code()` in the study — those verbs live only in
+**replicateEverything**.
 
 ```{r}
 check_and_bake_study("../rep-10.1371-journal.pone.0278337")
 check_and_bake_study("../rep-10.1371-journal.pone.0278337", full_replication = TRUE)
 ```
-
-See `vignette("package-replication-checklist")` for layout and API requirements.
 
 ### Registry audit
 

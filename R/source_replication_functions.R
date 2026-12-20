@@ -104,8 +104,10 @@ source_replication_functions <- function(path, env, install_deps = FALSE, visite
     is_alias <- is.symbol(rhs) || (is.call(rhs) && identical(rhs[[1]], quote(`<-`)))
     is_generate <- grepl("^generate_(table|figure)$", lhs)
     is_format <- grepl("^format_", lhs)
+    is_make <- grepl("^make_", lhs)
 
-    if (is_fn || (is_generate && is_alias) || (is_format && is_alias)) {
+    if (is_fn || (is_generate && is_alias) || (is_format && is_alias) ||
+        (is_make && is_alias)) {
       retry_with_missing_package(
         eval(expr, envir = env),
         install_missing = allow_dependency_install(install_deps)
@@ -294,8 +296,12 @@ check_replication_script_entries <- function(study_root, meta) {
     lines <- readLines(code_path, warn = FALSE, encoding = "UTF-8")
     make_name <- make_function_name(rid)
     has_def <- any(grepl(paste0("^\\s*", make_name, "\\s*<-\\s*function\\b"), lines))
-    ok <- has_def
-    msg <- if (!has_def) {
+    has_alias <- any(grepl(
+      paste0("^\\s*", make_name, "\\s*<-\\s*[A-Za-z.][A-Za-z0-9._]*\\s*$"),
+      lines
+    ))
+    ok <- has_def || has_alias
+    msg <- if (!ok) {
       paste0(code_rel, ": missing ", make_name, "()")
     } else {
       paste0(code_rel, ": ", make_name, "() defined (execute via replication.yml)")
@@ -348,6 +354,12 @@ get_analysis_function <- function(env, what, type) {
 #' @keywords internal
 call_analysis_function <- function(fn, data = NULL) {
   fmls <- names(formals(fn))
+  if (is.list(data) && !is.data.frame(data) && !is.null(names(data))) {
+    matched <- intersect(names(data), fmls)
+    if (length(matched)) {
+      return(do.call(fn, data[matched]))
+    }
+  }
   if ("data" %in% fmls || "..." %in% fmls) {
     fn(data = data)
   } else {

@@ -10,7 +10,8 @@ run_substantive_check(
   what,
   study_root = NULL,
   repo = NULL,
-  folder = NULL
+  folder = NULL,
+  truth = NULL
 )
 }
 \arguments{
@@ -26,12 +27,19 @@ when omitted.}
 \item{repo}{Optional registry repo slug.}
 
 \item{folder}{Optional registry folder name.}
+
+\item{truth}{Optional \code{"corrected"} or \code{"published"} for checks
+that accept a dual-truth argument.}
 }
 \value{
 List with \code{checked} (logical), \code{ok} (logical or \code{NA}),
 and \code{message} (character).
 }
 \description{
-Run a study substantive check on a replication result
+Calls \code{substantive_check_<what>(object)} (or \code{substantive_check()}).
+When the study function declares a \code{truth=} formal (Coppock dual-truth
+API), the package passes \code{truth} if supplied or if the step yaml sets
+\code{truth_mode:}; otherwise the one-argument call uses the study default
+(Coppock: corrected).
 }
 \keyword{internal}

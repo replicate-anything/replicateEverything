@@ -451,13 +451,25 @@ render_replication <- function(
   if (is.null(meta)) {
     meta <- get_replication_meta(doi, repo = repo, folder = folder)
   }
+  # Scope readiness to the engine being run. Otherwise a multi-language study
+  # (e.g. R + Stata) fails every R audit/live run when Stata is absent.
+  engines_for_ready <- engines
+  if (
+    (is.null(engines_for_ready) || !length(engines_for_ready)) &&
+      !is.null(language)
+  ) {
+    lang <- tolower(trimws(as.character(language[[1]] %||% "")))
+    if (nzchar(lang)) {
+      engines_for_ready <- lang
+    }
+  }
   assert_study_ready_for_replication(
     doi,
     meta = meta,
     repo = repo,
     folder = folder,
     install_deps = install_deps,
-    engines = engines
+    engines = engines_for_ready
   )
   if (is.null(ctx)) {
     ctx <- paper_context(doi, repo = repo, folder = folder)
@@ -545,6 +557,7 @@ render_replication <- function(
       ))
     }
     status_msg <- NULL
+    prep_obj <- NULL
     if (is_dataverse_replication(rep, meta$paper)) {
       run_dataverse_access_step(
         rep,
@@ -567,7 +580,7 @@ render_replication <- function(
         paper_meta = meta$paper,
         install_missing = allow_dependency_install(install_deps)
       )
-      with_replicate_study_root(study_root, {
+      prep_obj <- with_replicate_study_root(study_root, {
         env <- new.env(parent = globalenv())
         source_replication_scripts(rep, run_ctx, env, install_deps = install_deps, include_format = FALSE, meta = meta)
         fn <- get_analysis_function(env, what, rep$type %||% "step")
@@ -577,6 +590,7 @@ render_replication <- function(
         } else {
           NULL
         }
+        bind_replication_data_objects(env, data, data_paths)
         retry_with_missing_package(
           call_analysis_function(fn, data),
           install_missing = allow_dependency_install(install_deps)
@@ -585,6 +599,18 @@ render_replication <- function(
       status_msg <- "Pipeline step finished."
     }
     out_path <- prep_output_path(rep, run_ctx, meta = meta)
+    # Pure transform helpers may return an object instead of writing the yaml
+    # sink. Persist .rds/.csv declared in outputs: when the file is still missing.
+    if (!is.null(out_path) && nzchar(out_path) && !file.exists(out_path) &&
+        !is.null(prep_obj)) {
+      dir.create(dirname(out_path), recursive = TRUE, showWarnings = FALSE)
+      ext <- tolower(tools::file_ext(out_path))
+      if (identical(ext, "rds")) {
+        saveRDS(prep_obj, out_path)
+      } else if (identical(ext, "csv") && (is.data.frame(prep_obj) || is.matrix(prep_obj))) {
+        utils::write.csv(prep_obj, out_path, row.names = FALSE)
+      }
+    }
     preview <- if (!is.null(out_path) && file.exists(out_path)) {
       preview_data_file(out_path)
     } else {
@@ -690,6 +716,7 @@ render_replication <- function(
   result <- with_replicate_study_root(study_root, {
     source_replication_scripts(rep, run_ctx, env, install_deps = install_deps, include_format = FALSE, meta = meta)
     analysis_fn <- get_analysis_function(env, what, rep$type)
+    bind_replication_data_objects(env, data, data_paths)
     retry_with_missing_package(
       call_analysis_function(analysis_fn, data),
       install_missing = allow_dependency_install(install_deps)

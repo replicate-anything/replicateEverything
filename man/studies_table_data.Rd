@@ -4,7 +4,7 @@
 \alias{studies_table_data}
 \title{Filter / sort studies from the precomputed Shiny cache}
 \usage{
-studies_table_data(cache, collection = NULL)
+studies_table_data(cache, collection = NULL, local_keys = NULL)
 }
 \arguments{
 \item{cache}{Result of \code{\link[=load_shiny_studies_cache]{load_shiny_studies_cache()}} or
@@ -12,11 +12,16 @@ studies_table_data(cache, collection = NULL)
 
 \item{collection}{Optional collection tag, or \code{NULL} / empty /
 \code{"__all_studies__"} for all.}
+
+\item{local_keys}{Optional character vector of local-study keys used when
+\code{collection} is Local.}
 }
 \value{
 List of study records.
 }
 \description{
-Trivial collection filter only — no yaml fetch.
+Trivial collection filter only — no yaml fetch. The Local sentinel
+(\code{"__local__"} / \code{"Local"}) keeps rows whose DOI / handle /
+folder matches \code{local_keys}.
 }
 \keyword{internal}

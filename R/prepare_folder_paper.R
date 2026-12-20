@@ -57,6 +57,32 @@ check_and_bake_study <- function(
     registry_root = registry_root
   )
 
+  result$folder <- registry_folder_from_paper(
+    read_study_meta_from_root(study_root, kind = kind)$paper
+  )
+  result$study_kind <- kind
+  toc <- check_and_bake_toc(result)
+  result$toc <- toc
+  toc_path <- tryCatch(
+    write_check_and_bake_toc(toc, study_root),
+    error = function(e) NULL
+  )
+  if (!is.null(toc_path) && nzchar(toc_path)) {
+    result$toc_path <- toc_path
+  }
+  # Exhibit / contents TOC for fast Shiny list load (not the checklist summary).
+  exhibit_toc_path <- tryCatch(
+    build_and_write_study_exhibit_toc(study_root)$path,
+    error = function(e) NULL
+  )
+  if (!is.null(exhibit_toc_path) && nzchar(exhibit_toc_path)) {
+    result$exhibit_toc_path <- exhibit_toc_path
+  }
+  toc_txt <- format_check_and_bake_toc(toc)
+  if (nzchar(toc_txt)) {
+    message(toc_txt)
+  }
+
   if (!isTRUE(result$ok)) {
     message("Study validation failed:")
     failed <- result$checks[!result$checks$passed, , drop = FALSE]
@@ -72,7 +98,12 @@ check_and_bake_study <- function(
       "\nSee vignette('", vignette, "', package = 'replicateEverything') ",
       "for requirements."
     )
-    return(invisible(result))
+    cls <- if (identical(kind, "package")) {
+      c("package_replication_check", "replication_check", "list")
+    } else {
+      c("folder_replication_check", "replication_check", "list")
+    }
+    return(invisible(structure(result, class = cls)))
   }
 
   message("All checks passed (", nrow(result$checks), " items).")
@@ -80,11 +111,10 @@ check_and_bake_study <- function(
     "A registry maintainer can register this study with register_study() ",
     "(stub is written only into the registry repository)."
   )
+  if (!is.null(toc_path) && nzchar(toc_path)) {
+    message("TOC summary: ", toc_path)
+  }
 
-  result$folder <- registry_folder_from_paper(
-    read_study_meta_from_root(study_root, kind = kind)$paper
-  )
-  result$study_kind <- kind
   cls <- if (identical(kind, "package")) {
     c("package_replication_check", "replication_check", "list")
   } else {

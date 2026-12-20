@@ -242,7 +242,7 @@ Practical tips without an agent:
 1. **Start from the published code**, not a rewrite — discover the true pipeline (what reads what) before you yaml it.
 2. **One script per step**; declare inputs, outputs, and parents in `steps:`.
 3. **Run** `check_and_bake_study()` before opening a registry PR.
-4. **Add substantive tests** under `tests/substantive/` when you have published benchmarks (see Fearon & Laitin `tab_1`).
+4. **Add substantive checks** (`truth/` + thin `tests/substantive/`, or inline like Fearon & Laitin `tab_1`) — see the folder checklist guide.
 
 Skill files live at `system.file("ai/skills", package = "replicateEverything")` after install.
 
@@ -252,13 +252,12 @@ Skill files live at `system.file("ai/skills", package = "replicateEverything")` 
 |-----------------|------|
 | Tour every main function | `vignette("meet-the-functions")` |
 | Run examples from code | `vignette("replication-example")` |
-| Build or migrate a folder-backed study | `vignette("folder-replication-checklist")` |
+| Build or migrate a study | `vignette("folder-replication-checklist")` |
 | Onboard a Harvard Dataverse deposit | skill `dataverse-to-replicate-everything` |
 | Add a reanalysis repo | `vignette("reanalysis-studies")` |
 | Use Stata (or bilingual R/Stata) | `vignette("stata-replications")` |
 | Browse and run in the browser | `vignette("shiny-app")` |
 | Audit the whole registry | `vignette("audit")` |
 | Install dependencies on a server | `vignette("maintainer-setup")` |
-| Package-backed studies | `vignette("package-replication-checklist")` |
 
 Live app: [shiny2.wzb.eu/ipi/replicate/](https://shiny2.wzb.eu/ipi/replicate/). Registry: [github.com/replicate-anything/registry](https://github.com/replicate-anything/registry).

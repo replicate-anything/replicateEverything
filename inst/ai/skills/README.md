@@ -9,7 +9,7 @@ who clones or installs replicateEverything gets the current guidance.
 
 | File | Skill name | Use for |
 |------|------------|---------|
-| `folder_replication.md` | `folder-replication` | Generic folder-backed study repo; **Step 1b DAG from original repo**; Step 4a dependency search + Step 4b `steps:` yaml; blocked steps; **Parents + Shiny Live Run** |
+| `folder_replication.md` | `folder-replication` | Generic study repo (canonical `code/`, `data/`, `outputs/`; yaml names remaps); **Step 1b DAG from original repo**; Step 4a dependency search + Step 4b `steps:` yaml; blocked steps; **Parents + Shiny Live Run** |
 | `dataverse_to_replicateEverything.md` | `dataverse-to-replicate-everything` | Harvard Dataverse deposits → folder-backed study repo |
 | `openicpsr_to_replicateEverything.md` | `openicpsr-to-replicate-everything` | OpenICPSR / ICPSR (often AER) deposits — download once, commit needed inputs, wrapper DAG |
 | `include_study_in_registry.md` | `include-study-in-registry` | Contributor prepare + maintainer sync into central registry |

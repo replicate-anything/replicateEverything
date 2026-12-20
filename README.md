@@ -17,8 +17,7 @@
 - **A DAG, not a file list** — `replication.yml` declares a `steps:` graph (`parents:` / `outputs:`); yaml is the sole authority for execution order, nothing is inferred
 - **One-line replication** — run a single figure or table, or reproduce an entire paper with `run_replication(doi, "everything")`
 - **Registry-backed materials** — fetch data and code from GitHub without manual downloads
-- **Folder-backed studies** — dedicated study repositories with `code/`, `data/`, and `outputs/`
-- **Package-backed studies** — standalone R packages linked from lightweight registry stubs; same `steps:` yaml and build API as folder studies
+- **Study repositories** — root `replication.yml` maps the DAG; canonical folders are `code/`, `data/`, and `outputs/`; yaml names any remapped path
 - **Artifacts** — load, validate, and save precomputed outputs (PNG, HTML, RDS) for fast display
 - **Display pipeline** — optional `format_*` steps turn analysis objects into HTML tables and ggplot figures
 - **Shiny demo** — [live app](https://shiny2.wzb.eu/ipi/replicate/); `run_shiny_app()` locally; `save_local_shiny()` to deploy on Shiny Server
@@ -69,10 +68,10 @@ For a tour of every main function, see [Meet the functions](https://replicate-an
 
 ## How it works
 
-The [registry](https://github.com/replicate-anything/registry) indexes studies via lightweight stub files in `studies/<folder>.yml`. **Folder-backed** studies keep code, data, and display outputs in a dedicated study repository; **package-backed** studies keep them in an R package. `replicateEverything` reads the stub, loads the full `replication.yml` from the study repo or package, and runs the registered scripts.
+The [registry](https://github.com/replicate-anything/registry) indexes studies via lightweight stub files in `studies/<folder>.yml`. Each study repo keeps code, data, and display outputs. `replicateEverything` reads the stub, loads the full `replication.yml` from the study repo, and runs the registered scripts. Canonical locations are `code/`, `data/`, and `outputs/`. If a study uses another layout, yaml names the paths.
 
 ```
-Registry                         Study repo or package
+Registry                         Study repo
   studies/<folder>.yml  ───────►  replication.yml
   index.csv                      data/  code/  outputs/
               ↓
@@ -91,7 +90,7 @@ studies/
   10.1371_journal.pone.0278337.yml
 ```
 
-Folder-backed study repositories follow:
+Study repositories follow this canonical default:
 
 ```
 replication.yml
@@ -101,7 +100,7 @@ outputs/
 tests/testthat/
 ```
 
-Package-backed study packages follow the layout in [Package-backed replications](#package-backed-replications) below.
+When a path differs, `replication.yml` names it. The package uses the default, else the yaml pointer.
 
 The `<folder>` name comes from the registry `index.csv` (for example `10.1177_00491241211036161` or `10.1017S0003055403000534`).
 
@@ -243,57 +242,18 @@ register_study(".", registry_root = "../registry")
 
 See `vignette("folder-replication-checklist", package = "replicateEverything")` for the full workflow.
 
-## Package-backed replications
+## Remapped study layouts
 
-Studies maintained as standalone R packages can be linked from the registry. Keep a stub file `studies/<folder>.yml` that points to the package (no materials in the registry):
+Keep root `replication.yml`. If code is not in `code/`, data not in `data/`, or products not in `outputs/`, yaml must name those paths (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). Example: [rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337) keeps analysis files in `R/` and points yaml at `R/…` and `data/*.rda`.
 
-```yaml
-paper:
-  doi: https://doi.org/10.1371/journal.pone.0278337
-  title: "Public support for global vaccine sharing in the COVID-19 pandemic"
-  package: rep1371journalpone0278337
-  package_folder: rep-10.1371-journal.pone.0278337
-  package_repo: replicate-anything/rep-10.1371-journal.pone.0278337
-  package_ref: main
-repo: replicate-anything/rep-10.1371-journal.pone.0278337
-```
-
-`replicateEverything` merges the full `steps:` DAG from the study package
-`replication.yml` when the registry stub omits it. Display artifacts live in the
-study package at `inst/report/artifacts/`, built with the same
-`build_study_outputs()` entrypoint used for folder-backed studies.
-
-Validate, then register a package-backed study (same APIs as folder-backed;
-no study-local registry handoff):
+Validate and register with the same APIs as any other study:
 
 ```r
-options(replicateEverything.registry_root = "/path/to/registry")
-
-check_and_bake_study("/path/to/rep_package", full_replication = FALSE)
-register_study("/path/to/rep_package")
+check_and_bake_study("/path/to/study")
+register_study("/path/to/study")
 ```
 
-See `vignette("package-replication-checklist", package = "replicateEverything")` for requirements.
-
-**Local development (monorepo):** place the study package as a sibling folder next to `registry/`. Enable sibling resolution with:
-
-```r
-options(replicateEverything.use_sibling_packages = TRUE)
-options(replicateEverything.replication_packages_root = "/path/to/monorepo")
-```
-
-**Published packages:** set `package_repo` (and top-level `repo`) to the GitHub slug. The package installs via `remotes::install_github()` when no local sibling is found.
-
-Optional overrides:
-
-- `paper.package_path` — absolute or relative path to the package root
-- `options(replicateEverything.replication_packages = list(pkgname = "/path"))`
-
-Linked study packages export only pure `make_*()` / `format_*()` analysis
-helpers named in yaml (plus any true study helpers and packaged data). They
-must **not** define or ship `run_replication()`, `list_replications()`,
-`load_artifact()`, or `get_code()` — those verbs live only in
-**replicateEverything**, which calls them against the study.
+See `vignette("folder-replication-checklist", package = "replicateEverything")`.
 
 ## API overview
 
@@ -306,7 +266,7 @@ must **not** define or ship `run_replication()`, `list_replications()`,
 | Replicate full paper | `run_replication(doi, "everything")` |
 | Check machine vs. declared dependencies | `check_study_compatibility()` |
 | Install dependencies (one study or `"everywhere"`) | `install_dependencies()` |
-| Build study outputs (folder or package) | `build_study_outputs()` |
+| Build study outputs | `build_study_outputs()` |
 | Build outputs by DOI/scope (registry-wide with `doi = "everywhere"`) | `build_outputs()` |
 | Validate a study (+ optional bake) | `check_and_bake_study()` |
 | Sync a study into the registry (maintainer) | `register_study()` |
@@ -350,16 +310,15 @@ options(replicateEverything.index = read.csv("/path/to/registry/index.csv"))
 ## Contributor workflow
 
 1. **Browse the registry** — `load_index()` or `search_papers("keyword")`
-2. **Set up a study repo (or package)** — follow `vignette("folder-replication-checklist")` or `vignette("package-replication-checklist")`; write `steps:` as a DAG, tracing real author I/O
-3. **Add your data and code** — place processed data in `data/` and scripts in `code/` (or in the package's `R/` + `data/` for package-backed studies)
+2. **Set up a study repo** — follow `vignette("folder-replication-checklist")`; write `steps:` as a DAG, tracing real author I/O
+3. **Add your data and code** — default: processed data in `data/` and scripts in `code/`. Otherwise name the paths in `replication.yml`.
 4. **Bake and test locally** — `build_study_outputs(".")`, then `testthat::test_dir("tests/testthat")`
 5. **Validate** — `check_and_bake_study(".")`; this checks structure, yaml, outputs, and tests. It never writes into the study repo or a registry — it only reports pass/fail
-6. **Hand off to a maintainer** — send the study repo (or package) address; a maintainer with a local [registry](https://github.com/replicate-anything/registry) checkout runs `register_study(path)`, which writes `studies/<folder>.yml` and rebuilds `index.csv` directly from your `replication.yml` — **no study-local `registry/` handoff, ever**
+6. **Hand off to a maintainer** — send the study repo address; a maintainer with a local [registry](https://github.com/replicate-anything/registry) checkout runs `register_study(path)`, which writes `studies/<folder>.yml` and rebuilds `index.csv` directly from your `replication.yml` — **no study-local `registry/` handoff, ever**
 
-There is exactly **one** registry entrypoint for both layouts:
+There is exactly **one** registry entrypoint:
 `register_study()` (plus `refresh_registry()` after batches). Full study materials
-(`code/`, `data/`, `outputs/`, package source) are never copied into the
-registry repository — only the lightweight stub and `index.csv` row live
+are never copied into the registry repository — only the lightweight stub and `index.csv` row live
 there.
 
 ## Developer workflow

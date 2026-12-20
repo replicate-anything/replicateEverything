@@ -850,8 +850,14 @@ audit_run_one <- function(
 #'   upserts into \code{audit_jobs.csv} and rebuilds derived
 #'   \code{audit_summary.json} (and \code{audit_latest.rds}) from the full
 #'   CSV after the audit completes (one-DOI audits do not wipe other studies).
+#'   Also rewrites each audited study's
+#'   \code{registry/exhibit_toc/<folder>.json} when a study checkout is
+#'   discoverable for yaml structure (Shiny blue ticks from
+#'   \code{substantive_ok}).
 #' @param substantive Logical. When \code{TRUE} (default), run published-value
-#'   checks from \code{tests/substantive/<step_id>.R} when a study defines them.
+#'   checks from \code{tests/substantive/<step_id>.R} when a study defines them
+#'   (optional \code{truth/<id>.csv}; Coppock-style \code{truth=} formals
+#'   supported without study edits).
 #' @return An object of class \code{audit_everything} with components
 #'   \code{results} (data frame), \code{summary}, and metadata.
 #' @export
@@ -959,9 +965,15 @@ audit_everything <- function(
       error = function(e) e
     )
 
+    folder_chr <- as.character(folder %||% "")
+    if (is.na(folder_chr) || identical(folder_chr, "NULL")) {
+      folder_chr <- ""
+    }
+
     if (inherits(reps, "error")) {
       results[[length(results) + 1L]] <- data.frame(
         doi = doi,
+        folder = folder_chr,
         title = title,
         object = NA_character_,
         object_label = NA_character_,
@@ -985,6 +997,7 @@ audit_everything <- function(
     if (is.null(jobs) || nrow(jobs) == 0) {
       results[[length(results) + 1L]] <- data.frame(
         doi = doi,
+        folder = folder_chr,
         title = title,
         object = NA_character_,
         object_label = "(no tables, figures, or steps)",
@@ -1034,6 +1047,7 @@ audit_everything <- function(
         }
         results[[length(results) + 1L]] <- data.frame(
           doi = doi,
+          folder = folder_chr,
           title = title,
           object = what,
           object_label = label,
@@ -1098,6 +1112,7 @@ audit_everything <- function(
 
       results[[length(results) + 1L]] <- data.frame(
         doi = doi,
+        folder = folder_chr,
         title = title,
         object = what,
         object_label = label,
@@ -1180,6 +1195,23 @@ audit_everything <- function(
       error = function(e) {
         if (isTRUE(verbose)) {
           warning("Could not write registry audit record: ", conditionMessage(e), call. = FALSE)
+        }
+      }
+    )
+    # Refresh registry exhibit TOCs so Shiny blue ticks pick up substantive_ok.
+    tryCatch(
+      rewrite_audited_study_exhibit_tocs(
+        out,
+        registry_root = root,
+        verbose = verbose
+      ),
+      error = function(e) {
+        if (isTRUE(verbose)) {
+          warning(
+            "Could not rewrite study exhibit TOCs after audit: ",
+            conditionMessage(e),
+            call. = FALSE
+          )
         }
       }
     )

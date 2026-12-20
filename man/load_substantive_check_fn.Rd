@@ -9,5 +9,8 @@ load_substantive_check_fn(study_root, what)
 \description{
 Looks for \code{tests/substantive/<what>.R} defining
 \code{substantive_check_<what>()} or \code{substantive_check()}.
+Injects helpers: \code{check_glm_table_benchmark()},
+\code{load_step_truth()}, \code{resolve_step_truth_path()},
+\code{truth_expected_column()}, plus \code{study_root} / \code{step_id}.
 }
 \keyword{internal}

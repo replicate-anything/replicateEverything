@@ -54,9 +54,9 @@ Registry (index only)              Study repository
       figures & tables in your R session
 ```
 
-### Two study layouts
+### Study layout
 
-**Folder-backed** studies use a simple Git repository:
+Canonical default:
 
 ```
 rep-<doi-slug>/
@@ -67,18 +67,7 @@ rep-<doi-slug>/
   tests/testthat/
 ```
 
-**Package-backed** studies use a standalone R package:
-
-```
-rep_<doi_slug>/
-  DESCRIPTION
-  R/
-  data/
-  replication.yml
-  inst/report/artifacts/
-```
-
-In both cases the registry holds only a **stub** (`studies/<folder>.yml`) pointing at the study repo. See the folder and package replication checklists for contributor workflows.
+If a study uses another structure, `replication.yml` names the paths. The registry holds only a **stub** (`studies/<folder>.yml`) pointing at the study repo. See the folder replication checklist for contributor workflow.
 
 ### Shiny demo
 

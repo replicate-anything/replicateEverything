@@ -39,10 +39,8 @@ navbar:
         href: articles/stata-replications.html
       - text: Reanalysis and extension studies
         href: articles/reanalysis-studies.html
-      - text: Folder replication checklist
+      - text: Study replication checklist
         href: articles/folder-replication-checklist.html
-      - text: Package replication checklist
-        href: articles/package-replication-checklist.html
       - text: -------
       - text: Maintaining the registry
       - text: Maintainer setup

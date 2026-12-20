@@ -36,10 +36,16 @@ when \code{NULL}.}
 \item{registry_root}{Optional path to the registry repository. When set,
 upserts into \code{audit_jobs.csv} and rebuilds derived
 \code{audit_summary.json} (and \code{audit_latest.rds}) from the full
-CSV after the audit completes (one-DOI audits do not wipe other studies).}
+CSV after the audit completes (one-DOI audits do not wipe other studies).
+Also rewrites each audited study's
+\code{registry/exhibit_toc/<folder>.json} when a study checkout is
+discoverable for yaml structure (Shiny blue ticks from
+\code{substantive_ok}).}
 
 \item{substantive}{Logical. When \code{TRUE} (default), run published-value
-checks from \code{tests/substantive/<step_id>.R} when a study defines them.}
+checks from \code{tests/substantive/<step_id>.R} when a study defines them
+(optional \code{truth/<id>.csv}; Coppock-style \code{truth=} formals
+supported without study edits).}
 }
 \value{
 An object of class \code{audit_everything} with components
