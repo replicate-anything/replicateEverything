@@ -7,7 +7,7 @@
 try_resolve_study_from_registry_folder(loc)
 }
 \arguments{
-\item{loc}{Registry folder name such as \code{10.5555_cahw}.}
+\item{loc}{Registry folder name such as \code{10.1177_00491241211036161}.}
 }
 \value{
 Normalized study path or \code{NULL}.

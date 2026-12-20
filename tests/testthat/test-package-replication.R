@@ -192,7 +192,7 @@ test_that("format_for_display passes through package-backed output", {
   )
 })
 
-test_that("find_replication_entry reads package yaml when registry stub is minimal", {
+test_that("find_replication_entry reads study yaml when registry stub is minimal", {
   monorepo_root <- normalizePath(
     file.path(testthat::test_path(".."), "..", ".."),
     winslash = "/",
@@ -204,28 +204,20 @@ test_that("find_replication_entry reads package yaml when registry stub is minim
     "studies",
     "10.1371_journal.pone.0278337.yml"
   )
+  study_yml <- file.path(
+    monorepo_root,
+    "rep-10.1371-journal.pone.0278337",
+    "replication.yml"
+  )
   skip_if_not(file.exists(stub), "registry stub missing")
-  skip_if_not(
-    requireNamespace("devtools", quietly = TRUE),
-    "devtools required to load sibling study package"
-  )
+  skip_if_not(file.exists(study_yml), "study replication.yml missing")
 
-  withr::with_options(
-    list(
-      replicateEverything.replication_packages_root = monorepo_root,
-      replicateEverything.use_sibling_packages = TRUE
-    ),
-    {
-      devtools::load_all(
-        file.path(monorepo_root, "rep-10.1371-journal.pone.0278337"),
-        quiet = TRUE
-      )
-      meta <- yaml::read_yaml(stub)
-      rep <- find_replication_entry(meta, "fig_1")
-      expect_equal(rep$id, "fig_1")
-      expect_equal(rep$type, "figure")
-    }
-  )
+  stub_meta <- yaml::read_yaml(stub)
+  expect_true(is.null(stub_meta$steps) || length(stub_meta$steps) == 0L)
+  meta <- yaml::read_yaml(study_yml)
+  rep <- find_replication_entry(meta, "fig_1")
+  expect_equal(rep$id, "fig_1")
+  expect_equal(rep$type, "figure")
 })
 
 test_that("get_code dispatches to package-backed study", {
@@ -289,7 +281,7 @@ test_that("build from package source root sees figure/table steps", {
   pkg_dir <- file.path(monorepo_root, "rep-10.1371-journal.pone.0278337")
   skip_if_not(dir.exists(pkg_dir), "vaccine solidarity rep package missing")
 
-  meta <- read_study_meta_from_root(pkg_dir, kind = "package")
+  meta <- read_study_meta_from_root(pkg_dir)
   reps <- folder_display_replications(meta)
   expect_gt(length(reps), 0L)
   ids <- vapply(reps, function(x) x$id, character(1))

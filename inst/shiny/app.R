@@ -1415,8 +1415,8 @@ study_materials_info <- function(doi, folder = NULL, repo = NULL) {
   kind <- replicate_fn("replication_kind", meta, ctx)
   label <- switch(
     kind,
-    package = "Package-backed study",
-    folder = "Folder-backed study",
+    package = "Legacy package study",
+    folder = "Study repository",
     registry = "Registry-embedded study",
     "Study"
   )

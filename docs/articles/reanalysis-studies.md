@@ -78,8 +78,7 @@ named list with one entry per non-format step (`analysis_data`, `tab_1`,
 From a monorepo checkout with both study folders as siblings:
 
 ``` r
-
-devtools::load_all("replicateEverything")
+library(replicateEverything)
 configure_local_monorepo()
 
 # Base study (once)
@@ -97,7 +96,6 @@ Or pass the extension study path directly when no article DOI exists
 yet:
 
 ``` r
-
 run_replication("rep-10.1017-S0003055403000534--alt-1", "tab_1")
 ```
 
@@ -106,18 +104,17 @@ run_replication("rep-10.1017-S0003055403000534--alt-1", "tab_1")
 Extension studies without a DOI use `paper.study_handle` in
 `replication.yml` and a registry stub keyed by that handle. Link to the
 original study with `paper.related` and/or `paper.extends` (DOI / repo).
-[`build_registry_index()`](https://replicate-anything.github.io/replicateEverything/reference/build_registry_index.md)
-stores those as `related_upstream` on the reanalysis and reverses them
-into `related_downstream` on the original — the Shiny Studies
-**Related** column and `summary(get_study(...))` both use that map. See
+\[refresh_registry()\] / \[register_study()\] store those as
+`related_upstream` on the reanalysis and reverse them into
+`related_downstream` on the original — the Shiny Studies **Related**
+column and `summary(get_study(...))` both use that map. See
 `registry/studies/rep-10.1017-S0003055403000534--alt-1.yml` for the stub
 template.
 
 Validate before opening a PR:
 
 ``` r
-
-check_replication("rep-10.1017-S0003055403000534--alt-1")
+check_and_bake_study("rep-10.1017-S0003055403000534--alt-1")
 ```
 
 ## Further reading
@@ -125,4 +122,4 @@ check_replication("rep-10.1017-S0003055403000534--alt-1")
 - Step inheritance design notes:
   `system.file("docs/step-inheritance.md", package = "replicateEverything")`
 - Folder replication checklist:
-  [`vignette("folder-replication-checklist", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md)
+  `vignette("folder-replication-checklist", package = "replicateEverything")`

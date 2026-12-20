@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
@@ -37,9 +38,9 @@ rep-<doi-slug>/
       <step_id>.R
 ```
 
-If a file is not at the default location, **yaml must name the path** (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). The package looks at the default, then at the yaml path. It does not search the tree.
+If a file is not at the default location, **yaml must name the path** (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). The package uses the default location, else the yaml pointer. It does not search the tree.
 
-Examples of remapped layouts that stay valid when yaml points at them: code under `R/` or `maintained/`, a generated `replicate_everything/steps.R`, display files outside `outputs/`.
+Examples of remapped layouts that stay valid when yaml points at them: code under `R/` or `maintained/`, a generated `replicate_everything/steps.R`, display files outside `outputs/`. Package-style trees (for example [rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337)) use this same mapping.
 
 There is **no study-local `registry/` folder**. A maintainer with a local
 registry checkout writes `studies/<folder>.yml` directly from this repo's
@@ -61,6 +62,7 @@ generated or committed here.
 - `maintainer.name` and `maintainer.email` — person responsible for keeping the study repo and server dependencies current; shown as `[maintainer]` on the Studies tab
 - `collections` — one or more tags for bibliography filtering (`APSR`, `PED`, `World Bank`, `IPI`, …); copied to registry `index.csv`
 - `languages` — every engine used in steps (`r`, `stata`, `python`); precompiled into `index.csv` for the Studies tab
+- `paper.dependencies` — CRAN names as bare strings. Non-CRAN packages must declare `github:` or `url:`; do not invent a source. Live Run probes and skips when a declared package is missing; maintainers install with `install_dependencies()` (interactive confirm for GitHub/URL sources).
 
 ```yaml
 maintainer:
@@ -85,7 +87,6 @@ compatibility shim.
 steps:
   - id: prep_data
     type: transform
-    parents: []
     inputs: [data/myfile.dta]
     outputs: [outputs/prep_data/analysis.rds]
     engine: r
@@ -345,9 +346,10 @@ register_study("../rep-10.1177-00491241211036161", audit = TRUE)
 
 ## Reference implementations
 
+- [rep-template](https://github.com/replicate-anything/rep-template) — README leads with `run_replication("local", "tab_1")`
 - [rep-10.1017-S0003055403000534](https://github.com/replicate-anything/rep-10.1017-S0003055403000534) (Fearon & Laitin)
 - [rep-10.1177-00491241211036161](https://github.com/replicate-anything/rep-10.1177-00491241211036161) (Bounding Causes)
 
 ## Remapped layouts
 
-Keep `replication.yml` at the study root. Point `code:`, `data:`, `outputs:`, `helpers:`, and `truth:` at the files the study actually uses. Then run the same checks: `check_and_bake_study(".")`.
+Keep `replication.yml` at the study root. Point `code:`, `data:`, `outputs:`, `helpers:`, and `truth:` at the files the study actually uses. Then run the same checks: `check_and_bake_study(".")`. The template README leads with `run_replication("local", "tab_1")`.

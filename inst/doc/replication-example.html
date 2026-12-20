@@ -341,7 +341,6 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span></code></pre></div>
 <p>See
 <code>vignette(&quot;why-replicateEverything&quot;, package = &quot;replicateEverything&quot;)</code>
 for motivation, then
@@ -349,20 +348,20 @@ for motivation, then
 for a tour of every main function.</p>
 <div id="quick-start" class="section level2">
 <h2>Quick start</h2>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># Browse the registry index</span></span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">load_index</span>()[, <span class="fu">c</span>(<span class="st">&quot;doi&quot;</span>, <span class="st">&quot;title&quot;</span>, <span class="st">&quot;year&quot;</span>)])</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co"># Search by title keyword</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">search_papers</span>(<span class="st">&quot;causes&quot;</span>)</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co"># See what can be replicated for a paper</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="fu">list_replications</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>)</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co"># Run one figure or table</span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;fig_1&quot;</span>)</span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co"># Reproduce every registered result</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Browse the registry index</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">load_index</span>()[, <span class="fu">c</span>(<span class="st">&quot;doi&quot;</span>, <span class="st">&quot;title&quot;</span>, <span class="st">&quot;year&quot;</span>)])</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co"># Search by title keyword</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">search_papers</span>(<span class="st">&quot;causes&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co"># See what can be replicated for a paper</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="fu">list_replications</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co"># Run one figure or table</span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;fig_1&quot;</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co"># Reproduce every registered result</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
 </div>
 <div id="how-it-works" class="section level2">
 <h2>How it works</h2>
@@ -372,47 +371,45 @@ indexes studies with lightweight stub files in
 <strong>Replication materials live in separate study
 repositories</strong>, not inside the registry.</p>
 <p><code>replicateEverything</code> reads the stub, fetches the full
-<code>replication.yml</code> from the study repo or package, loads data,
-sources analysis scripts, and returns typed result objects.</p>
+<code>replication.yml</code> from the study repo, loads data, sources
+analysis scripts, and returns typed result objects.</p>
 <pre><code>Registry (index only)              Study repository
   studies/&lt;folder&gt;.yml  ───────►    replication.yml
   index.csv                        data/
                                    code/
-                                   outputs/   (folder-backed)
+                                   outputs/
               ↓
       replicateEverything
               ↓
       figures &amp; tables in your R session</code></pre>
-<div id="two-study-layouts" class="section level3">
-<h3>Two study layouts</h3>
-<p><strong>Folder-backed</strong> studies use a simple Git
-repository:</p>
+<div id="study-layout" class="section level3">
+<h3>Study layout</h3>
+<p>Canonical default:</p>
 <pre><code>rep-&lt;doi-slug&gt;/
   replication.yml
-  data/
   code/
-  outputs/
-  tests/testthat/</code></pre>
-<p><strong>Package-backed</strong> studies use a standalone R
-package:</p>
-<pre><code>rep_&lt;doi_slug&gt;/
-  DESCRIPTION
-  R/
   data/
-  replication.yml
-  inst/report/artifacts/</code></pre>
-<p>In both cases the registry holds only a <strong>stub</strong>
+  outputs/
+  truth/              # optional published-value tables
+  tests/
+    testthat/
+    substantive/      # thin published-value checks</code></pre>
+<p>Root <code>replication.yml</code> is the contract. If an object is
+not at the default location, yaml names the path (<code>code:</code>,
+<code>data:</code> / <code>inputs:</code>, <code>outputs:</code>,
+<code>helpers:</code>, <code>truth:</code>). The package uses the
+default, else that pointer — it does not search the tree. The registry
+holds only a <strong>stub</strong>
 (<code>studies/&lt;folder&gt;.yml</code>) pointing at the study repo.
-See the folder and package replication checklists for contributor
-workflows.</p>
+See the folder replication checklist for contributor workflow.</p>
 </div>
 <div id="shiny-demo" class="section level3">
 <h3>Shiny demo</h3>
 <p>A <a href="https://shiny2.wzb.eu/ipi/replicate/">live demo</a> runs
 at WZB. The package also bundles the app in
 <code>inst/shiny/</code>:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">run_shiny_app</span>()</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">save_local_shiny</span>(<span class="st">&quot;/path/to/shiny/replicate&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">run_shiny_app</span>()</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">save_local_shiny</span>(<span class="st">&quot;/path/to/shiny/replicate&quot;</span>)</span></code></pre></div>
 <p>See
 <code>vignette(&quot;shiny-app&quot;, package = &quot;replicateEverything&quot;)</code> for
 deployment on Shiny Server.</p>
@@ -423,11 +420,11 @@ deployment on Shiny Server.</p>
 </div>
 <div id="run-a-single-replication" class="section level2">
 <h2>Run a single replication</h2>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;fig_1&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;fig_1&quot;</span>)</span></code></pre></div>
 </div>
 <div id="replicate-an-entire-paper" class="section level2">
 <h2>Replicate an entire paper</h2>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
 </div>
 
 

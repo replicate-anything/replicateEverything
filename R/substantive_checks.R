@@ -115,12 +115,13 @@ substantive_check_path <- function(study_root, what) {
 
 #' Resolve a step's machine-readable truth table path
 #'
-#' Discovery order (first hit wins):
+#' Lookup order:
 #' \enumerate{
 #'   \item Explicit \code{truth:} on the step in \code{replication.yml}
-#'   \item \code{truth/<what>.csv}
-#'   \item \code{ground_truth/<what>.csv} (Coppock-style alternate folder name)
+#'   \item Default \code{truth/<what>.csv}
 #' }
+#' If the CSV is not at the default, yaml must name it. The runner does not
+#' search other folders.
 #' Truth tables are optional when expectations are embedded in the substantive
 #' script (generated Coppock tribble wrappers).
 #'
@@ -166,8 +167,7 @@ resolve_step_truth_path <- function(study_root, what, meta = NULL) {
   }
   candidates <- c(
     candidates,
-    file.path(root, "truth", paste0(what, ".csv")),
-    file.path(root, "ground_truth", paste0(what, ".csv"))
+    file.path(root, "truth", paste0(what, ".csv"))
   )
   for (path in candidates) {
     if (nzchar(path) && file.exists(path)) {

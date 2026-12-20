@@ -15,17 +15,6 @@ is_prep_entry <- function(rep) {
   has_outputs && is.null(rep$type)
 }
 
-#' List pipeline prep steps for a paper
-#'
-#' Superseded by [list_replications()] with `include = "pipeline"`.
-#'
-#' @inheritParams list_replications
-#' @return A list of prep step entries.
-#' @keywords internal
-list_prep_steps <- function(doi = NULL, repo = NULL, folder = NULL) {
-  list_replications(doi, repo = repo, folder = folder, include = "pipeline")
-}
-
 #' Resolve a prep step output path on disk
 #'
 #' @param prep Prep entry from \code{replication.yml}.

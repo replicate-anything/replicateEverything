@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,8 +51,8 @@
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -251,8 +251,14 @@ has access to this file it knows what objects are produced, where the
 code is that makes them, where they fit in relation to each other, what
 their dependencies are, what languages they use, where their outputs get
 saved. From there it can put everything together, produce lovely output
-and expose code on demand. A basic <code>yaml</code> is easy to write
-and in the template rep we give a simple example in our <a href="https://github.com/replicate-anything/rep-template/blob/main/replication.yml" class="external-link">template</a>.</p>
+and expose code on demand.</p>
+<p>Root <code>replication.yml</code> is the one study contract.
+Canonical folders are <code>code/</code>, <code>data/</code>,
+<code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. If
+a study keeps another structure, yaml names those paths — the package
+does not search the tree. A basic yaml is easy to write; the <a href="https://github.com/replicate-anything/rep-template/blob/main/replication.yml" class="external-link">template</a>
+is a small example. From the template folder, the README leads with
+<code>run_replication("local", "tab_1")</code>.</p>
 </div>
 <div class="section level3">
 <h3 id="replication-archives-are-dags">Replication archives are DAGs<a class="anchor" aria-label="anchor" href="#replication-archives-are-dags"></a>
@@ -284,8 +290,8 @@ Inherited prep runs in the base repo; new analysis reads base
 <div class="section level3">
 <h3 id="many-languages-one-entry-point">Many languages, one entry point<a class="anchor" aria-label="anchor" href="#many-languages-one-entry-point"></a>
 </h3>
-<p>Folder-backed studies may mix R, Stata, and Python. Pick the engine
-with <code>language =</code> when both exist. See
+<p>Studies may mix R, Stata, and Python. Pick the engine with
+<code>language =</code> when both exist. See
 <code><a href="../articles/stata-replications.html">vignette("stata-replications")</a></code>.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Stata when both engines exist:</span></span>
@@ -333,13 +339,14 @@ often an agent with the package <strong>skills</strong> — markdown
 playbooks shipped in <code>inst/ai/skills/</code>:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ai_skills.html">ai_skills</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co"># folder-replication       — generic folder-backed study repo</span></span>
+<span><span class="co"># folder-replication       — generic study repo (yaml maps remapped paths)</span></span>
 <span><span class="co"># dataverse-to-replicate-everything — Harvard Dataverse replication deposits</span></span></code></pre></div>
 <p>Point Cursor (or another agent) at the skill, give it your
 replication folder, and ask it to produce <code>replication.yml</code>
-with a <code>steps:</code> DAG, <code>outputs/</code> paths, tests, and
-a registry stub. The skills spell out layout, dependency probing,
-substantive tests, and <code><a href="../reference/check_replication.html">check_replication()</a></code>.</p>
+with a <code>steps:</code> DAG, <code>outputs/</code> paths, and tests.
+A registry maintainer syncs the stub after
+<code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code>. The skills spell out layout,
+dependency probing, substantive tests, and validation.</p>
 <p>Practical tips without an agent:</p>
 <ol style="list-style-type: decimal">
 <li>
@@ -349,13 +356,12 @@ discover the true pipeline (what reads what) before you yaml it.</li>
 <strong>One script per step</strong>; declare inputs, outputs, and
 parents in <code>steps:</code>.</li>
 <li>
-<strong>Run</strong> <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> (which
-calls <code><a href="../reference/check_replication.html">check_replication()</a></code>) before opening a registry
-PR.</li>
+<strong>Run</strong> <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> before
+opening a registry PR.</li>
 <li>
-<strong>Add substantive tests</strong> under
-<code>tests/substantive/</code> when you have published benchmarks (see
-Fearon &amp; Laitin <code>tab_1</code>).</li>
+<strong>Add substantive checks</strong> (<code>truth/</code> + thin
+<code>tests/substantive/</code>, or inline like Fearon &amp; Laitin
+<code>tab_1</code>) — see the folder checklist guide.</li>
 </ol>
 <p>Skill files live at
 <code>system.file("ai/skills", package = "replicateEverything")</code>
@@ -383,7 +389,7 @@ after install.</p>
 <td><code><a href="../articles/replication-example.html">vignette("replication-example")</a></code></td>
 </tr>
 <tr class="odd">
-<td>Build or migrate a folder-backed study</td>
+<td>Build or migrate a study</td>
 <td><code><a href="../articles/folder-replication-checklist.html">vignette("folder-replication-checklist")</a></code></td>
 </tr>
 <tr class="even">
@@ -410,10 +416,6 @@ after install.</p>
 <tr class="odd">
 <td>Install dependencies on a server</td>
 <td><code><a href="../articles/maintainer-setup.html">vignette("maintainer-setup")</a></code></td>
-</tr>
-<tr class="even">
-<td>Package-backed studies</td>
-<td><code><a href="../articles/package-replication-checklist.html">vignette("package-replication-checklist")</a></code></td>
 </tr>
 </tbody>
 </table>

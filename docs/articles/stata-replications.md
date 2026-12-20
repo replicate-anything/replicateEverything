@@ -3,10 +3,12 @@
 ## Overview
 
 **replicateEverything is an R package.** It orchestrates replications
-from R: loading registry metadata, fetching study folders or packages,
-and running code. Stata-backed entries are **first-class**: the package
-calls Stata in batch mode, captures logs or images, and can format them
-for display in R or Shiny.
+from R: loading registry metadata, fetching the study repo named by root
+`replication.yml`, and running code. Stata-backed entries are
+**first-class**: the package calls Stata in batch mode, captures logs or
+images, and can format them for display in R or Shiny. Canonical study
+folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`; yaml
+names any remapped path.
 
 You can also register **bilingual** studies with paired R and Stata
 entries (same `group`, different `engine`). The [Acemoglu et
@@ -17,13 +19,11 @@ example: each table has `tab_N` (R) and `tab_N_stata` (Stata).
 
 1.  **`replication.yml`** marks an entry with `engine: stata` (or a
     `.do` file path).
-2.  **[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)**
-    detects the engine and runs Stata in batch mode when
-    `language = "stata"` (or when Stata is the only engine).
-3.  R locates Stata via
-    **[`find_stata_executable()`](https://replicate-anything.github.io/replicateEverything/reference/find_stata_executable.md)**,
-    writes a small runner, and invokes Stata batch mode
-    (`StataMP-64.exe /e do ...` on Windows).
+2.  **`run_replication()`** detects the engine and runs Stata in batch
+    mode when `language = "stata"` (or when Stata is the only engine).
+3.  R locates Stata via **`find_stata_executable()`**, writes a small
+    runner, and invokes Stata batch mode (`StataMP-64.exe /e do ...` on
+    Windows).
 4.  Output is returned as an R object of class
     **`stata_replication_result`** — a list with (at minimum)
     `output_path` (log or image), `study_root`, and `replication_id`.
@@ -38,7 +38,6 @@ step is registered.
 ## Finding Stata
 
 ``` r
-
 library(replicateEverything)
 
 find_stata_executable()
@@ -53,14 +52,12 @@ Stata replication:
 **Point R at your installation:**
 
 ``` r
-
 options(replicateEverything.stata_executable = "C:/Program Files/Stata18/StataMP-64.exe")
 # macOS example:
 # options(replicateEverything.stata_executable = "/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp")
 ```
 
-[`find_stata_executable()`](https://replicate-anything.github.io/replicateEverything/reference/find_stata_executable.md)
-checks, in order:
+`find_stata_executable()` checks, in order:
 
 1.  `getOption("replicateEverything.stata_executable")`
 2.  `PATH` (`stata-mp`, `stata-se`, …)
@@ -70,7 +67,6 @@ checks, in order:
 ## Running from R
 
 ``` r
-
 options(
   replicateEverything.registry_root = "/path/to/replicate_everything/registry",
   replicateEverything.study_folders_root = "/path/to/replicate_everything",
@@ -90,7 +86,6 @@ run_replication("10.1257/aer.91.5.1369", "tab_1_stata", format = TRUE)
 List engines available for a study:
 
 ``` r
-
 reps <- list_replications("10.1257/aer.91.5.1369")
 table(vapply(reps, function(x) x$engine %||% "r", character(1)))
 ```
@@ -125,19 +120,17 @@ From the **study repo root** in Stata:
 
 The runner sets `global maindir` to the repo root, `global datadir` to
 `data/`, and writes `outputs/staging/tab_1_stata.log`. That matches what
-R runs via
-[`run_stata_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_stata_replication.md).
+R runs via `run_stata_replication()`.
 
 ### 3. View code from R before opening Stata
 
 ``` r
-
 cat(get_code("10.1257/aer.91.5.1369", "tab_1_stata"), sep = "\n")
 ```
 
-[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
-merges the runner with `stata_source` (`code/maketable1.do`) so you see
-the full script Shiny’s Code tab would show.
+`get_code()` merges the runner with `stata_source`
+(`code/maketable1.do`) so you see the full script Shiny’s Code tab would
+show.
 
 ### 4. Minimal manual setup (without the runner)
 
@@ -166,17 +159,15 @@ Acemoglu Table 1 is declared twice:
     code: code/tab_1.do
     stata_source: code/maketable1.do
     format: code/format_stata.R
-    output: outputs/staging/tab_1_stata.log
+    outputs: [outputs/staging/tab_1_stata.log]
 ```
 
-Shiny and
-[`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md)
-treat `group` as one logical table and run **both** engines when listed.
+Shiny and `audit_everything()` treat `group` as one logical table and
+run **both** engines when listed.
 
 ## Example: Table 1 from R
 
 ``` r
-
 library(replicateEverything)
 
 # Optional: local monorepo + Stata path
@@ -199,11 +190,7 @@ gracefully with an install hint.
 
 ## Related reading
 
-- [Folder replication
-  checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md)
-  — layout for folder-backed studies, including `engine: stata`
-- [Registry
-  audit](https://replicate-anything.github.io/replicateEverything/articles/audit.md)
-  —
-  [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md)
-  runs all R and Stata entries with a per-object time limit
+- [Folder replication checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md) —
+  one study path and `engine: stata`
+- [Registry audit](https://replicate-anything.github.io/replicateEverything/articles/audit.md) — `audit_everything()` runs all R and
+  Stata entries with a per-object time limit

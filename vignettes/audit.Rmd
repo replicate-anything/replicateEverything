@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 audit_rds <- system.file(
   "vignette-data", "audit_latest.rds",
@@ -160,7 +161,7 @@ quarto::quarto_render(
 
 ## Exhibit ticks after substantive audit
 
-Registry jobs feed the prebuilt exhibit TOC:
+Registry jobs feed the prebuilt exhibit TOC at `registry/exhibit_toc/<folder>.json` (same stem as `studies/<folder>.yml`). Studies do not commit that file:
 
 | Mark | Field | Meaning |
 |------|-------|---------|
@@ -191,7 +192,8 @@ After an audit (or seed + refresh) that you want on GitHub / Shiny:
 1. `audit_jobs.csv` — always commit with the derived files
 2. `audit_summary.json` — health bar
 3. `audit_latest.rds` — full snapshot
-4. `audit_everything.html` (+ `audit_everything_files/` if present) — only if you are publishing the Quarto report
+4. `exhibit_toc/*.json` — per-study exhibit audit status (not committed in study repos)
+5. `audit_everything.html` (+ `audit_everything_files/` if present) — only if you are publishing the Quarto report
 
 Push the **registry** repository so remote consumers see the new summary. Optional: copy `audit_latest.rds` into `replicateEverything/inst/vignette-data/` and rebuild pkgdown so this article’s tables stay current.
 
@@ -332,9 +334,9 @@ if (nrow(skips) == 0) {
 
 Common reasons a run fails or times out:
 
-- **Missing study package or folder** — install the study repo locally or set `replicateEverything.study_folders_root` to your monorepo root.
+- **Missing study repo** — clone the study locally or set `replicateEverything.study_folders_root` to your monorepo root.
 - **Stata not installed** — Stata-backed entries fail until Stata is found; see the *Stata replications* vignette.
-- **Network / data** — folder-backed studies may need data files downloaded on first run.
+- **Network / data** — studies may need data files downloaded on first run.
 - **Patience / audit cap** — slow jobs may time out under the configured `patience` (e.g. 60s in the registry report). That is recorded as **Timed out** with `timeout_seconds` and an explicit audit-cap message, not as a silent failure.
 - **Skipped steps** — Mathematica / proprietary / incomplete yaml steps appear as **Skipped**, not Failed or Timed out.
 

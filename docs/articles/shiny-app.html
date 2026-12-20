@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,8 +51,8 @@
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -128,8 +128,8 @@ study packages), copy <code>inst/shiny/local.R.example</code> to
 <div class="section level3">
 <h3 id="loading-the-local-study-in-the-sidebar">Loading the “local” study in the sidebar<a class="anchor" aria-label="anchor" href="#loading-the-local-study-in-the-sidebar"></a>
 </h3>
-<p>When the app’s working directory resolves to a study repo (walking up
-for <code>replication.yml</code> — the same lookup
+<p>When the app’s working directory is a study repo (root
+<code>replication.yml</code> — the same lookup
 <code>doi = "local"</code> uses in the R API), the study picker dropdown
 pins an extra choice at the top: <strong>“📂 Local study (this folder):
 &lt;title&gt;”</strong>. Selecting it, or typing <code>local</code> into
@@ -268,8 +268,8 @@ feedback settings, and missing-function hints.</p>
 <h3 id="display-artifacts">Display artifacts<a class="anchor" aria-label="anchor" href="#display-artifacts"></a>
 </h3>
 <p>Shiny <strong>Display</strong> mode serves precomputed files from
-each study’s <code>outputs/</code> (folder-backed) or the study
-package’s report outputs. Maintainers can verify those files exist with
+each study’s default <code>outputs/</code> (or the path named in yaml
+<code>outputs:</code>). Maintainers can verify those files exist with
 [validate_outputs()] — per study (<code>location =</code> or
 <code>doi</code> + <code>what = "everything"</code>) or registry-wide
 (<code>doi = "everywhere"</code>, <code>what = "everything"</code>). See
@@ -314,7 +314,7 @@ redirects).</li>
 <li>
 <strong>Clear stale study cache</strong> when code-link fixes ship:
 <code>unlink(list.files(tools::R_user_dir("replicateEverything", "cache"), "study-repos", full.names = TRUE), recursive = TRUE)</code>
-Browser sessions materialize folder-backed studies under
+Browser sessions materialize study repos under
 <code>.../study-repos/&lt;org_repo&gt;/&lt;ref&gt;/</code>; sibling
 monorepo checkouts (from <code>local.R</code>) take precedence when
 present.</li>
@@ -346,7 +346,7 @@ updated a different R library than Shiny uses.</li>
 the target file exists under the study root. Breadcrumb navigation and
 <strong>Back</strong> let you walk nested <code>do</code> /
 <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code> calls without stacking modals.</p>
-<p><strong>Path globals:</strong> folder-backed Stata studies set
+<p><strong>Path globals:</strong> Stata studies set
 <code>global maindir</code> in
 <code>code/helpers/init_study_paths.do</code> to the directory
 containing <code>replication.yml</code> (walked up from the working

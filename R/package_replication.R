@@ -89,7 +89,7 @@ sibling_packages_enabled <- function() {
 
 #' Count display (table/figure) entries in parsed study yaml
 #'
-#' Prefers unified \code{steps:}; falls back to legacy \code{replications:}.
+#' Counts figure and table entries in the unified \code{steps:} block.
 #'
 #' @param parsed Parsed yaml list.
 #' @return Integer count.
@@ -99,18 +99,11 @@ yaml_display_entry_count <- function(parsed) {
     return(0L)
   }
   steps <- parsed$steps %||% list()
-  if (length(steps) > 0L) {
-    return(sum(vapply(steps, function(x) {
-      type <- tolower(as.character(x$type %||% ""))
-      type %in% c("figure", "table")
-    }, logical(1))))
-  }
-  reps <- parsed$replications %||% list()
-  if (length(reps) == 0L) {
+  if (length(steps) == 0L) {
     return(0L)
   }
-  sum(vapply(reps, function(x) {
-    type <- as.character(x$type %||% "")
+  sum(vapply(steps, function(x) {
+    type <- tolower(as.character(x$type %||% ""))
     type %in% c("figure", "table")
   }, logical(1)))
 }

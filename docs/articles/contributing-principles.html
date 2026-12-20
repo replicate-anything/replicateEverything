@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,8 +51,8 @@
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -98,11 +98,14 @@ Data Editor guidance</a> and the <a href="https://datacodestandard.org/" class="
 Standard</a> (data–code separation and related rules). Beyond those, we
 ask for two things: a <code>replication.yml</code> file, and
 data/analysis packaged into <strong>consumable steps</strong>.
-Field-level detail stays in the checklists linked below.</p>
+Field-level detail stays in the checklist linked below.</p>
 <p>Heart of contributing a study under <strong>Contributing
-replications</strong>. Gold shape: <a href="https://github.com/replicate-anything/rep-template" class="external-link"><code>rep-template</code></a>.
-Detail lives in the linked checklists — use this page as the order of
-work and the principles gate.</p>
+replications</strong>. Gold shape: <a href="https://github.com/replicate-anything/rep-template" class="external-link"><code>rep-template</code></a>
+— its README leads with <code>run_replication("local", "tab_1")</code>.
+Detail lives in the <a href="folder-replication-checklist.html">folder
+replication checklist</a> — use this page as the order of work and the
+principles gate. There is one study path: root
+<code>replication.yml</code>.</p>
 <div class="section level2">
 <h2 id="walkthrough-four-steps">Walkthrough: four steps<a class="anchor" aria-label="anchor" href="#walkthrough-four-steps"></a>
 </h2>
@@ -115,17 +118,21 @@ materials. Declare paper metadata, <code>maintainer:</code>,
 <code>steps:</code> DAG that points at originals (URLs, Dataverse file
 ids, <code>engine: dataverse</code>) rather than shipping binaries.</p>
 <p>Field-level contract and examples: <a href="folder-replication-checklist.html">Folder replication
-checklist</a> or <a href="package-replication-checklist.html">Package
-replication checklist</a>. Stata engines: <a href="stata-replications.html">Stata replications</a>.</p>
+checklist</a>. Stata engines: <a href="stata-replications.html">Stata
+replications</a>. Canonical folders are <code>code/</code>,
+<code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and
+<code>tests/</code>; yaml names any remapped path. Non-CRAN R packages
+must declare <code>github:</code> or <code>url:</code> — do not invent a
+source.</p>
 </div>
 <div class="section level3">
 <h3 id="then-make-code-and-data-if-any">2. Then make <code>code/</code> and <code>data/</code> (if any)<a class="anchor" aria-label="anchor" href="#then-make-code-and-data-if-any"></a>
 </h3>
 <p>Add step scripts under <code>code/</code> (thin runners; pure
 <code>make_*</code> / <code>format_*</code>). Add <code>data/</code>
-only when files must live in-repo. Prefer package fetch helpers over
-study-local download scripts — see <strong>Wire, do not ship</strong>
-below.</p>
+only when files must live in-repo. If scripts or data live elsewhere,
+point yaml at those paths. Prefer package fetch helpers over study-local
+download scripts — see <strong>Wire, do not ship</strong> below.</p>
 </div>
 <div class="section level3">
 <h3 id="then-bake-creates-outputs">3. Then bake (creates <code>outputs/</code>)<a class="anchor" aria-label="anchor" href="#then-bake-creates-outputs"></a>
@@ -139,6 +146,9 @@ below.</p>
 <p>That validates the yaml DAG and writes display products under
 <code>outputs/</code> (plus <code>manifest.json</code>). Do not invent a
 parallel bake path in the study.</p>
+<p>Optional but valued: published-value checks under <code>truth/</code>
++ <code>tests/substantive/</code> (partial coverage OK). See <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
+replication checklist — Substantive checks</a>.</p>
 </div>
 <div class="section level3">
 <h3 id="then-share">4. Then share<a class="anchor" aria-label="anchor" href="#then-share"></a>
@@ -146,17 +156,20 @@ parallel bake path in the study.</p>
 <p>Push a <strong>public</strong> study repo so Shiny can fetch root
 <code>replication.yml</code>. Contributor stops at a green bake; a
 registry <strong>maintainer</strong> syncs the stub — no study-local
-<code>registry/</code> folder. See the folder/package checklists for
-<code><a href="../reference/sync_study_to_registry.html">sync_study_to_registry()</a></code> /
-<code><a href="../reference/register_study.html">register_study()</a></code>.</p>
+<code>registry/</code> folder. See the <a href="folder-replication-checklist.html">folder replication
+checklist</a> for <code><a href="../reference/register_study.html">register_study()</a></code> /
+<code><a href="../reference/refresh_registry.html">refresh_registry()</a></code>.</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
 <h2 id="principles-checklist">Principles checklist<a class="anchor" aria-label="anchor" href="#principles-checklist"></a>
 </h2>
-<p>Tick as you go. Details that belong in the folder, package, Stata, or
-Dataverse articles are linked rather than repeated.</p>
+<p>Tick as you go. Details that belong in the folder, Stata, or
+Dataverse articles are linked rather than repeated. Package-style trees
+(for example PLOS ONE <code>rep-10.1371-journal.pone.0278337</code>)
+stay on this same path: yaml maps <code>R/</code> and other remapped
+files.</p>
 <div class="section level3">
 <h3 id="wire-do-not-ship">Wire, do not ship<a class="anchor" aria-label="anchor" href="#wire-do-not-ship"></a>
 </h3>
@@ -167,7 +180,7 @@ not ship wholesale deposits or invent download helpers.</p>
 <input type="checkbox" id="w1"><label for="w1">Prefer <strong>yaml wiring</strong> (declared URLs / file ids / <code>engine: dataverse</code>) over shipping raw deposits</label>
 </li>
 <li>
-<input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code><a href="../reference/fetch_dataverse_file.html">fetch_dataverse_file()</a></code>, <code><a href="../reference/materialize_declared_data.html">materialize_declared_data()</a></code>, <code><a href="../reference/run_replication.html">run_replication()</a></code>) over study-local <code><a href="https://httr.r-lib.org/reference/GET.html" class="external-link">httr::GET</a></code> / <code>download.file</code> / unzip utilities</label>
+<input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code>engine: dataverse</code>, declared <code>dataverse.files</code>, <code><a href="../reference/run_replication.html">run_replication()</a></code>) over study-local <code><a href="https://httr.r-lib.org/reference/GET.html" class="external-link">httr::GET</a></code> / <code>download.file</code> / unzip utilities</label>
 </li>
 <li>
 <input type="checkbox" id="w3"><label for="w3">Thin runners and pure <code>make_*</code> / <code>format_*</code> only — do not reimplement package verbs in the study</label>
@@ -221,8 +234,7 @@ not ship wholesale deposits or invent download helpers.</p>
 <td>Harvard Dataverse</td>
 <td><code>doi:10.7910/DVN/…</code></td>
 <td>File-id URL with <code>?format=original</code>; package
-<code>engine: dataverse</code> /
-<code><a href="../reference/fetch_dataverse_file.html">fetch_dataverse_file()</a></code>
+<code>engine: dataverse</code>
 </td>
 </tr>
 <tr class="even">
@@ -335,6 +347,9 @@ supplement):</p>
 <li>
 <input type="checkbox" id="l4"><label for="l4">Every table/figure step has a display sink under <code>outputs/</code> (<code>.html</code> / <code>.png</code>) when Display should show it</label>
 </li>
+<li>
+<input type="checkbox" id="l5"><label for="l5">Do not commit exhibit TOC under the study repo — audit writes <code>registry/exhibit_toc/&lt;folder&gt;.json</code></label>
+</li>
 </ul>
 <p>Yaml DAG rules (<code>steps:</code>, <code>outputs:</code>,
 <code>parents:</code>, format children): see <a href="folder-replication-checklist.html">Folder replication
@@ -347,8 +362,6 @@ checklist</a> — do not re-learn them here.</p>
 </h2>
 <ul>
 <li><a href="folder-replication-checklist.html">Folder replication
-checklist</a></li>
-<li><a href="package-replication-checklist.html">Package replication
 checklist</a></li>
 <li><a href="stata-replications.html">Stata replications</a></li>
 <li><a href="reanalysis-studies.html">Reanalysis and extension

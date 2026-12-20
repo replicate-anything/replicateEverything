@@ -13,7 +13,7 @@ try_resolve_study_from_registry_folder(loc)
 
 - loc:
 
-  Registry folder name such as `10.5555_cahw`.
+  Registry folder name such as `10.1177_00491241211036161`.
 
 ## Value
 

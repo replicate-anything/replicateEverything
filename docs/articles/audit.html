@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.41</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,7 +36,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
+<li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
@@ -51,8 +51,8 @@
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -118,9 +118,14 @@ flag, and a short error / skip-reason snippet.</li>
 <strong>Substantive checks</strong> (default
 <code>substantive = TRUE</code>) — when a study defines
 <code>tests/substantive/&lt;step_id&gt;.R</code>, the audit compares
-replicated estimates to published benchmarks (see Fearon &amp; Laitin
-<code>tab_1</code>). Failures appear as <code>[substantive]</code> in
-the printed summary.</li>
+replicated estimates to published benchmarks (hybrid: optional
+<code>truth/&lt;id&gt;.csv</code> + thin executor; see the <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
+replication checklist</a>). Failures appear as
+<code>[substantive]</code> in the printed summary. After upserting
+<code>audit_jobs.csv</code>, the audit <strong>rewrites</strong> each
+audited study’s <code>registry/exhibit_toc/&lt;folder&gt;.json</code> so
+Shiny blue ticks (<code>verified</code> / <code>substantive_ok</code>)
+refresh without a separate bake.</li>
 <li>
 <strong>Related studies</strong> are compiled when the registry
 index is rebuilt ([refresh_registry()] / internal index build): upstream
@@ -347,6 +352,48 @@ restrict <code>dois</code> / <code>collections</code>.</p>
 <span><span class="co"># quarto render audit_everything.qmd -P refresh:false</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="exhibit-ticks-after-substantive-audit">Exhibit ticks after substantive audit<a class="anchor" aria-label="anchor" href="#exhibit-ticks-after-substantive-audit"></a>
+</h2>
+<p>Registry jobs feed the prebuilt exhibit TOC at
+<code>registry/exhibit_toc/&lt;folder&gt;.json</code> (same stem as
+<code>studies/&lt;folder&gt;.yml</code>). Studies do not commit that
+file:</p>
+<table class="table">
+<colgroup>
+<col width="27%">
+<col width="31%">
+<col width="40%">
+</colgroup>
+<thead><tr class="header">
+<th>Mark</th>
+<th>Field</th>
+<th>Meaning</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Green</td>
+<td><code>build_ok</code></td>
+<td>Runnable audit passed (not timed out)</td>
+</tr>
+<tr class="even">
+<td>Blue</td>
+<td>
+<code>verified</code> ← <code>substantive_ok</code>
+</td>
+<td>≥1 published-value claim checked and all matched</td>
+</tr>
+<tr class="odd">
+<td>Muted</td>
+<td><code>NA</code></td>
+<td>No substantive script for that step, or not yet checked</td>
+</tr>
+</tbody>
+</table>
+<p>Partial truth coverage is enough for a blue tick on that exhibit.
+Details and contributor layout: <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
+replication checklist — Substantive checks</a>.</p>
+</div>
+<div class="section level2">
 <h2 id="console-progress-tags-0-7-39">Console progress tags (0.7.39)<a class="anchor" aria-label="anchor" href="#console-progress-tags-0-7-39"></a>
 </h2>
 <p>With <code>verbose = TRUE</code> (default), each finished job prints
@@ -399,6 +446,9 @@ files</li>
 <code>audit_summary.json</code> — health bar</li>
 <li>
 <code>audit_latest.rds</code> — full snapshot</li>
+<li>
+<code>exhibit_toc/*.json</code> — per-study exhibit audit status
+(not committed in study repos)</li>
 <li>
 <code>audit_everything.html</code> (+
 <code>audit_everything_files/</code> if present) — only if you are
@@ -1819,15 +1869,15 @@ data</td>
 <p>Common reasons a run fails or times out:</p>
 <ul>
 <li>
-<strong>Missing study package or folder</strong> — install the study
-repo locally or set <code>replicateEverything.study_folders_root</code>
-to your monorepo root.</li>
+<strong>Missing study repo</strong> — clone the study locally or set
+<code>replicateEverything.study_folders_root</code> to your monorepo
+root.</li>
 <li>
 <strong>Stata not installed</strong> — Stata-backed entries fail
 until Stata is found; see the <em>Stata replications</em> vignette.</li>
 <li>
-<strong>Network / data</strong> — folder-backed studies may need
-data files downloaded on first run.</li>
+<strong>Network / data</strong> — studies may need data files
+downloaded on first run.</li>
 <li>
 <strong>Patience / audit cap</strong> — slow jobs may time out under
 the configured <code>patience</code> (e.g. 60s in the registry report).

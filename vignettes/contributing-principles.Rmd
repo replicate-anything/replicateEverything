@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
@@ -22,9 +23,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 **replicateEverything does not replace** long-term structured repositories such as ICPSR and Dataverse. It is an **access point**. We are not there yet, but an aim is for it to read those repositories directly.
 
-For preparing a deposit, follow the [AEA Data Editor guidance](https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html) and the [Data and Code Availability Standard](https://datacodestandard.org/) (data–code separation and related rules). Beyond those, we ask for two things: a `replication.yml` file, and data/analysis packaged into **consumable steps**. Field-level detail stays in the checklists linked below.
+For preparing a deposit, follow the [AEA Data Editor guidance](https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html) and the [Data and Code Availability Standard](https://datacodestandard.org/) (data–code separation and related rules). Beyond those, we ask for two things: a `replication.yml` file, and data/analysis packaged into **consumable steps**. Field-level detail stays in the checklist linked below.
 
-Heart of contributing a study under **Contributing replications**. Gold shape: [`rep-template`](https://github.com/replicate-anything/rep-template). Detail lives in the linked checklists — use this page as the order of work and the principles gate.
+Heart of contributing a study under **Contributing replications**. Gold shape: [`rep-template`](https://github.com/replicate-anything/rep-template) — its README leads with `run_replication("local", "tab_1")`. Detail lives in the [folder replication checklist](folder-replication-checklist.html) — use this page as the order of work and the principles gate. There is one study path: root `replication.yml`.
 
 ## Walkthrough: four steps
 
@@ -32,7 +33,7 @@ Heart of contributing a study under **Contributing replications**. Gold shape: [
 
 Create `replication.yml` before filling the repo with materials. Declare paper metadata, `maintainer:`, `collections:`, `languages:`, and a unified `steps:` DAG that points at originals (URLs, Dataverse file ids, `engine: dataverse`) rather than shipping binaries.
 
-Field-level contract and examples: [Folder replication checklist](folder-replication-checklist.html). Stata engines: [Stata replications](stata-replications.html). Canonical folders are `code/`, `data/`, and `outputs/`; yaml names any remapped path.
+Field-level contract and examples: [Folder replication checklist](folder-replication-checklist.html). Stata engines: [Stata replications](stata-replications.html). Canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`; yaml names any remapped path. Non-CRAN R packages must declare `github:` or `url:` — do not invent a source.
 
 ### 2. Then make `code/` and `data/` (if any)
 
@@ -55,13 +56,13 @@ Optional but valued: published-value checks under `truth/` + `tests/substantive/
 
 ### 4. Then share
 
-Push a **public** study repo so Shiny can fetch root `replication.yml`. Contributor stops at a green bake; a registry **maintainer** syncs the stub — no study-local `registry/` folder. See the folder/package checklists for `register_study()` / `refresh_registry()`.
+Push a **public** study repo so Shiny can fetch root `replication.yml`. Contributor stops at a green bake; a registry **maintainer** syncs the stub — no study-local `registry/` folder. See the [folder replication checklist](folder-replication-checklist.html) for `register_study()` / `refresh_registry()`.
 
 ---
 
 ## Principles checklist
 
-Tick as you go. Details that belong in the folder, package, Stata, or Dataverse articles are linked rather than repeated.
+Tick as you go. Details that belong in the folder, Stata, or Dataverse articles are linked rather than repeated. Package-style trees (for example PLOS ONE `rep-10.1371-journal.pone.0278337`) stay on this same path: yaml maps `R/` and other remapped files.
 
 ### Wire, do not ship
 
@@ -141,6 +142,7 @@ Shiny and registry enrichment fetch the study’s root `replication.yml` over HT
 <li><input type="checkbox" id="l2"><label for="l2">No empty placeholder data trees; no scratch / <code>outputs/deposit/</code> / staging committed</label></li>
 <li><input type="checkbox" id="l3"><label for="l3">No study-local <code>registry/</code> folder — contributor runs <code>check_and_bake_study(".")</code>; maintainer syncs stubs</label></li>
 <li><input type="checkbox" id="l4"><label for="l4">Every table/figure step has a display sink under <code>outputs/</code> (<code>.html</code> / <code>.png</code>) when Display should show it</label></li>
+<li><input type="checkbox" id="l5"><label for="l5">Do not commit exhibit TOC under the study repo — audit writes <code>registry/exhibit_toc/&lt;folder&gt;.json</code></label></li>
 </ul>
 ```
 

@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,8 +51,8 @@
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -179,7 +179,7 @@ returns a named list with one entry per non-format step
 </h2>
 <p>From a monorepo checkout with both study folders as siblings:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/load_all.html" class="external-link">load_all</a></span><span class="op">(</span><span class="st">"replicateEverything"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/replicate-anything/replicateEverything" class="external-link">replicateEverything</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/configure_local_monorepo.html">configure_local_monorepo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Base study (once)</span></span>
@@ -202,17 +202,16 @@ yet:</p>
 <p>Extension studies without a DOI use <code>paper.study_handle</code>
 in <code>replication.yml</code> and a registry stub keyed by that
 handle. Link to the original study with <code>paper.related</code>
-and/or <code>paper.extends</code> (DOI / repo).
-<code><a href="../reference/build_registry_index.html">build_registry_index()</a></code> stores those as
-<code>related_upstream</code> on the reanalysis and reverses them into
-<code>related_downstream</code> on the original — the Shiny Studies
-<strong>Related</strong> column and <code>summary(get_study(...))</code>
-both use that map. See
+and/or <code>paper.extends</code> (DOI / repo). [refresh_registry()] /
+[register_study()] store those as <code>related_upstream</code> on the
+reanalysis and reverse them into <code>related_downstream</code> on the
+original — the Shiny Studies <strong>Related</strong> column and
+<code>summary(get_study(...))</code> both use that map. See
 <code>registry/studies/rep-10.1017-S0003055403000534--alt-1.yml</code>
 for the stub template.</p>
 <p>Validate before opening a PR:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/check_replication.html">check_replication</a></span><span class="op">(</span><span class="st">"rep-10.1017-S0003055403000534--alt-1"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"rep-10.1017-S0003055403000534--alt-1"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="further-reading">Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>

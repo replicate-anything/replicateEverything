@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Contributing principles</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Contributing principles</h1>
+
+
+
+<style>
+.task-list { list-style: none; padding-left: 0.25rem; margin: 0.75rem 0 1.25rem; }
+.task-list li { margin: 0.45rem 0; display: flex; align-items: flex-start; gap: 0.5rem; }
+.task-list input[type="checkbox"] { margin-top: 0.35rem; flex-shrink: 0; }
+.task-list label { margin: 0; font-weight: normal; cursor: pointer; }
+</style>
+<p><strong>replicateEverything does not replace</strong> long-term
+structured repositories such as ICPSR and Dataverse. It is an
+<strong>access point</strong>. We are not there yet, but an aim is for
+it to read those repositories directly.</p>
+<p>For preparing a deposit, follow the <a href="https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html">AEA
+Data Editor guidance</a> and the <a href="https://datacodestandard.org/">Data and Code Availability
+Standard</a> (data–code separation and related rules). Beyond those, we
+ask for two things: a <code>replication.yml</code> file, and
+data/analysis packaged into <strong>consumable steps</strong>.
+Field-level detail stays in the checklist linked below.</p>
+<p>Heart of contributing a study under <strong>Contributing
+replications</strong>. Gold shape: <a href="https://github.com/replicate-anything/rep-template"><code>rep-template</code></a>
+— its README leads with <code>run_replication(&quot;local&quot;, &quot;tab_1&quot;)</code>.
+Detail lives in the <a href="folder-replication-checklist.html">folder
+replication checklist</a> — use this page as the order of work and the
+principles gate. There is one study path: root
+<code>replication.yml</code>.</p>
+<div id="walkthrough-four-steps" class="section level2">
+<h2>Walkthrough: four steps</h2>
+<div id="first-write-the-yaml-wiring" class="section level3">
+<h3>1. First write the yaml (wiring)</h3>
+<p>Create <code>replication.yml</code> before filling the repo with
+materials. Declare paper metadata, <code>maintainer:</code>,
+<code>collections:</code>, <code>languages:</code>, and a unified
+<code>steps:</code> DAG that points at originals (URLs, Dataverse file
+ids, <code>engine: dataverse</code>) rather than shipping binaries.</p>
+<p>Field-level contract and examples: <a href="folder-replication-checklist.html">Folder replication
+checklist</a>. Stata engines: <a href="stata-replications.html">Stata
+replications</a>. Canonical folders are <code>code/</code>,
+<code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and
+<code>tests/</code>; yaml names any remapped path. Non-CRAN R packages
+must declare <code>github:</code> or <code>url:</code> — do not invent a
+source.</p>
+</div>
+<div id="then-make-code-and-data-if-any" class="section level3">
+<h3>2. Then make <code>code/</code> and <code>data/</code> (if any)</h3>
+<p>Add step scripts under <code>code/</code> (thin runners; pure
+<code>make_*</code> / <code>format_*</code>). Add <code>data/</code>
+only when files must live in-repo. If scripts or data live elsewhere,
+point yaml at those paths. Prefer package fetch helpers over study-local
+download scripts — see <strong>Wire, do not ship</strong> below.</p>
+</div>
+<div id="then-bake-creates-outputs" class="section level3">
+<h3>3. Then bake (creates <code>outputs/</code>)</h3>
+<p>From the study root:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">list_replications</span>(<span class="st">&quot;local&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">describe_study_dag</span>(<span class="st">&quot;local&quot;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">check_and_bake_study</span>(<span class="st">&quot;.&quot;</span>, <span class="at">build_artifacts =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p>That validates the yaml DAG and writes display products under
+<code>outputs/</code> (plus <code>manifest.json</code>). Do not invent a
+parallel bake path in the study.</p>
+<p>Optional but valued: published-value checks under <code>truth/</code>
++ <code>tests/substantive/</code> (partial coverage OK). See <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
+replication checklist — Substantive checks</a>.</p>
+</div>
+<div id="then-share" class="section level3">
+<h3>4. Then share</h3>
+<p>Push a <strong>public</strong> study repo so Shiny can fetch root
+<code>replication.yml</code>. Contributor stops at a green bake; a
+registry <strong>maintainer</strong> syncs the stub — no study-local
+<code>registry/</code> folder. See the <a href="folder-replication-checklist.html">folder replication
+checklist</a> for <code>register_study()</code> /
+<code>refresh_registry()</code>.</p>
+<hr />
+</div>
+</div>
+<div id="principles-checklist" class="section level2">
+<h2>Principles checklist</h2>
+<p>Tick as you go. Details that belong in the folder, Stata, or
+Dataverse articles are linked rather than repeated. Package-style trees
+(for example PLOS ONE <code>rep-10.1371-journal.pone.0278337</code>)
+stay on this same path: yaml maps <code>R/</code> and other remapped
+files.</p>
+<div id="wire-do-not-ship" class="section level3">
+<h3>Wire, do not ship</h3>
+<p>Keep study repos <strong>light</strong>. Yaml points at originals; do
+not ship wholesale deposits or invent download helpers.</p>
+<ul class="task-list">
+<li><input type="checkbox" id="w1"><label for="w1">Prefer <strong>yaml wiring</strong> (declared URLs / file ids / <code>engine: dataverse</code>) over shipping raw deposits</label></li>
+<li><input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code>engine: dataverse</code>, declared <code>dataverse.files</code>, <code>run_replication()</code>) over study-local <code>httr::GET</code> / <code>download.file</code> / unzip utilities</label></li>
+<li><input type="checkbox" id="w3"><label for="w3">Thin runners and pure <code>make_*</code> / <code>format_*</code> only — do not reimplement package verbs in the study</label></li>
+<li><input type="checkbox" id="w4"><label for="w4">Do not copy wholesale archives into the study when a deposit API can serve the files you need</label></li>
+</ul>
+</div>
+<div id="call-original-data-dataverse-icpsr" class="section level3">
+<h3>Call original data (Dataverse / ICPSR)</h3>
+<p>When the replication lives on <strong>Harvard Dataverse</strong> or
+<strong>ICPSR / OpenICPSR</strong>, fetch from there.</p>
+<ul class="task-list">
+<li><input type="checkbox" id="d1"><label for="d1">Resolve dataset / file ids from the deposit (or paper DOI → deposit link)</label></li>
+<li><input type="checkbox" id="d2"><label for="d2"><strong>Surgical pulls:</strong> <code>api/access/datafile/&lt;id&gt;?format=original</code> (or ICPSR equivalent) for <strong>only</strong> files analysis needs</label></li>
+<li><input type="checkbox" id="d3"><label for="d3"><strong>Pattern B (default)</strong> when the fetch is a claimed step: <code>access_*</code> → <code>outputs/…</code>; later steps <code>parents:</code> that step</label></li>
+<li><input type="checkbox" id="d4"><label for="d4"><strong>Pattern A (exception):</strong> silent <code>dataverse.files</code> / <code>data_files:</code> materialize → <code>data/</code> when fetch is <em>not</em> a replication product</label></li>
+<li><input type="checkbox" id="d5"><label for="d5">No full-dataset zip / <code>archive_original</code> unless Pattern C is justified (author scripts need that tree)</label></li>
+<li><input type="checkbox" id="d6"><label for="d6">Document direct-download URLs once file ids are known (README or yaml comments)</label></li>
+</ul>
+<div id="connecting-with-dataverse-and-icpsr" class="section level4">
+<h4>Connecting with Dataverse and ICPSR</h4>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="48%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Typical entry</th>
+<th>Prefer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Harvard Dataverse</td>
+<td><code>doi:10.7910/DVN/…</code></td>
+<td>File-id URL with <code>?format=original</code>; package
+<code>engine: dataverse</code></td>
+</tr>
+<tr class="even">
+<td>OpenICPSR / ICPSR</td>
+<td>project page (often JS-gated; no public per-file API)</td>
+<td>Download once → <code>original_studies/</code>; commit
+<strong>only</strong> yaml-declared inputs ≤50 MB; do not ship unused
+deposit bulk. See OpenICPSR skill</td>
+</tr>
+<tr class="odd">
+<td>No usable fetch API (private, offline)</td>
+<td>—</td>
+<td>Same commit fallback; document why; larger → registry data area</td>
+</tr>
+</tbody>
+</table>
+<p>Discover deposits with the R <code>dataverse</code> package
+(<code>get_dataset()</code>) when on Dataverse — a full zip is not
+required to start. Inspect <code>originalFileName</code> / native format
+before converting <code>.tab</code> files.</p>
+</div>
+</div>
+<div id="incomplete-unavailable-steps" class="section level3">
+<h3>Incomplete / unavailable steps</h3>
+<p>Some steps cannot be produced in every environment. Declare them in
+yaml; do not pretend they succeed in audit.</p>
+<table>
+<colgroup>
+<col width="44%" />
+<col width="24%" />
+<col width="32%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Situation</th>
+<th>Yaml</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Missing Mathematica / MATLAB / similar</td>
+<td><code>incomplete: true</code> + <code>requires_engine:</code> +
+<code>blocked_reason:</code></td>
+<td>Shiny greys Display/Run; “not available” vs “not reproducible”;
+study partial-replication popup; audit <strong>skips</strong></td>
+</tr>
+<tr class="even">
+<td>Proprietary / restricted data</td>
+<td><code>incomplete: true</code> +
+<code>data_unavailable: proprietary</code> +
+<code>blocked_reason:</code></td>
+<td>Distinct icon + popup; DAG mark; audit <strong>skips</strong>
+(unavailable ≠ success/failure)</td>
+</tr>
+</tbody>
+</table>
+<p>Search the deposit for precomputed gold before marking unavailable.
+Put a step in the DAG only if it is a <strong>replication claim</strong>
+(Display / audit); proprietary prep or other blocked stages off that
+path belong in README / study popup — not as orphan Unavailable nodes.
+Detail: folder checklist and package skills
+(<code>folder_replication.md</code>,
+<code>openicpsr_to_replicateEverything.md</code>).</p>
+<p>If data lives <strong>elsewhere</strong> (author site, OSF, journal
+supplement):</p>
+<ul class="task-list">
+<li><input type="checkbox" id="e1"><label for="e1">Make files <strong>directly accessible</strong> (stable HTTPS URL to the file itself)</label></li>
+<li><input type="checkbox" id="e2"><label for="e2">Do not rely on “download the zip and dig inside” as the only path — document a direct file URL once you have it</label></li>
+</ul>
+</div>
+<div id="public-study-repos" class="section level3">
+<h3>Public study repos</h3>
+<p>Shiny and registry enrichment fetch the study’s root
+<code>replication.yml</code> over HTTP.</p>
+<ul class="task-list">
+<li><input type="checkbox" id="p1"><label for="p1">Study repo is <strong>public</strong> (or otherwise fetchable by the Shiny host)</label></li>
+<li><input type="checkbox" id="p2"><label for="p2"><code>repo:</code> / <code>paper.study_repo</code> points at the correct GitHub slug</label></li>
+<li><input type="checkbox" id="p3"><label for="p3">Raw <code>replication.yml</code> is reachable (no private-only tree for that path)</label></li>
+</ul>
+</div>
+<div id="lean-materials-and-registry-handoff" class="section level3">
+<h3>Lean materials and registry handoff</h3>
+<ul class="task-list">
+<li><input type="checkbox" id="l1"><label for="l1">No ethics / instruments / appendix-only blobs unless a declared step needs them</label></li>
+<li><input type="checkbox" id="l2"><label for="l2">No empty placeholder data trees; no scratch / <code>outputs/deposit/</code> / staging committed</label></li>
+<li><input type="checkbox" id="l3"><label for="l3">No study-local <code>registry/</code> folder — contributor runs <code>check_and_bake_study(&quot;.&quot;)</code>; maintainer syncs stubs</label></li>
+<li><input type="checkbox" id="l4"><label for="l4">Every table/figure step has a display sink under <code>outputs/</code> (<code>.html</code> / <code>.png</code>) when Display should show it</label></li>
+<li><input type="checkbox" id="l5"><label for="l5">Do not commit exhibit TOC under the study repo — audit writes <code>registry/exhibit_toc/&lt;folder&gt;.json</code></label></li>
+</ul>
+<p>Yaml DAG rules (<code>steps:</code>, <code>outputs:</code>,
+<code>parents:</code>, format children): see <a href="folder-replication-checklist.html">Folder replication
+checklist</a> — do not re-learn them here.</p>
+<hr />
+</div>
+</div>
+<div id="next" class="section level2">
+<h2>Next</h2>
+<ul>
+<li><a href="folder-replication-checklist.html">Folder replication
+checklist</a></li>
+<li><a href="stata-replications.html">Stata replications</a></li>
+<li><a href="reanalysis-studies.html">Reanalysis and extension
+studies</a></li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

@@ -13,6 +13,6 @@ yaml_display_entry_count(parsed)
 Integer count.
 }
 \description{
-Prefers unified \code{steps:}; falls back to legacy \code{replications:}.
+Counts figure and table entries in the unified \code{steps:} block.
 }
 \keyword{internal}

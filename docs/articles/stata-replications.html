@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,8 +51,8 @@
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -87,11 +87,13 @@
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
 <p><strong>replicateEverything is an R package.</strong> It orchestrates
-replications from R: loading registry metadata, fetching study folders
-or packages, and running code. Stata-backed entries are
-<strong>first-class</strong>: the package calls Stata in batch mode,
-captures logs or images, and can format them for display in R or
-Shiny.</p>
+replications from R: loading registry metadata, fetching the study repo
+named by root <code>replication.yml</code>, and running code.
+Stata-backed entries are <strong>first-class</strong>: the package calls
+Stata in batch mode, captures logs or images, and can format them for
+display in R or Shiny. Canonical study folders are <code>code/</code>,
+<code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and
+<code>tests/</code>; yaml names any remapped path.</p>
 <p>You can also register <strong>bilingual</strong> studies with paired
 R and Stata entries (same <code>group</code>, different
 <code>engine</code>). The <a href="https://doi.org/10.1257/aer.91.5.1369" class="external-link">Acemoglu et al.</a> study
@@ -264,7 +266,7 @@ do "${maindir}/code/maketable1.do"</code></pre>
 <span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/tab_1.do</span></span>
 <span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="at">    </span><span class="fu">stata_source</span><span class="kw">:</span><span class="at"> code/maketable1.do</span></span>
 <span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="at">    </span><span class="fu">format</span><span class="kw">:</span><span class="at"> code/format_stata.R</span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="at">    </span><span class="fu">output</span><span class="kw">:</span><span class="at"> outputs/staging/tab_1_stata.log</span></span></code></pre></div>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/staging/tab_1_stata.log</span><span class="kw">]</span></span></code></pre></div>
 <p>Shiny and <code><a href="../reference/audit_everything.html">audit_everything()</a></code> treat <code>group</code> as
 one logical table and run <strong>both</strong> engines when listed.</p>
 </div>
@@ -296,8 +298,7 @@ gracefully with an install hint.</p>
 <ul>
 <li>
 <a href="folder-replication-checklist.html">Folder replication
-checklist</a> — layout for folder-backed studies, including
-<code>engine: stata</code>
+checklist</a> — one study path and <code>engine: stata</code>
 </li>
 <li>
 <a href="audit.html">Registry audit</a> —

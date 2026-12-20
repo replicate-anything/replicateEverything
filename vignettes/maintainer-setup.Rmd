@@ -8,14 +8,11 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
 **replicateEverything** separates **readers** (browse, Run) from **maintainers** (onboard a study or server). Live Run and Shiny **probe** dependencies only — they never install R, Python, or Stata packages on the host. Maintainers install once during setup.
-
-```{r setup}
-library(replicateEverything)
-```
 
 ## Check system compatibility (no installs)
 
@@ -149,7 +146,7 @@ refresh_registry("../registry", audit = "10.1177/00491241211036161")
 Or call [audit_everything()] directly for Quarto / heavy one-off runs.
 Read-only portfolio view (no writes): [audit_report()].
 
-Audit disk layout (as of 0.7.41): `registry/audit_jobs.csv` is the source of truth (upsert by doi × object × engine). Derived `audit_summary.json` / `audit_latest.rds` are rebuilt from the **full** CSV after each write. Prefer [refresh_registry()] for the light path; commit `audit_jobs.csv` together with the derived JSON and RDS (and the Quarto HTML if you publish the registry report). See `vignette("audit")` and `registry/guides/registry-management.md`.
+Audit disk layout: `registry/audit_jobs.csv` is the source of truth (upsert by doi × object × engine). Derived `audit_summary.json` / `audit_latest.rds` are rebuilt from the **full** CSV after each write. After upsert, [audit_everything()] (and live [refresh_registry()]) rewrite `registry/exhibit_toc/<folder>.json` — exhibit audit status lives in the **registry**, not in the study repo. Prefer [refresh_registry()] for the light path; commit `audit_jobs.csv`, `exhibit_toc/`, the derived JSON and RDS (and the Quarto HTML if you publish the registry report). See `vignette("audit")` and `registry/guides/registry-management.md`.
 
 ## Check precomputed outputs
 

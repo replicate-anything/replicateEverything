@@ -344,11 +344,13 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <div id="overview" class="section level2">
 <h2>Overview</h2>
 <p><strong>replicateEverything is an R package.</strong> It orchestrates
-replications from R: loading registry metadata, fetching study folders
-or packages, and running code. Stata-backed entries are
-<strong>first-class</strong>: the package calls Stata in batch mode,
-captures logs or images, and can format them for display in R or
-Shiny.</p>
+replications from R: loading registry metadata, fetching the study repo
+named by root <code>replication.yml</code>, and running code.
+Stata-backed entries are <strong>first-class</strong>: the package calls
+Stata in batch mode, captures logs or images, and can format them for
+display in R or Shiny. Canonical study folders are <code>code/</code>,
+<code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and
+<code>tests/</code>; yaml names any remapped path.</p>
 <p>You can also register <strong>bilingual</strong> studies with paired
 R and Stata entries (same <code>group</code>, different
 <code>engine</code>). The <a href="https://doi.org/10.1257/aer.91.5.1369">Acemoglu et al.</a> study
@@ -504,7 +506,7 @@ do &quot;${maindir}/code/maketable1.do&quot;</code></pre>
 <span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/tab_1.do</span></span>
 <span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="at">    </span><span class="fu">stata_source</span><span class="kw">:</span><span class="at"> code/maketable1.do</span></span>
 <span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="at">    </span><span class="fu">format</span><span class="kw">:</span><span class="at"> code/format_stata.R</span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="at">    </span><span class="fu">output</span><span class="kw">:</span><span class="at"> outputs/staging/tab_1_stata.log</span></span></code></pre></div>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/staging/tab_1_stata.log</span><span class="kw">]</span></span></code></pre></div>
 <p>Shiny and <code>audit_everything()</code> treat <code>group</code> as
 one logical table and run <strong>both</strong> engines when listed.</p>
 </div>
@@ -532,8 +534,7 @@ gracefully with an install hint.</p>
 <h2>Related reading</h2>
 <ul>
 <li><a href="folder-replication-checklist.html">Folder replication
-checklist</a> — layout for folder-backed studies, including
-<code>engine: stata</code></li>
+checklist</a> — one study path and <code>engine: stata</code></li>
 <li><a href="audit.html">Registry audit</a> —
 <code>audit_everything()</code> runs all R and Stata entries with a
 per-object time limit</li>

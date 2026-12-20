@@ -346,12 +346,11 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 (onboard a study or server). Live Run and Shiny <strong>probe</strong>
 dependencies only — they never install R, Python, or Stata packages on
 the host. Maintainers install once during setup.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span></code></pre></div>
 <div id="check-system-compatibility-no-installs" class="section level2">
 <h2>Check system compatibility (no installs)</h2>
 <p>Before running tables or figures, confirm the machine matches what
 <code>replication.yml</code> declares:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">check_study_compatibility</span>(<span class="st">&quot;10.1017/S0003055426101749&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">check_study_compatibility</span>(<span class="st">&quot;10.1017/S0003055426101749&quot;</span>)</span></code></pre></div>
 <p>The returned list includes <code>ready</code> (logical),
 <code>install_needed</code>, and per-engine blocks under
 <code>dependencies</code> (<code>r</code>, <code>python</code>,
@@ -362,27 +361,36 @@ maintainer commands documented here.</p>
 </div>
 <div id="install-dependencies-for-one-study" class="section level2">
 <h2>Install dependencies for one study</h2>
-<p>Use <strong>one function</strong> for folder-backed and
-package-backed registry studies (R CRAN, Python pip, Stata
-<code>install_stata_deps.do</code>):</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">install_dependencies</span>(<span class="st">&quot;10.1017/S0003055426101749&quot;</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">install_dependencies</span>(<span class="st">&quot;10.1371/journal.pone.0278337&quot;</span>)  <span class="co"># package-backed too</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">install_dependencies</span>(<span class="st">&quot;path/to/study-repo&quot;</span>)</span></code></pre></div>
+<p>Use <strong>one function</strong> for registry studies (R packages,
+Python pip, Stata <code>install_stata_deps.do</code>):</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">install_dependencies</span>(<span class="st">&quot;10.1017/S0003055426101749&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">install_dependencies</span>(<span class="st">&quot;10.1371/journal.pone.0278337&quot;</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">install_dependencies</span>(<span class="st">&quot;path/to/study-repo&quot;</span>)</span></code></pre></div>
+<p>R dependencies in <code>replication.yml</code> are CRAN names by
+default. Non-CRAN packages must declare an explicit source (no guessing
+from failed CRAN installs):</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">paper</span><span class="kw">:</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="at">  </span><span class="fu">dependencies</span><span class="kw">:</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> ggplot2</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> excheckr</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="at">      </span><span class="fu">github</span><span class="kw">:</span><span class="at"> owner/repo</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">    # or: url: https://example.com/pkg_1.0.tar.gz</span></span></code></pre></div>
+<p><code>install_dependencies()</code> prompts before installing
+declared GitHub/URL sources in an interactive session; non-interactive
+sessions fail with a clear message instead of silent-installing. Live
+Run still probes only.</p>
 <p>This does <strong>not</strong> rebuild display artifacts — only
-dependencies. After setup, build artifacts with the kind-specific
-builder (paths differ by design):</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">build_study_outputs</span>(<span class="st">&quot;path/to/folder-study&quot;</span>, <span class="at">install_deps =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">build_study_outputs</span>(<span class="st">&quot;rep1371journalpone0278337&quot;</span>, <span class="at">install_deps =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
-<p>Folder-backed studies write under <code>outputs/</code>;
-package-backed studies use <code>inst/report/outputs/</code> (or legacy
-<code>inst/report/artifacts/</code>).</p>
+dependencies. After setup, build artifacts with:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">build_study_outputs</span>(<span class="st">&quot;path/to/study&quot;</span>, <span class="at">install_deps =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p>Display files go to the default <code>outputs/</code> unless yaml
+<code>outputs:</code> names another path.</p>
 </div>
 <div id="install-dependencies-for-every-registry-study" class="section level2">
 <h2>Install dependencies for every registry study</h2>
 <p>On a shared audit or Shiny server, run once:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">install_dependencies</span>(<span class="st">&quot;everywhere&quot;</span>)</span></code></pre></div>
-<p>Covers folder- and package-backed entries. Failures are collected per
-DOI; other studies continue.</p>
+<p>Covers every registry study. Failures are collected per DOI; other
+studies continue.</p>
 </div>
 <div id="point-r-at-python-and-stata-permanently" class="section level2">
 <h2>Point R at Python and Stata permanently</h2>
@@ -449,53 +457,58 @@ for contributor vs maintainer registry workflows.</p>
 </div>
 <div id="register-studies-in-the-central-registry-maintainer" class="section level2">
 <h2>Register studies in the central registry (maintainer)</h2>
-<p>There is <strong>no study-local registry handoff</strong> — not
-<code>registry/</code> in a folder-backed repo, not
-<code>inst/registry/</code> in a package. Contributors validate with
-[check_and_bake_study()]; a maintainer with a local checkout of the <a href="https://github.com/replicate-anything/registry">registry
-repository</a> writes the stub <strong>directly from the study’s own
-<code>replication.yml</code></strong> with [sync_study_to_registry()] —
-nothing is copied from the study repo.</p>
+<p>There is <strong>no study-local registry handoff</strong>.
+Contributors validate with [check_and_bake_study()]; a maintainer with a
+local checkout of the <a href="https://github.com/replicate-anything/registry">registry
+repository</a> uses [register_study()] to validate then write the stub
+<strong>directly from the study’s own
+<code>replication.yml</code></strong> — nothing is copied from the study
+repo.</p>
 <p>Point R at your monorepo checkout:</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>)</span></code></pre></div>
-<p><strong>Sync one study</strong> — build
-<code>registry/studies/&lt;folder&gt;.yml</code> from the study’s root
-yaml and rebuild <code>index.csv</code>:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">sync_study_to_registry</span>(</span>
+<p><strong>One call, check + sync:</strong> [register_study()] validates
+(and optionally bakes) then writes
+<code>registry/studies/&lt;folder&gt;.yml</code> and rebuilds
+<code>index.csv</code>:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">register_study</span>(</span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>,</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">registry_root =</span> <span class="st">&quot;../registry&quot;</span></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>)</span></code></pre></div>
-<p>Optional per-study audit after sync:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">sync_study_to_registry</span>(</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>,</span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">registry_root =</span> <span class="st">&quot;../registry&quot;</span>,</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">audit =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">patience =</span> <span class="dv">20</span></span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>)</span></code></pre></div>
-<p><strong>Refresh the whole registry</strong> after a batch of syncs —
-recompile <code>index.csv</code> from all stubs and rerun
-[audit_everything()]:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>, <span class="at">patience =</span> <span class="dv">20</span>)</span></code></pre></div>
-<p><strong>One call, check + sync:</strong> [register_study()] runs
-<code>check_and_bake_study()</code> then
-<code>sync_study_to_registry()</code> for both folder- and
-package-backed studies:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">register_study</span>(</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>,</span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">registry_root =</span> <span class="st">&quot;../registry&quot;</span>,</span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">audit =</span> <span class="cn">TRUE</span></span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>)</span></code></pre></div>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">registry_root =</span> <span class="st">&quot;../registry&quot;</span>,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">audit =</span> <span class="cn">TRUE</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>)</span></code></pre></div>
+<p><strong>Light refresh</strong> after a batch of registrations —
+rebuild <code>index.csv</code> + <code>shiny_studies.json</code>, seed
+audit CSV gaps (no live engines), and rebuild the health-bar
+summary:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>)</span></code></pre></div>
+<p><strong>Live audit</strong> when you want engines to run (full
+portfolio or selected DOIs):</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>, <span class="at">patience =</span> <span class="dv">20</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>, <span class="at">audit =</span> <span class="st">&quot;10.1177/00491241211036161&quot;</span>)</span></code></pre></div>
+<p>Or call [audit_everything()] directly for Quarto / heavy one-off
+runs. Read-only portfolio view (no writes): [audit_report()].</p>
+<p>Audit disk layout: <code>registry/audit_jobs.csv</code> is the source
+of truth (upsert by doi × object × engine). Derived
+<code>audit_summary.json</code> / <code>audit_latest.rds</code> are
+rebuilt from the <strong>full</strong> CSV after each write. After
+upsert, [audit_everything()] (and live [refresh_registry()]) rewrite
+<code>registry/exhibit_toc/&lt;folder&gt;.json</code> — exhibit audit
+status lives in the <strong>registry</strong>, not in the study repo.
+Prefer [refresh_registry()] for the light path; commit
+<code>audit_jobs.csv</code>, <code>exhibit_toc/</code>, the derived JSON
+and RDS (and the Quarto HTML if you publish the registry report). See
+<code>vignette(&quot;audit&quot;)</code> and
+<code>registry/guides/registry-management.md</code>.</p>
 </div>
 <div id="check-precomputed-outputs" class="section level2">
 <h2>Check precomputed outputs</h2>
 <p>After building display files, confirm every declared table and figure
 exists on disk (Shiny <strong>Display</strong> mode). This does
 <strong>not</strong> run live replications.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="at">location =</span> <span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="at">what =</span> <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="at">location =</span> <span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="st">&quot;10.1177/00491241211036161&quot;</span>, <span class="at">what =</span> <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
 <p>Registry-wide check from a monorepo checkout:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>)</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="at">doi =</span> <span class="st">&quot;everywhere&quot;</span>, <span class="at">what =</span> <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="at">doi =</span> <span class="st">&quot;everywhere&quot;</span>, <span class="at">what =</span> <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
 <p>Or from the registry repo:
 <code>Rscript scripts/validate_outputs.R</code>.</p>
 </div>
@@ -531,7 +544,7 @@ exists on disk (Shiny <strong>Display</strong> mode). This does
 </tr>
 <tr class="odd">
 <td>Validate study</td>
-<td><code>check_replication(location)</code></td>
+<td><code>check_and_bake_study(location)</code></td>
 </tr>
 <tr class="even">
 <td>Check precomputed outputs</td>
@@ -551,20 +564,25 @@ exists on disk (Shiny <strong>Display</strong> mode). This does
 <td><code>check_and_bake_study(path)</code></td>
 </tr>
 <tr class="even">
-<td><strong>Maintainer:</strong> sync stub into registry</td>
-<td><code>sync_study_to_registry(path, registry_root = ...)</code></td>
-</tr>
-<tr class="odd">
-<td><strong>Maintainer:</strong> validate then sync in one call</td>
+<td><strong>Maintainer:</strong> validate then sync</td>
 <td><code>register_study(path, registry_root = ...)</code></td>
 </tr>
+<tr class="odd">
+<td><strong>Maintainer:</strong> light refresh (index + seed +
+summary)</td>
+<td><code>refresh_registry(registry_root)</code></td>
+</tr>
 <tr class="even">
-<td><strong>Maintainer:</strong> rebuild index + audit all</td>
+<td><strong>Maintainer:</strong> light refresh + live audit</td>
 <td><code>refresh_registry(registry_root, audit = TRUE)</code></td>
 </tr>
 <tr class="odd">
-<td>Rebuild index only</td>
-<td><code>build_registry_index(registry_root)</code></td>
+<td><strong>Maintainer:</strong> live audit (manual / Quarto)</td>
+<td><code>audit_everything(...)</code></td>
+</tr>
+<tr class="even">
+<td><strong>Maintainer:</strong> read-only health view</td>
+<td><code>audit_report(registry_root)</code></td>
 </tr>
 </tbody>
 </table>
@@ -574,9 +592,9 @@ exists on disk (Shiny <strong>Display</strong> mode). This does
 <p>The site is served from <strong><code>docs/</code> on
 <code>main</code></strong> (GitHub Pages → <code>/docs</code>). CI does
 <strong>not</strong> build or deploy it.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="co"># from replicateEverything/</span></span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>Rscript scripts<span class="sc">/</span>build_pkgdown.R</span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co"># then: git add docs/ &amp;&amp; git commit &amp;&amp; git push</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="co"># from replicateEverything/</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>Rscript scripts<span class="sc">/</span>build_pkgdown.R</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="co"># then: git add docs/ &amp;&amp; git commit &amp;&amp; git push</span></span></code></pre></div>
 <p>Commit the <strong>entire</strong> <code>docs/</code> tree
 (<code>deps/</code>, <code>articles/</code>, <code>reference/</code>,
 …). Pushing only <code>index.html</code> breaks Bootstrap styling on

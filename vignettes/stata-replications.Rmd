@@ -8,12 +8,13 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 ## Overview
 
-**replicateEverything is an R package.** It orchestrates replications from R: loading registry metadata, fetching study folders or packages, and running code. Stata-backed entries are **first-class**: the package calls Stata in batch mode, captures logs or images, and can format them for display in R or Shiny.
+**replicateEverything is an R package.** It orchestrates replications from R: loading registry metadata, fetching the study repo named by root `replication.yml`, and running code. Stata-backed entries are **first-class**: the package calls Stata in batch mode, captures logs or images, and can format them for display in R or Shiny. Canonical study folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`; yaml names any remapped path.
 
 You can also register **bilingual** studies with paired R and Stata entries (same `group`, different `engine`). The [Acemoglu et al.](https://doi.org/10.1257/aer.91.5.1369) study in the registry is an example: each table has `tab_N` (R) and `tab_N_stata` (Stata).
 
@@ -146,7 +147,7 @@ Acemoglu Table 1 is declared twice:
     code: code/tab_1.do
     stata_source: code/maketable1.do
     format: code/format_stata.R
-    output: outputs/staging/tab_1_stata.log
+    outputs: [outputs/staging/tab_1_stata.log]
 ```
 
 Shiny and `audit_everything()` treat `group` as one logical table and run **both** engines when listed.
@@ -175,5 +176,5 @@ When Stata is unavailable, the R entry still runs; Stata entries fail gracefully
 
 ## Related reading
 
-- [Folder replication checklist](folder-replication-checklist.html) — layout for folder-backed studies, including `engine: stata`
+- [Folder replication checklist](folder-replication-checklist.html) — one study path and `engine: stata`
 - [Registry audit](audit.html) — `audit_everything()` runs all R and Stata entries with a per-object time limit

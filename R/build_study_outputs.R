@@ -79,7 +79,7 @@ build_study_outputs <- function(
   if (looks_like_study_alias(loc)) {
     stop(
       "Could not resolve study location: ", loc, ". ",
-      "Pass the study repo path (e.g. \"rep-10.5555-cahw\"), call ",
+      "Pass the study repo path (e.g. \"rep-10.1177-00491241211036161\"), call ",
       "configure_local_monorepo(), or set options(replicateEverything.registry_root = ...).",
       call. = FALSE
     )

@@ -1,51 +1,68 @@
 # Folder replication checklist
 
 See
-[`vignette("why-replicateEverything", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/why-replicateEverything.md)
+`vignette("why-replicateEverything", package = "replicateEverything")`
 for motivation and a tour of the consumer API.
 
-## Two models
+## One study path
 
-| Model | Registry | Materials |
-|----|----|----|
-| **Folder-backed** | `studies/<folder>.yml` stub only | Study repo: `code/`, `data/`, `outputs/` |
-| **Package-backed** | `studies/<folder>.yml` stub only | Study R package on GitHub |
+A study is a repository whose root `replication.yml` is the contract.
+The registry holds only a stub (`studies/<folder>.yml`) pointing at that
+repo.
 
-This checklist covers **folder-backed** studies (simple Git repo, not an
-R package).
-
-## Study repo layout
+## Study repo layout (canonical default)
 
     rep-<doi-slug>/
       replication.yml
       README.md
-      code/                 # one script per step
+      code/                 # one script per step; optional code/helpers.R
       data/                 # optional raw inputs
+      truth/                # optional published-value tables (CSV)
+        <step_id>.csv
       outputs/              # step outputs + display files + manifest.json
+                            #   (exhibit TOC lives in registry/exhibit_toc/, not here)
       tests/
         testthat.R
         testthat/
           test-<id>.R
-        substantive/          # published-value benchmarks (recommended)
+        substantive/          # thin executors for published-value checks
           <step_id>.R
+
+If a file is not at the default location, **yaml must name the path**
+(`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). The
+package uses the default location, else the yaml pointer. It does not
+search the tree.
+
+Examples of remapped layouts that stay valid when yaml points at them:
+code under `R/` or `maintained/`, a generated
+`replicate_everything/steps.R`, display files outside `outputs/`.
+Package-style trees (for example
+[rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337))
+use this same mapping.
 
 There is **no study-local `registry/` folder**. A maintainer with a
 local registry checkout writes `studies/<folder>.yml` directly from this
-repo’s root `replication.yml` via
-[`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md)
-(step 4) — nothing is generated or committed here.
+repo’s root `replication.yml` via `register_study()` (step 4) — nothing
+is generated or committed here.
 
 ## Required `replication.yml` fields
 
 **Paper metadata**
 
-- `paper.doi` — full DOI URL
+- `paper.doi` — full DOI URL (or `paper.study_handle` for unpublished
+  local scaffolds)
 - `paper.title`
+- `paper.source_repository` — URL of the original data / materials
+  deposit; **required** for DOI / registry-bound studies. Handle-only
+  local scaffolds (\[get_started()\]) may omit it;
+  \[check_and_bake_study()\] warns (PASS with reminder) until registry
+  registration
 - `paper.article_url` — optional publisher landing page when
   `https://doi.org/...` does not resolve (common for older Cambridge
   Core / APSR entries)
 - `repo` or `paper.study_repo` — GitHub slug (`org/repo`); inferred from
-  folder name when it starts with `rep-`
+  folder name when it starts with `rep-`. Optional for unpublished local
+  folders until you publish
 
 **Maintainer and collections** (required for registry sync)
 
@@ -56,6 +73,11 @@ repo’s root `replication.yml` via
   `PED`, `World Bank`, `IPI`, …); copied to registry `index.csv`
 - `languages` — every engine used in steps (`r`, `stata`, `python`);
   precompiled into `index.csv` for the Studies tab
+- `paper.dependencies` — CRAN names as bare strings. Non-CRAN packages
+  must declare `github:` or `url:`; do not invent a source. Live Run
+  probes and skips when a declared package is missing; maintainers
+  install with `install_dependencies()` (interactive confirm for
+  GitHub/URL sources).
 
 ``` yaml
 maintainer:
@@ -80,7 +102,6 @@ is no compatibility shim.
 steps:
   - id: prep_data
     type: transform
-    parents: []
     inputs: [data/myfile.dta]
     outputs: [outputs/prep_data/analysis.rds]
     engine: r
@@ -126,15 +147,13 @@ data, etc.):
 ```
 
 `incomplete: true` excludes the step from baking and from
-[`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md)
-(neither success nor failure). Prefer structured `requires_engine:` /
-`data_unavailable:` so Shiny can show the right icon and
-partial-replication popup. Put a step in `steps:` only if it is a
-**replication claim**; blocked prep off the claim path stays in README /
-popup — not as orphan Unavailable nodes. Recover DAGs at **wrapper
+`audit_everything()` (neither success nor failure). Prefer structured
+`requires_engine:` / `data_unavailable:` so Shiny can show the right
+icon and partial-replication popup. Put a step in `steps:` only if it is
+a **replication claim**; blocked prep off the claim path stays in README
+/ popup — not as orphan Unavailable nodes. Recover DAGs at **wrapper
 granularity** from author README tables — especially OpenICPSR AER
-packages. See [Contributing
-principles](https://replicate-anything.github.io/replicateEverything/articles/contributing-principles.md).
+packages. See [Contributing principles](https://replicate-anything.github.io/replicateEverything/articles/contributing-principles.md).
 
 ### Data patterns (short)
 
@@ -152,7 +171,6 @@ principles](https://replicate-anything.github.io/replicateEverything/articles/co
 Run from the study repository root (or pass its path):
 
 ``` r
-
 library(replicateEverything)
 
 options(
@@ -172,7 +190,6 @@ and writes `outputs/manifest.json`.
 Confirm outputs exist before handoff:
 
 ``` r
-
 validate_outputs(location = ".")
 ```
 
@@ -189,7 +206,6 @@ Each `tests/testthat/test-<id>.R` should:
 Run:
 
 ``` r
-
 testthat::test_dir("tests/testthat")
 ```
 
@@ -201,7 +217,6 @@ registry setup — pass `"local"` (the working-directory study) instead of
 a DOI:
 
 ``` r
-
 library(replicateEverything)
 
 list_replications("local")        # what does this study expose?
@@ -212,15 +227,15 @@ run_replication("local", "tab_1") # one light step end-to-end
 Then run the full contributor checklist:
 
 ``` r
-
 check_and_bake_study(
   location = ".",
   build_artifacts = FALSE   # already built above
 )
 ```
 
-This runs \[check_replication()\] against your study root
-`replication.yml`. It **validates only** — it does not write a registry
+This runs the contributor checklist against your study root
+`replication.yml` (via \[check_and_bake_study()\], which uses an
+internal checker). It **validates only** — it does not write a registry
 stub or any handoff file into the study repo. Commit your study once
 checks pass; a registry **maintainer** writes the stub directly from
 your yaml (step 4).
@@ -231,98 +246,177 @@ Maintainers work from a local
 [registry](https://github.com/replicate-anything/registry) checkout:
 
 ``` r
-
 options(replicateEverything.registry_root = "../registry")
 
-sync_study_to_registry(
+register_study(
   "../rep-10.1177-00491241211036161",
   registry_root = "../registry"
 )
 ```
 
-This builds a lightweight stub straight from the study repo’s root
-`replication.yml` (`maintainer`, `collections`, `languages`, and repo
-pointers — never the full `steps:` list), writes it to
-`registry/studies/<folder>.yml`, and runs \[build_registry_index()\].
-`register_study(".", registry_root = "../registry")` runs
-[`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
-then
-[`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md)
-in one call.
+This validates the study, builds a lightweight stub from the study
+repo’s root `replication.yml` (`maintainer`, `collections`, `languages`,
+and repo pointers — never the full `steps:` list), writes it to
+`registry/studies/<folder>.yml`, and rebuilds `index.csv`.
 
-After syncing several studies, refresh the whole registry and rerun the
-audit:
+After registering several studies, light-refresh derived files (and
+optionally run a live audit):
 
 ``` r
-
+refresh_registry("../registry")
 refresh_registry("../registry", audit = TRUE, patience = 20)
 ```
 
 ### 5. Tests (recommended before syncing)
 
 ``` r
-
 testthat::test_dir("tests/testthat")
 ```
 
-Run tests before
-[`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
-so the checklist reflects a merge-ready study.
+Run tests before `check_and_bake_study()` so the checklist reflects a
+merge-ready study.
 
 ### Substantive (published-value) checks
 
-Smoke tests confirm that
-[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
-returns an object. **Substantive checks** go further: they compare
-replicated estimates to **numbers in the published table**
-(coefficients, standard errors, sample sizes, etc.).
+Smoke tests confirm that `run_replication()` returns an object.
+**Substantive checks** go further: they compare replicated estimates to
+**numbers the paper prints** (coefficients, means, sample sizes, etc.).
+Partial coverage is fine — you do not need every cell of every table.
 
-**Submitters:** add `tests/substantive/<step_id>.R` for each table or
-figure where you can quote benchmarks from the paper. Reference
-implementation: [Fearon & Laitin
-`tab_1`](https://github.com/replicate-anything/rep-10.1017-S0003055403000534/blob/main/tests/substantive/tab_1.R).
+#### Hybrid model (recommended)
+
+| Layer | Role |
+|----|----|
+| **`truth/<step_id>.csv`** (or claims table) | Expectations — machine-readable published values |
+| **`tests/substantive/<step_id>.R`** | Thin executor — extract cells from `object` and compare |
+| **`registry/audit_jobs.csv`** | Last-run results (`run_ok`, `substantive_ok`, timing) |
+| **`registry/exhibit_toc/<folder>.json`** | What Shiny paints (green / blue / timing ticks) |
+
+Keep numbers out of the already-busy yaml. Point at the truth file when
+useful:
+
+``` yaml
+- id: tab_1
+  type: table
+  # ...
+  truth: truth/tab_1.csv          # optional pointer
+  # truth_mode: published         # optional; default corrected when dual columns exist
+```
+
+**Lookup:** default `truth/<id>.csv`. If the CSV lives elsewhere, set
+step `truth:` in yaml. Scripts stay at the default
+`tests/substantive/<id>.R` even when no CSV exists (Fearon-style inline
+benchmarks, Coppock generated tribbles).
+
+#### Blue tick meaning
+
+On Tables & figures rows:
+
+- **Green** = build / run audit passed (`build_ok`)
+- **Blue** = numbers verified (`verified` / `substantive_ok`): at least
+  one claim was checked and **all checked claims matched**
+- **Muted `—`** = no substantive check for that step, or not yet audited
+
+Partial truth still earns a blue tick for that exhibit. Uncovered
+exhibits stay muted.
+
+#### Dual truth (optional)
+
+Coppock-style tables may carry both `value_published` (article as
+printed) and `value_corrected` (erratum, or published when no erratum).
+Most studies need only a single `value` or `value_published` column.
+Dual columns are never required.
+
+Generated Coppock checks accept `truth = c("corrected", "published")`
+and default to **corrected**. The package calls them with one argument
+(`object`); that preserves their default. Optional yaml `truth_mode:` or
+a package `truth=` override can select published without editing the
+study script.
+
+#### Minimal Acemoglu-style sketch (Table 1)
+
+``` csv
+claim_id,panel,variable,stat,value_published,source
+t1_ww_logpgp95_mean,whole_world,logpgp95,Mean,8.086,Table 1 col 1
+t1_base_avexpr_mean,base_sample,avexpr,Mean,6.516,Table 1 col 2
+```
 
 ``` r
+# tests/substantive/tab_1.R
+substantive_check_tab_1 <- function(object) {
+  truth <- load_step_truth("tab_1")   # injected; reads truth/tab_1.csv
+  # Extract matching cells from object (study-specific shape) and compare
+  # to truth[[truth_expected_column(truth)]]. Stop on mismatch.
+  invisible(TRUE)
+}
+```
 
+`load_step_truth()`, `resolve_step_truth_path()`,
+`truth_expected_column()`, and `check_glm_table_benchmark()` are
+injected when the package sources the script. Study-specific numbers
+stay in the study repo.
+
+Fearon & Laitin style (inline GLM benchmarks, no CSV) remains valid:
+
+``` r
 # tests/substantive/tab_1.R — see Fearon & Laitin reference implementation
 substantive_check_tab_1 <- function(object) {
   check_glm_table_benchmark(object, tab_1_prior_war_benchmark())
 }
 ```
 
-[`check_glm_table_benchmark()`](https://replicate-anything.github.io/replicateEverything/reference/check_glm_table_benchmark.md)
-is injected when the package loads substantive check scripts (via
-\[audit_everything()\] or \[check_replication()\]). Study-specific
-benchmark values belong in the study repo, not the package.
+#### Coppock-style generated scripts (already hybrid)
 
-Call the same function from `tests/testthat/test-<step_id>.R` so
-[`testthat::test_dir()`](https://testthat.r-lib.org/reference/test_dir.html)
-exercises it locally.
+Active-maintenance Coppock repos embed expectations in a tribble inside
+`tests/substantive/<id>.R` (generated from `ground_truth/`). That is the
+same hybrid split — expectations + thin comparator — without requiring a
+separate `truth/` CSV or yaml `truth:` pointers. **No Coppock repo edits
+are required** for the package MVP: discovery by
+`tests/substantive/<id>.R` and a one-argument call already work.
 
-**Maintainers:** \[check_replication()\] reports substantive coverage
-(`substantive_<step_id>` rows). Use `full_replication = TRUE` to run
-defined checks. \[audit_everything()\] runs them registry-wide by
-default (`substantive = TRUE`); failures appear as `[substantive]` in
-the audit summary.
+#### Audit → Shiny flow
+
+``` r
+audit_everything(dois = "10.1257/aer.91.5.1369", substantive = TRUE)
+```
+
+1.  Runs each exhibit; when `tests/substantive/<id>.R` exists, compares
+    to truth
+2.  Upserts `registry/audit_jobs.csv` (`substantive_ok` on checked
+    steps)
+3.  Rewrites `registry/exhibit_toc/<folder>.json` from yaml structure +
+    jobs store (blue / green / timing). Same stem as
+    `studies/<folder>.yml` (`doi_to_registry_folder(doi)`).
+4.  Shiny reads the **registry** TOC — no live re-audit in the UI; yaml
+    on-the-fly if the TOC is missing
+
+Studies do **not** commit exhibit TOC under `outputs/`. Rebuilds happen
+on audit (and bake when a registry root is configured).
+
+Also: \[check_and_bake_study()\] with `full_replication = TRUE` runs
+defined checks during contributor bake. Call the same
+`substantive_check_*` from `tests/testthat/` for local
+`testthat::test_dir()`.
 
 ### Maintainer shortcut
 
 ``` r
-
 options(replicateEverything.registry_root = "../registry")
-sync_study_to_registry("../rep-10.1177-00491241211036161", audit = TRUE)
+register_study("../rep-10.1177-00491241211036161", audit = TRUE)
 ```
 
 ## Reference implementations
 
+- [rep-template](https://github.com/replicate-anything/rep-template) —
+  README leads with `run_replication("local", "tab_1")`
 - [rep-10.1017-S0003055403000534](https://github.com/replicate-anything/rep-10.1017-S0003055403000534)
   (Fearon & Laitin)
 - [rep-10.1177-00491241211036161](https://github.com/replicate-anything/rep-10.1177-00491241211036161)
   (Bounding Causes)
 
-## Package-backed studies
+## Remapped layouts
 
-For studies maintained as R packages, see
-[`vignette("package-replication-checklist", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/package-replication-checklist.md)
-and
-[`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md).
+Keep `replication.yml` at the study root. Point `code:`, `data:`,
+`outputs:`, `helpers:`, and `truth:` at the files the study actually
+uses. Then run the same checks: `check_and_bake_study(".")`. The
+template README leads with `run_replication("local", "tab_1")`.

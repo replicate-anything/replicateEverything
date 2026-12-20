@@ -344,70 +344,64 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <p>See
 <code>vignette(&quot;why-replicateEverything&quot;, package = &quot;replicateEverything&quot;)</code>
 for motivation and a tour of the consumer API.</p>
-<div id="two-models" class="section level2">
-<h2>Two models</h2>
-<table>
-<colgroup>
-<col width="25%" />
-<col width="35%" />
-<col width="39%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Model</th>
-<th>Registry</th>
-<th>Materials</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>Folder-backed</strong></td>
-<td><code>studies/&lt;folder&gt;.yml</code> stub only</td>
-<td>Study repo: <code>code/</code>, <code>data/</code>,
-<code>outputs/</code></td>
-</tr>
-<tr class="even">
-<td><strong>Package-backed</strong></td>
-<td><code>studies/&lt;folder&gt;.yml</code> stub only</td>
-<td>Study R package on GitHub</td>
-</tr>
-</tbody>
-</table>
-<p>This checklist covers <strong>folder-backed</strong> studies (simple
-Git repo, not an R package).</p>
+<div id="one-study-path" class="section level2">
+<h2>One study path</h2>
+<p>A study is a repository whose root <code>replication.yml</code> is
+the contract. The registry holds only a stub
+(<code>studies/&lt;folder&gt;.yml</code>) pointing at that repo.</p>
 </div>
-<div id="study-repo-layout" class="section level2">
-<h2>Study repo layout</h2>
+<div id="study-repo-layout-canonical-default" class="section level2">
+<h2>Study repo layout (canonical default)</h2>
 <pre><code>rep-&lt;doi-slug&gt;/
   replication.yml
   README.md
-  code/                 # one script per step
+  code/                 # one script per step; optional code/helpers.R
   data/                 # optional raw inputs
+  truth/                # optional published-value tables (CSV)
+    &lt;step_id&gt;.csv
   outputs/              # step outputs + display files + manifest.json
+                        #   (exhibit TOC lives in registry/exhibit_toc/, not here)
   tests/
     testthat.R
     testthat/
       test-&lt;id&gt;.R
-    substantive/          # published-value benchmarks (recommended)
+    substantive/          # thin executors for published-value checks
       &lt;step_id&gt;.R</code></pre>
+<p>If a file is not at the default location, <strong>yaml must name the
+path</strong> (<code>code:</code>, <code>data:</code> /
+<code>inputs:</code>, <code>outputs:</code>, <code>helpers:</code>,
+<code>truth:</code>). The package uses the default location, else the
+yaml pointer. It does not search the tree.</p>
+<p>Examples of remapped layouts that stay valid when yaml points at
+them: code under <code>R/</code> or <code>maintained/</code>, a
+generated <code>replicate_everything/steps.R</code>, display files
+outside <code>outputs/</code>. Package-style trees (for example <a href="https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337">rep-10.1371-journal.pone.0278337</a>)
+use this same mapping.</p>
 <p>There is <strong>no study-local <code>registry/</code>
 folder</strong>. A maintainer with a local registry checkout writes
 <code>studies/&lt;folder&gt;.yml</code> directly from this repo’s root
-<code>replication.yml</code> via <code>sync_study_to_registry()</code>
-(step 4) — nothing is generated or committed here.</p>
+<code>replication.yml</code> via <code>register_study()</code> (step 4)
+— nothing is generated or committed here.</p>
 </div>
 <div id="required-replication.yml-fields" class="section level2">
 <h2>Required <code>replication.yml</code> fields</h2>
 <p><strong>Paper metadata</strong></p>
 <ul>
-<li><code>paper.doi</code> — full DOI URL</li>
+<li><code>paper.doi</code> — full DOI URL (or
+<code>paper.study_handle</code> for unpublished local scaffolds)</li>
 <li><code>paper.title</code></li>
+<li><code>paper.source_repository</code> — URL of the original data /
+materials deposit; <strong>required</strong> for DOI / registry-bound
+studies. Handle-only local scaffolds ([get_started()]) may omit it;
+[check_and_bake_study()] warns (PASS with reminder) until registry
+registration</li>
 <li><code>paper.article_url</code> — optional publisher landing page
 when <code>https://doi.org/...</code> does not resolve (common for older
 Cambridge Core / APSR entries)</li>
 <li><code>repo</code> or <code>paper.study_repo</code> — GitHub slug
 (<code>org/repo</code>); inferred from folder name when it starts with
-<code>rep-</code></li>
+<code>rep-</code>. Optional for unpublished local folders until you
+publish</li>
 </ul>
 <p><strong>Maintainer and collections</strong> (required for registry
 sync)</p>
@@ -421,6 +415,12 @@ filtering (<code>APSR</code>, <code>PED</code>, <code>World Bank</code>,
 <li><code>languages</code> — every engine used in steps (<code>r</code>,
 <code>stata</code>, <code>python</code>); precompiled into
 <code>index.csv</code> for the Studies tab</li>
+<li><code>paper.dependencies</code> — CRAN names as bare strings.
+Non-CRAN packages must declare <code>github:</code> or
+<code>url:</code>; do not invent a source. Live Run probes and skips
+when a declared package is missing; maintainers install with
+<code>install_dependencies()</code> (interactive confirm for GitHub/URL
+sources).</li>
 </ul>
 <div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">maintainer</span><span class="kw">:</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Jane Maintainer</span></span>
@@ -440,56 +440,87 @@ compatibility shim.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> prep_data</span></span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> transform</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="at">    </span><span class="fu">parents</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="at">    </span><span class="fu">inputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">data/myfile.dta</span><span class="kw">]</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/prep_data/analysis.rds</span><span class="kw">]</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="at">    </span><span class="fu">engine</span><span class="kw">:</span><span class="at"> r</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/steps/prep_data.R</span></span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> fig_1</span></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> figure</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="at">    </span><span class="fu">parents</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">prep_data</span><span class="kw">]</span></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="at">    </span><span class="fu">data</span><span class="kw">:</span><span class="at"> outputs/prep_data/analysis.rds</span></span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/fig_1.R</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/fig_1.png</span><span class="kw">]</span></span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> fig_1_format</span></span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> format</span></span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="at">    </span><span class="fu">parent</span><span class="kw">:</span><span class="at"> fig_1</span></span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/format_fig_1.R</span></span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/fig_1_display.png</span><span class="kw">]</span></span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">    # no label: — format children are sidebar-hidden wiring</span></span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a></span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1</span></span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
-<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="at">    </span><span class="fu">parents</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">prep_data</span><span class="kw">]</span></span>
-<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/tab_1.R</span></span>
-<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/tab_1.html</span><span class="kw">]</span></span></code></pre></div>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="at">    </span><span class="fu">inputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">data/myfile.dta</span><span class="kw">]</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/prep_data/analysis.rds</span><span class="kw">]</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="at">    </span><span class="fu">engine</span><span class="kw">:</span><span class="at"> r</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/steps/prep_data.R</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> fig_1</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> figure</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="at">    </span><span class="fu">parents</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">prep_data</span><span class="kw">]</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="at">    </span><span class="fu">data</span><span class="kw">:</span><span class="at"> outputs/prep_data/analysis.rds</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/fig_1.R</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/fig_1.png</span><span class="kw">]</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> fig_1_format</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> format</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="at">    </span><span class="fu">parent</span><span class="kw">:</span><span class="at"> fig_1</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/format_fig_1.R</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/fig_1_display.png</span><span class="kw">]</span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">    # no label: — format children are sidebar-hidden wiring</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="at">    </span><span class="fu">parents</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">prep_data</span><span class="kw">]</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/tab_1.R</span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/tab_1.html</span><span class="kw">]</span></span></code></pre></div>
 <p>Format steps (<code>type: format</code>) run when
 <code>run_replication(..., format = TRUE)</code>. Omit
 <code>label:</code> on format children (unused in Display).</p>
+<div id="blocked-incomplete-steps" class="section level3">
+<h3>Blocked / incomplete steps</h3>
+<p>When a step cannot be produced here (missing Mathematica, proprietary
+data, etc.):</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_restricted</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="at">  </span><span class="fu">incomplete</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="at">  </span><span class="fu">data_unavailable</span><span class="kw">:</span><span class="at"> proprietary</span><span class="co">   # or requires_engine: mathematica</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="at">  </span><span class="fu">blocked_reason</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Proprietary microdata not in the deposit.&quot;</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">  # code: / outputs: optional until unblocked</span></span></code></pre></div>
+<p><code>incomplete: true</code> excludes the step from baking and from
+<code>audit_everything()</code> (neither success nor failure). Prefer
+structured <code>requires_engine:</code> /
+<code>data_unavailable:</code> so Shiny can show the right icon and
+partial-replication popup. Put a step in <code>steps:</code> only if it
+is a <strong>replication claim</strong>; blocked prep off the claim path
+stays in README / popup — not as orphan Unavailable nodes. Recover DAGs
+at <strong>wrapper granularity</strong> from author README tables —
+especially OpenICPSR AER packages. See <a href="contributing-principles.html">Contributing principles</a>.</p>
+</div>
+<div id="data-patterns-short" class="section level3">
+<h3>Data patterns (short)</h3>
+<ul>
+<li><strong>Pattern B (default):</strong> surgical Dataverse file-id
+access → <code>outputs/</code>.</li>
+<li><strong>Pattern A:</strong> materialize → <code>data/</code> only
+when fetch is not a claimed step.</li>
+<li><strong>OpenICPSR:</strong> usually commit needed inputs only (no
+public file API); keep the full unzip under monorepo
+<code>original_studies/</code>.</li>
+</ul>
+</div>
 </div>
 <div id="workflow-from-the-study-repo" class="section level2">
 <h2>Workflow from the study repo</h2>
 <div id="build-display-artifacts" class="section level3">
 <h3>1. Build display artifacts</h3>
 <p>Run from the study repository root (or pass its path):</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">options</span>(</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">replicateEverything.use_sibling_packages =</span> <span class="cn">TRUE</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>)</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">build_study_outputs</span>(</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="at">location =</span> <span class="st">&quot;.&quot;</span>,</span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>  <span class="at">install_deps =</span> <span class="cn">TRUE</span></span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">options</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">replicateEverything.use_sibling_packages =</span> <span class="cn">TRUE</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="fu">build_study_outputs</span>(</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  <span class="at">location =</span> <span class="st">&quot;.&quot;</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  <span class="at">install_deps =</span> <span class="cn">TRUE</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>)</span></code></pre></div>
 <p>This runs every table and figure, saves display files under
 <code>outputs/</code>, and writes
 <code>outputs/manifest.json</code>.</p>
 <p>Confirm outputs exist before handoff:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="at">location =</span> <span class="st">&quot;.&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">validate_outputs</span>(<span class="at">location =</span> <span class="st">&quot;.&quot;</span>)</span></code></pre></div>
 </div>
 <div id="add-tests" class="section level3">
 <h3>2. Add tests</h3>
@@ -503,7 +534,7 @@ child step exists</li>
 <code>outputs/</code> (HTML normalize or PNG md5)</li>
 </ul>
 <p>Run:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>testthat<span class="sc">::</span><span class="fu">test_dir</span>(<span class="st">&quot;tests/testthat&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>testthat<span class="sc">::</span><span class="fu">test_dir</span>(<span class="st">&quot;tests/testthat&quot;</span>)</span></code></pre></div>
 </div>
 <div id="validate-contributor" class="section level3">
 <h3>3. Validate (contributor)</h3>
@@ -511,49 +542,47 @@ child step exists</li>
 check</strong> from the study repo root confirms the study resolves and
 runs without any registry setup — pass <code>&quot;local&quot;</code> (the
 working-directory study) instead of a DOI:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">list_replications</span>(<span class="st">&quot;local&quot;</span>)        <span class="co"># what does this study expose?</span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">describe_study_dag</span>(<span class="st">&quot;local&quot;</span>)       <span class="co"># sanity-check the parsed step DAG</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;local&quot;</span>, <span class="st">&quot;tab_1&quot;</span>) <span class="co"># one light step end-to-end</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="fu">list_replications</span>(<span class="st">&quot;local&quot;</span>)        <span class="co"># what does this study expose?</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="fu">describe_study_dag</span>(<span class="st">&quot;local&quot;</span>)       <span class="co"># sanity-check the parsed step DAG</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;local&quot;</span>, <span class="st">&quot;tab_1&quot;</span>) <span class="co"># one light step end-to-end</span></span></code></pre></div>
 <p>Then run the full contributor checklist:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">check_and_bake_study</span>(</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="at">location =</span> <span class="st">&quot;.&quot;</span>,</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">build_artifacts =</span> <span class="cn">FALSE</span>   <span class="co"># already built above</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>)</span></code></pre></div>
-<p>This runs [check_replication()] against your study root
-<code>replication.yml</code>. It <strong>validates only</strong> — it
-does not write a registry stub or any handoff file into the study repo.
-Commit your study once checks pass; a registry
-<strong>maintainer</strong> writes the stub directly from your yaml
-(step 4).</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">check_and_bake_study</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="at">location =</span> <span class="st">&quot;.&quot;</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">build_artifacts =</span> <span class="cn">FALSE</span>   <span class="co"># already built above</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>)</span></code></pre></div>
+<p>This runs the contributor checklist against your study root
+<code>replication.yml</code> (via [check_and_bake_study()], which uses
+an internal checker). It <strong>validates only</strong> — it does not
+write a registry stub or any handoff file into the study repo. Commit
+your study once checks pass; a registry <strong>maintainer</strong>
+writes the stub directly from your yaml (step 4).</p>
 </div>
 <div id="sync-to-the-central-registry-maintainer" class="section level3">
 <h3>4. Sync to the central registry (maintainer)</h3>
 <p>Maintainers work from a local <a href="https://github.com/replicate-anything/registry">registry</a>
 checkout:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="fu">sync_study_to_registry</span>(</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>,</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">registry_root =</span> <span class="st">&quot;../registry&quot;</span></span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>)</span></code></pre></div>
-<p>This builds a lightweight stub straight from the study repo’s root
-<code>replication.yml</code> (<code>maintainer</code>,
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="fu">register_study</span>(</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">registry_root =</span> <span class="st">&quot;../registry&quot;</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>)</span></code></pre></div>
+<p>This validates the study, builds a lightweight stub from the study
+repo’s root <code>replication.yml</code> (<code>maintainer</code>,
 <code>collections</code>, <code>languages</code>, and repo pointers —
 never the full <code>steps:</code> list), writes it to
-<code>registry/studies/&lt;folder&gt;.yml</code>, and runs
-[build_registry_index()].
-<code>register_study(&quot;.&quot;, registry_root = &quot;../registry&quot;)</code> runs
-<code>check_and_bake_study()</code> then
-<code>sync_study_to_registry()</code> in one call.</p>
-<p>After syncing several studies, refresh the whole registry and rerun
-the audit:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>, <span class="at">patience =</span> <span class="dv">20</span>)</span></code></pre></div>
+<code>registry/studies/&lt;folder&gt;.yml</code>, and rebuilds
+<code>index.csv</code>.</p>
+<p>After registering several studies, light-refresh derived files (and
+optionally run a live audit):</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>, <span class="at">patience =</span> <span class="dv">20</span>)</span></code></pre></div>
 </div>
 <div id="tests-recommended-before-syncing" class="section level3">
 <h3>5. Tests (recommended before syncing)</h3>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>testthat<span class="sc">::</span><span class="fu">test_dir</span>(<span class="st">&quot;tests/testthat&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>testthat<span class="sc">::</span><span class="fu">test_dir</span>(<span class="st">&quot;tests/testthat&quot;</span>)</span></code></pre></div>
 <p>Run tests before <code>check_and_bake_study()</code> so the checklist
 reflects a merge-ready study.</p>
 </div>
@@ -561,51 +590,171 @@ reflects a merge-ready study.</p>
 <h3>Substantive (published-value) checks</h3>
 <p>Smoke tests confirm that <code>run_replication()</code> returns an
 object. <strong>Substantive checks</strong> go further: they compare
-replicated estimates to <strong>numbers in the published table</strong>
-(coefficients, standard errors, sample sizes, etc.).</p>
-<p><strong>Submitters:</strong> add
-<code>tests/substantive/&lt;step_id&gt;.R</code> for each table or
-figure where you can quote benchmarks from the paper. Reference
-implementation: <a href="https://github.com/replicate-anything/rep-10.1017-S0003055403000534/blob/main/tests/substantive/tab_1.R">Fearon
-&amp; Laitin <code>tab_1</code></a>.</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># tests/substantive/tab_1.R — see Fearon &amp; Laitin reference implementation</span></span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>substantive_check_tab_1 <span class="ot">&lt;-</span> <span class="cf">function</span>(object) {</span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="fu">check_glm_table_benchmark</span>(object, <span class="fu">tab_1_prior_war_benchmark</span>())</span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>}</span></code></pre></div>
-<p><code>check_glm_table_benchmark()</code> is injected when the package
-loads substantive check scripts (via [audit_everything()] or
-[check_replication()]). Study-specific benchmark values belong in the
-study repo, not the package.</p>
-<p>Call the same function from
-<code>tests/testthat/test-&lt;step_id&gt;.R</code> so
-<code>testthat::test_dir()</code> exercises it locally.</p>
-<p><strong>Maintainers:</strong> [check_replication()] reports
-substantive coverage (<code>substantive_&lt;step_id&gt;</code> rows).
-Use <code>full_replication = TRUE</code> to run defined checks.
-[audit_everything()] runs them registry-wide by default
-(<code>substantive = TRUE</code>); failures appear as
-<code>[substantive]</code> in the audit summary.</p>
+replicated estimates to <strong>numbers the paper prints</strong>
+(coefficients, means, sample sizes, etc.). Partial coverage is fine —
+you do not need every cell of every table.</p>
+<div id="hybrid-model-recommended" class="section level4">
+<h4>Hybrid model (recommended)</h4>
+<table>
+<colgroup>
+<col width="53%" />
+<col width="46%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Layer</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong><code>truth/&lt;step_id&gt;.csv</code></strong> (or claims
+table)</td>
+<td>Expectations — machine-readable published values</td>
+</tr>
+<tr class="even">
+<td><strong><code>tests/substantive/&lt;step_id&gt;.R</code></strong></td>
+<td>Thin executor — extract cells from <code>object</code> and
+compare</td>
+</tr>
+<tr class="odd">
+<td><strong><code>registry/audit_jobs.csv</code></strong></td>
+<td>Last-run results (<code>run_ok</code>, <code>substantive_ok</code>,
+timing)</td>
+</tr>
+<tr class="even">
+<td><strong><code>registry/exhibit_toc/&lt;folder&gt;.json</code></strong></td>
+<td>What Shiny paints (green / blue / timing ticks)</td>
+</tr>
+</tbody>
+</table>
+<p>Keep numbers out of the already-busy yaml. Point at the truth file
+when useful:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">  # ...</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="at">  </span><span class="fu">truth</span><span class="kw">:</span><span class="at"> truth/tab_1.csv</span><span class="co">          # optional pointer</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">  # truth_mode: published         # optional; default corrected when dual columns exist</span></span></code></pre></div>
+<p><strong>Lookup:</strong> default <code>truth/&lt;id&gt;.csv</code>.
+If the CSV lives elsewhere, set step <code>truth:</code> in yaml.
+Scripts stay at the default <code>tests/substantive/&lt;id&gt;.R</code>
+even when no CSV exists (Fearon-style inline benchmarks, Coppock
+generated tribbles).</p>
+</div>
+<div id="blue-tick-meaning" class="section level4">
+<h4>Blue tick meaning</h4>
+<p>On Tables &amp; figures rows:</p>
+<ul>
+<li><strong>Green</strong> = build / run audit passed
+(<code>build_ok</code>)</li>
+<li><strong>Blue</strong> = numbers verified (<code>verified</code> /
+<code>substantive_ok</code>): at least one claim was checked and
+<strong>all checked claims matched</strong></li>
+<li><strong>Muted <code>—</code></strong> = no substantive check for
+that step, or not yet audited</li>
+</ul>
+<p>Partial truth still earns a blue tick for that exhibit. Uncovered
+exhibits stay muted.</p>
+</div>
+<div id="dual-truth-optional" class="section level4">
+<h4>Dual truth (optional)</h4>
+<p>Coppock-style tables may carry both <code>value_published</code>
+(article as printed) and <code>value_corrected</code> (erratum, or
+published when no erratum). Most studies need only a single
+<code>value</code> or <code>value_published</code> column. Dual columns
+are never required.</p>
+<p>Generated Coppock checks accept
+<code>truth = c(&quot;corrected&quot;, &quot;published&quot;)</code> and default to
+<strong>corrected</strong>. The package calls them with one argument
+(<code>object</code>); that preserves their default. Optional yaml
+<code>truth_mode:</code> or a package <code>truth=</code> override can
+select published without editing the study script.</p>
+</div>
+<div id="minimal-acemoglu-style-sketch-table-1" class="section level4">
+<h4>Minimal Acemoglu-style sketch (Table 1)</h4>
+<pre class="csv"><code>claim_id,panel,variable,stat,value_published,source
+t1_ww_logpgp95_mean,whole_world,logpgp95,Mean,8.086,Table 1 col 1
+t1_base_avexpr_mean,base_sample,avexpr,Mean,6.516,Table 1 col 2</code></pre>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="co"># tests/substantive/tab_1.R</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>substantive_check_tab_1 <span class="ot">&lt;-</span> <span class="cf">function</span>(object) {</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>  truth <span class="ot">&lt;-</span> <span class="fu">load_step_truth</span>(<span class="st">&quot;tab_1&quot;</span>)   <span class="co"># injected; reads truth/tab_1.csv</span></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>  <span class="co"># Extract matching cells from object (study-specific shape) and compare</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>  <span class="co"># to truth[[truth_expected_column(truth)]]. Stop on mismatch.</span></span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>  <span class="fu">invisible</span>(<span class="cn">TRUE</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>}</span></code></pre></div>
+<p><code>load_step_truth()</code>,
+<code>resolve_step_truth_path()</code>,
+<code>truth_expected_column()</code>, and
+<code>check_glm_table_benchmark()</code> are injected when the package
+sources the script. Study-specific numbers stay in the study repo.</p>
+<p>Fearon &amp; Laitin style (inline GLM benchmarks, no CSV) remains
+valid:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="co"># tests/substantive/tab_1.R — see Fearon &amp; Laitin reference implementation</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>substantive_check_tab_1 <span class="ot">&lt;-</span> <span class="cf">function</span>(object) {</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>  <span class="fu">check_glm_table_benchmark</span>(object, <span class="fu">tab_1_prior_war_benchmark</span>())</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+<div id="coppock-style-generated-scripts-already-hybrid" class="section level4">
+<h4>Coppock-style generated scripts (already hybrid)</h4>
+<p>Active-maintenance Coppock repos embed expectations in a tribble
+inside <code>tests/substantive/&lt;id&gt;.R</code> (generated from
+<code>ground_truth/</code>). That is the same hybrid split —
+expectations + thin comparator — without requiring a separate
+<code>truth/</code> CSV or yaml <code>truth:</code> pointers. <strong>No
+Coppock repo edits are required</strong> for the package MVP: discovery
+by <code>tests/substantive/&lt;id&gt;.R</code> and a one-argument call
+already work.</p>
+</div>
+<div id="audit-shiny-flow" class="section level4">
+<h4>Audit → Shiny flow</h4>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">audit_everything</span>(<span class="at">dois =</span> <span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>, <span class="at">substantive =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<ol style="list-style-type: decimal">
+<li>Runs each exhibit; when <code>tests/substantive/&lt;id&gt;.R</code>
+exists, compares to truth</li>
+<li>Upserts <code>registry/audit_jobs.csv</code>
+(<code>substantive_ok</code> on checked steps)</li>
+<li>Rewrites <code>registry/exhibit_toc/&lt;folder&gt;.json</code> from
+yaml structure + jobs store (blue / green / timing). Same stem as
+<code>studies/&lt;folder&gt;.yml</code>
+(<code>doi_to_registry_folder(doi)</code>).</li>
+<li>Shiny reads the <strong>registry</strong> TOC — no live re-audit in
+the UI; yaml on-the-fly if the TOC is missing</li>
+</ol>
+<p>Studies do <strong>not</strong> commit exhibit TOC under
+<code>outputs/</code>. Rebuilds happen on audit (and bake when a
+registry root is configured).</p>
+<p>Also: [check_and_bake_study()] with
+<code>full_replication = TRUE</code> runs defined checks during
+contributor bake. Call the same <code>substantive_check_*</code> from
+<code>tests/testthat/</code> for local
+<code>testthat::test_dir()</code>.</p>
+</div>
 </div>
 <div id="maintainer-shortcut" class="section level3">
 <h3>Maintainer shortcut</h3>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">sync_study_to_registry</span>(<span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;../registry&quot;</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">register_study</span>(<span class="st">&quot;../rep-10.1177-00491241211036161&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 </div>
 </div>
 <div id="reference-implementations" class="section level2">
 <h2>Reference implementations</h2>
 <ul>
+<li><a href="https://github.com/replicate-anything/rep-template">rep-template</a>
+— README leads with <code>run_replication(&quot;local&quot;, &quot;tab_1&quot;)</code></li>
 <li><a href="https://github.com/replicate-anything/rep-10.1017-S0003055403000534">rep-10.1017-S0003055403000534</a>
 (Fearon &amp; Laitin)</li>
 <li><a href="https://github.com/replicate-anything/rep-10.1177-00491241211036161">rep-10.1177-00491241211036161</a>
 (Bounding Causes)</li>
 </ul>
 </div>
-<div id="package-backed-studies" class="section level2">
-<h2>Package-backed studies</h2>
-<p>For studies maintained as R packages, see
-<code>vignette(&quot;package-replication-checklist&quot;, package = &quot;replicateEverything&quot;)</code>
-and <code>check_replication()</code>.</p>
+<div id="remapped-layouts" class="section level2">
+<h2>Remapped layouts</h2>
+<p>Keep <code>replication.yml</code> at the study root. Point
+<code>code:</code>, <code>data:</code>, <code>outputs:</code>,
+<code>helpers:</code>, and <code>truth:</code> at the files the study
+actually uses. Then run the same checks:
+<code>check_and_bake_study(&quot;.&quot;)</code>. The template README leads with
+<code>run_replication(&quot;local&quot;, &quot;tab_1&quot;)</code>.</p>
 </div>
 
 

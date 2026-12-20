@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
@@ -202,9 +203,9 @@ install_dependencies("everywhere")                  # every study in the registr
 
 Build display outputs with [build_study_outputs()]. Full details: `vignette("maintainer-setup")`.
 
-### Folder-backed studies (contributor)
+### Study repos (contributor)
 
-Study repos hold `replication.yml`, `code/`, `data/`, and `outputs/`. See `vignette("folder-replication-checklist")`.
+A study is a repo whose root `replication.yml` is the contract. Canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a file is not at the default, yaml names the path. See `vignette("folder-replication-checklist")`.
 
 [build_study_outputs()] runs every replication and writes display files under `outputs/` plus `outputs/manifest.json`.
 
@@ -261,7 +262,7 @@ validate_outputs(doi = "everywhere", what = "everything")
 
 ### Remapped layouts (contributor)
 
-A study may keep code in `R/` or another folder. Yaml must name those paths.
+A study may keep code in `R/` or another folder (for example the PLOS ONE vaccine-solidarity repo). Yaml must name those paths (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). There is one contributor path — remapped layouts are yaml mapping, not a second checklist.
 Validate with [check_and_bake_study()], then a maintainer registers with
 `register_study()`. Do not ship `run_replication()`, `list_replications()`,
 `load_artifact()`, or `get_code()` in the study — those verbs live only in
@@ -274,7 +275,7 @@ check_and_bake_study("../rep-10.1371-journal.pone.0278337", full_replication = T
 
 ### Registry audit
 
-`audit_everything()` attempts every table and figure in the registry (all engines), with a per-object time limit. Use it to check registry health after changes. Restrict with `dois =` or `collections =` (e.g. `"APSR"`); subset runs upsert into `audit_jobs.csv` and rebuild the portfolio health-bar summary (they do not wipe other studies).
+`audit_everything()` attempts every table and figure in the registry (all engines), with a per-object time limit. Use it to check registry health after changes. Restrict with `dois =` or `collections =` (e.g. `"APSR"`); subset runs upsert into `audit_jobs.csv` and rebuild the portfolio health-bar summary (they do not wipe other studies). With `substantive = TRUE` (the default), it also rewrites `registry/exhibit_toc/<folder>.json` so Shiny ticks refresh.
 
 ```{r}
 audit <- audit_everything(patience = 20, dois = "10.1177/00491241211036161")

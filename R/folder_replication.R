@@ -422,7 +422,7 @@ study_location_clone_failure_message <- function(slug, loc = slug) {
 #' Reads the registry stub (or index row) for \code{loc} and resolves
 #' \code{paper.study_folder} / repo slug siblings under the monorepo.
 #'
-#' @param loc Registry folder name such as \code{10.5555_cahw}.
+#' @param loc Registry folder name such as \code{10.1177_00491241211036161}.
 #' @return Normalized study path or \code{NULL}.
 #' @keywords internal
 try_resolve_study_from_registry_folder <- function(loc) {
@@ -457,8 +457,8 @@ try_resolve_study_from_registry_folder <- function(loc) {
     }
   }
 
-  # Registry folder names such as 10.5555_cahw still map to rep-10.5555-cahw
-  # when the stub lives under drafts/ and is not in the live index.
+  # Registry folder names still map to study folders when the stub lives
+  # under drafts/ and is not in the live index.
   if (grepl("^10\\.", loc) && grepl("_", loc, fixed = TRUE)) {
     study_names <- c(
       study_names,

@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
@@ -75,7 +76,7 @@ HTML.
 From a monorepo checkout with both study folders as siblings:
 
 ```{r, eval = FALSE}
-devtools::load_all("replicateEverything")
+library(replicateEverything)
 configure_local_monorepo()
 
 # Base study (once)

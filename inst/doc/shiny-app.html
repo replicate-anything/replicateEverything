@@ -360,7 +360,15 @@ directory.</p>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">run_shiny_app</span>()</span></code></pre></div>
 <p>This launches <code>inst/shiny</code> inside the installed package.
 The app uses the installed <code>replicateEverything</code> version and
-does not try to reinstall itself from GitHub.</p>
+does not try to reinstall itself from GitHub
+(<code>run_shiny_app()</code> sets
+<code>replicate_shiny.auto_update_replicate_everything = FALSE</code>).</p>
+<p>On a bare Shiny Server deploy, the app compares the installed
+<code>RemoteSha</code> to GitHub <code>main</code> at startup and may
+auto-install when behind. Disable with
+<code>options(replicate_shiny.auto_update_replicate_everything = FALSE)</code>
+or the alias
+<code>options(replicateEverything.shiny_auto_update = FALSE)</code>.</p>
 <p>For local monorepo development (sibling <code>registry/</code> and
 study packages), copy <code>inst/shiny/local.R.example</code> to
 <code>local.R</code> in your working directory before calling
@@ -371,8 +379,8 @@ study packages), copy <code>inst/shiny/local.R.example</code> to
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>)</span></code></pre></div>
 <div id="loading-the-local-study-in-the-sidebar" class="section level3">
 <h3>Loading the “local” study in the sidebar</h3>
-<p>When the app’s working directory resolves to a study repo (walking up
-for <code>replication.yml</code> — the same lookup
+<p>When the app’s working directory is a study repo (root
+<code>replication.yml</code> — the same lookup
 <code>doi = &quot;local&quot;</code> uses in the R API), the study picker dropdown
 pins an extra choice at the top: <strong>“📂 Local study (this folder):
 &lt;title&gt;”</strong>. Selecting it, or typing <code>local</code> into
@@ -490,8 +498,8 @@ feedback settings, and missing-function hints.</p>
 <div id="display-artifacts" class="section level3">
 <h3>Display artifacts</h3>
 <p>Shiny <strong>Display</strong> mode serves precomputed files from
-each study’s <code>outputs/</code> (folder-backed) or the study
-package’s report outputs. Maintainers can verify those files exist with
+each study’s default <code>outputs/</code> (or the path named in yaml
+<code>outputs:</code>). Maintainers can verify those files exist with
 [validate_outputs()] — per study (<code>location =</code> or
 <code>doi</code> + <code>what = &quot;everything&quot;</code>) or registry-wide
 (<code>doi = &quot;everywhere&quot;</code>, <code>what = &quot;everything&quot;</code>). See
@@ -529,7 +537,7 @@ reverse proxy (nginx: use <code>$is_args$args</code> on trailing-slash
 redirects).</li>
 <li><strong>Clear stale study cache</strong> when code-link fixes ship:
 <code>unlink(list.files(tools::R_user_dir(&quot;replicateEverything&quot;, &quot;cache&quot;), &quot;study-repos&quot;, full.names = TRUE), recursive = TRUE)</code>
-Browser sessions materialize folder-backed studies under
+Browser sessions materialize study repos under
 <code>.../study-repos/&lt;org_repo&gt;/&lt;ref&gt;/</code>; sibling
 monorepo checkouts (from <code>local.R</code>) take precedence when
 present.</li>
@@ -556,7 +564,7 @@ updated a different R library than Shiny uses.</li>
 the target file exists under the study root. Breadcrumb navigation and
 <strong>Back</strong> let you walk nested <code>do</code> /
 <code>source()</code> calls without stacking modals.</p>
-<p><strong>Path globals:</strong> folder-backed Stata studies set
+<p><strong>Path globals:</strong> Stata studies set
 <code>global maindir</code> in
 <code>code/helpers/init_study_paths.do</code> to the directory
 containing <code>replication.yml</code> (walked up from the working

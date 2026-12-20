@@ -41,6 +41,8 @@ navbar:
         href: articles/reanalysis-studies.html
       - text: Study replication checklist
         href: articles/folder-replication-checklist.html
+      - text: Yaml mapping for remapped layouts
+        href: articles/package-replication-checklist.html
       - text: -------
       - text: Maintaining the registry
       - text: Maintainer setup

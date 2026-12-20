@@ -534,6 +534,9 @@ suggest_data_load_expr <- function(path) {
   if (identical(ext, "sav")) {
     return(paste0("haven::read_sav(", qpath, ")"))
   }
+  if (ext %in% c("rda", "rdata")) {
+    return(paste0("load(", qpath, ")"))
+  }
   paste0(
     "stop(\"Load data from ", path,
     " (study root as working directory), then call the analysis function\")"

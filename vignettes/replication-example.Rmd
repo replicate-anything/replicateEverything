@@ -8,11 +8,8 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-knitr::opts_chunk$set(eval = FALSE)
-```
-
-```{r setup}
 library(replicateEverything)
+knitr::opts_chunk$set(eval = FALSE)
 ```
 
 See `vignette("why-replicateEverything", package = "replicateEverything")` for motivation, then `vignette("meet-the-functions", package = "replicateEverything")` for a tour of every main function.
@@ -40,14 +37,14 @@ run_replication("10.1177/00491241211036161", "everything")
 
 The [registry](https://github.com/replicate-anything/registry) indexes studies with lightweight stub files in `studies/<folder>.yml` and `index.csv`. **Replication materials live in separate study repositories**, not inside the registry.
 
-`replicateEverything` reads the stub, fetches the full `replication.yml` from the study repo or package, loads data, sources analysis scripts, and returns typed result objects.
+`replicateEverything` reads the stub, fetches the full `replication.yml` from the study repo, loads data, sources analysis scripts, and returns typed result objects.
 
 ```
 Registry (index only)              Study repository
   studies/<folder>.yml  ───────►    replication.yml
   index.csv                        data/
                                    code/
-                                   outputs/   (folder-backed)
+                                   outputs/
               ↓
       replicateEverything
               ↓
@@ -61,13 +58,16 @@ Canonical default:
 ```
 rep-<doi-slug>/
   replication.yml
-  data/
   code/
+  data/
   outputs/
-  tests/testthat/
+  truth/              # optional published-value tables
+  tests/
+    testthat/
+    substantive/      # thin published-value checks
 ```
 
-If a study uses another structure, `replication.yml` names the paths. The registry holds only a **stub** (`studies/<folder>.yml`) pointing at the study repo. See the folder replication checklist for contributor workflow.
+Root `replication.yml` is the contract. If an object is not at the default location, yaml names the path (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). The package uses the default, else that pointer — it does not search the tree. The registry holds only a **stub** (`studies/<folder>.yml`) pointing at the study repo. See the folder replication checklist for contributor workflow.
 
 ### Shiny demo
 

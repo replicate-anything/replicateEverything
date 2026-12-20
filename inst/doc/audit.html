@@ -351,19 +351,39 @@ and dependencies change over time.</p>
 <p>Key behaviour:</p>
 <ul>
 <li><strong><code>patience</code></strong> (default <code>20</code>
-seconds) — each table or figure is halted after this limit; the audit
-<strong>continues</strong> with the next object.</li>
+seconds; registry reports often use <code>60</code>) — each table or
+figure is halted after this audit cap; the audit
+<strong>continues</strong> with the next object. Timeout rows record
+<code>timeout_seconds</code> and an explicit “Timed out after N seconds
+(audit cap)” message.</li>
 <li><strong>Failures do not stop the run</strong> — results are
 collected in a data frame.</li>
+<li><strong>Incomplete / unavailable steps are skipped</strong> — yaml
+<code>incomplete: true</code> (including <code>requires_engine:</code> /
+<code>data_unavailable:</code> gaps) is <strong>not</strong> attempted.
+Rows are recorded with status <strong>Skipped</strong> and a reason, and
+are <strong>not</strong> counted as success or failure. Distinct from
+fail/timeout.</li>
 <li><strong>Report fields</strong> — study, object id, engine, success,
-elapsed seconds, timed-out flag, and a short error snippet on
-failure.</li>
+skipped flag, elapsed seconds, timeout_seconds (audit cap), timed-out
+flag, and a short error / skip-reason snippet.</li>
 <li><strong>Substantive checks</strong> (default
 <code>substantive = TRUE</code>) — when a study defines
 <code>tests/substantive/&lt;step_id&gt;.R</code>, the audit compares
-replicated estimates to published benchmarks (see Fearon &amp; Laitin
-<code>tab_1</code>). Failures appear as <code>[substantive]</code> in
-the printed summary.</li>
+replicated estimates to published benchmarks (hybrid: optional
+<code>truth/&lt;id&gt;.csv</code> + thin executor; see the <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
+replication checklist</a>). Failures appear as
+<code>[substantive]</code> in the printed summary. After upserting
+<code>audit_jobs.csv</code>, the audit <strong>rewrites</strong> each
+audited study’s <code>registry/exhibit_toc/&lt;folder&gt;.json</code> so
+Shiny blue ticks (<code>verified</code> / <code>substantive_ok</code>)
+refresh without a separate bake.</li>
+<li><strong>Related studies</strong> are compiled when the registry
+index is rebuilt ([refresh_registry()] / internal index build): upstream
+from <code>paper.related</code> / <code>paper.extends</code>, downstream
+by reversing those pointers. Use <code>summary(get_study(doi))</code>
+for a quick console view; the audit itself does not re-fetch related
+links per run.</li>
 </ul>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
@@ -376,18 +396,299 @@ the printed summary.</li>
 <span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a></span>
 <span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>)</span>
 <span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="fu">print</span>(audit)</span></code></pre></div>
-<p>You can restrict to specific DOIs, a <strong>collection</strong> tag,
-or render the Quarto report in the <a href="https://github.com/replicate-anything/registry">registry
-repository</a>:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">30</span>, <span class="at">dois =</span> <span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>, <span class="at">collections =</span> <span class="st">&quot;APSR&quot;</span>)</span>
+</div>
+<div id="incremental-csv-job-store" class="section level2">
+<h2>Incremental CSV job store</h2>
+<p>As of replicateEverything <strong>0.7.40+</strong>, registry audits
+no longer replace the whole portfolio snapshot on every call. When a
+registry root is set, each run <strong>upserts</strong> into a flat CSV
+and rebuilds derived files from the <strong>full</strong> store.</p>
+<div id="source-of-truth-registryaudit_jobs.csv" class="section level3">
+<h3>Source of truth: <code>registry/audit_jobs.csv</code></h3>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>audit_jobs.csv</code></td>
+<td><strong>Source of truth</strong> — one row per job, keyed by
+<strong>doi × object × engine</strong></td>
+</tr>
+<tr class="even">
+<td><code>audit_summary.json</code></td>
+<td>Derived portfolio counts + <code>progress</code> (Shiny health
+bar)</td>
+</tr>
+<tr class="odd">
+<td><code>audit_latest.rds</code></td>
+<td>Derived full <code>audit_everything</code> object rebuilt from the
+CSV</td>
+</tr>
+</tbody>
+</table>
+<p>Upsert means: rows for jobs in this run are updated; every other
+study’s rows stay put. A one-DOI or one-collection audit therefore
+<strong>does not wipe</strong> the Shiny health bar or drop other
+studies from the derived summary.</p>
+</div>
+<div id="maintainer-verbs-0.7.41" class="section level3">
+<h3>Maintainer verbs (0.7.41)</h3>
+<p>Four public maintainer verbs cover registration and audit:</p>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Verb</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>[register_study()]</td>
+<td>Validate + sync one study stub into the registry</td>
+</tr>
+<tr class="even">
+<td>[refresh_registry()]</td>
+<td><strong>Light by default</strong>: rebuild index + Shiny cache, seed
+CSV gaps, rebuild summary. Pass <code>audit = TRUE</code> or
+<code>audit = &lt;dois&gt;</code> for live runs</td>
+</tr>
+<tr class="odd">
+<td>[audit_everything()]</td>
+<td>Manual / heavy / Quarto live audit</td>
+</tr>
+<tr class="even">
+<td>[audit_report()]</td>
+<td><strong>Read-only</strong> portfolio health from CSV / summary (no
+writes)</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># Light refresh (no live engines)</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;registry&quot;</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co"># Quarto report lives in the registry repo (sibling registry/ in a monorepo)</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>quarto<span class="sc">::</span><span class="fu">quarto_render</span>(<span class="fu">audit_everything_qmd</span>(), <span class="at">execute_params =</span> <span class="fu">list</span>(<span class="at">patience =</span> <span class="dv">20</span>))</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>quarto<span class="sc">::</span><span class="fu">quarto_render</span>(</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="fu">audit_everything_qmd</span>(),</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="at">execute_params =</span> <span class="fu">list</span>(<span class="at">patience =</span> <span class="dv">20</span>, <span class="at">collections =</span> <span class="st">&quot;APSR&quot;</span>)</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>)</span></code></pre></div>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co"># Light refresh + full live audit</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;registry&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>, <span class="at">patience =</span> <span class="dv">20</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co"># Light refresh + subset live audit</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;registry&quot;</span>, <span class="at">audit =</span> <span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co"># Read-only console / dataframe view</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="fu">audit_report</span>(<span class="st">&quot;registry&quot;</span>)</span></code></pre></div>
+</div>
+<div id="full-portfolio-vs-add-refresh-a-subset" class="section level3">
+<h3>Full portfolio vs add / refresh a subset</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Full registry (every index row)</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co"># Add or refresh only these DOIs / collections (upsert; others kept)</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">30</span>, <span class="at">dois =</span> <span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>, <span class="at">collections =</span> <span class="st">&quot;APSR&quot;</span>)</span></code></pre></div>
+<p>After either kind of run, disk holds the <strong>full</strong>
+portfolio: the run merges into <code>audit_jobs.csv</code>, then
+rebuilds JSON and RDS from every CSV row.</p>
+</div>
+<div id="seed-without-live-runs" class="section level3">
+<h3>Seed without live runs</h3>
+<p>[refresh_registry()] (default <code>audit = FALSE</code>) seeds gaps
+so the health bar is not empty before the first full audit. It does
+<strong>not</strong> execute replications: prior
+<code>audit_latest.rds</code>, bake timings / artifact mtimes fill
+missing rows; existing <code>source = &quot;audit&quot;</code> rows are kept.</p>
+<p>A normal <code>audit_everything()</code> already upserts and
+refreshes derived files; you do not need a separate rebuild after a live
+audit.</p>
+</div>
+<div id="last_success_at" class="section level3">
+<h3><code>last_success_at</code></h3>
+<p>Each CSV row carries <code>last_success_at</code>:</p>
+<ol style="list-style-type: decimal">
+<li>On a <strong>successful</strong> audit for that job → set to this
+run’s finish time.</li>
+<li>Otherwise → keep the prior CSV value when present.</li>
+<li>If still empty → fall back to bake timing <code>recorded_at</code>,
+else the local artifact’s mtime.</li>
+</ol>
+<p>Failed or timed-out passes therefore do not erase the last known
+success time.</p>
+</div>
+</div>
+<div id="how-to-read-audit-outputs" class="section level2">
+<h2>How to read audit outputs</h2>
+<table>
+<colgroup>
+<col width="28%" />
+<col width="71%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>What it represents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>audit_jobs.csv</code></td>
+<td>Full portfolio job history (canonical). Inspect or edit here.</td>
+</tr>
+<tr class="even">
+<td><code>audit_summary.json</code></td>
+<td>Baked counts + <code>progress</code> buckets for the <strong>Shiny
+health bar</strong>. Prefer this for first paint / lightweight
+consumers.</td>
+</tr>
+<tr class="odd">
+<td><code>audit_latest.rds</code></td>
+<td>Full <code>audit_everything</code> object derived from the
+<strong>entire</strong> CSV (not just the last call’s subset).</td>
+</tr>
+<tr class="even">
+<td>In-memory return of <code>audit_everything()</code></td>
+<td><strong>This run only</strong> — if you passed <code>dois =</code> /
+<code>collections =</code>, <code>$results</code> and
+<code>$summary</code> cover that subset. Do not treat the return value
+as the portfolio when writing vignette snapshots or reports.</td>
+</tr>
+</tbody>
+</table>
+<p>For vignette or package snapshots, copy the registry RDS (full
+portfolio), not <code>saveRDS(audit)</code> from a filtered call:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">file.copy</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="fu">file.path</span>(<span class="fu">getOption</span>(<span class="st">&quot;replicateEverything.registry_root&quot;</span>), <span class="st">&quot;audit_latest.rds&quot;</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="st">&quot;inst/vignette-data/audit_latest.rds&quot;</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">overwrite =</span> <span class="cn">TRUE</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="quarto-report" class="section level2">
+<h2>Quarto report</h2>
+<p>The Quarto document in the registry repo still works the same way.
+Render it (or <code>scripts/run_audit.R</code>) to run a live audit and
+write the HTML report. After write, disk always holds the
+<strong>full</strong> portfolio CSV + derived JSON/RDS, even when params
+restrict <code>dois</code> / <code>collections</code>.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Quarto report lives in the registry repo (sibling registry/ in a monorepo)</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>quarto<span class="sc">::</span><span class="fu">quarto_render</span>(<span class="fu">audit_everything_qmd</span>(), <span class="at">execute_params =</span> <span class="fu">list</span>(<span class="at">patience =</span> <span class="dv">20</span>))</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>quarto<span class="sc">::</span><span class="fu">quarto_render</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="fu">audit_everything_qmd</span>(),</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">execute_params =</span> <span class="fu">list</span>(<span class="at">patience =</span> <span class="dv">20</span>, <span class="at">collections =</span> <span class="st">&quot;APSR&quot;</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co"># Or: live R audit, then HTML from saved RDS (no second live run)</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co"># Rscript scripts/run_audit.R</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co"># quarto render audit_everything.qmd -P refresh:false</span></span></code></pre></div>
+</div>
+<div id="exhibit-ticks-after-substantive-audit" class="section level2">
+<h2>Exhibit ticks after substantive audit</h2>
+<p>Registry jobs feed the prebuilt exhibit TOC at
+<code>registry/exhibit_toc/&lt;folder&gt;.json</code> (same stem as
+<code>studies/&lt;folder&gt;.yml</code>). Studies do not commit that
+file:</p>
+<table>
+<colgroup>
+<col width="27%" />
+<col width="31%" />
+<col width="40%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Mark</th>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Green</td>
+<td><code>build_ok</code></td>
+<td>Runnable audit passed (not timed out)</td>
+</tr>
+<tr class="even">
+<td>Blue</td>
+<td><code>verified</code> ← <code>substantive_ok</code></td>
+<td>≥1 published-value claim checked and all matched</td>
+</tr>
+<tr class="odd">
+<td>Muted</td>
+<td><code>NA</code></td>
+<td>No substantive script for that step, or not yet checked</td>
+</tr>
+</tbody>
+</table>
+<p>Partial truth coverage is enough for a blue tick on that exhibit.
+Details and contributor layout: <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
+replication checklist — Substantive checks</a>.</p>
+</div>
+<div id="console-progress-tags-0.7.39" class="section level2">
+<h2>Console progress tags (0.7.39)</h2>
+<p>With <code>verbose = TRUE</code> (default), each finished job prints
+a short status tag aligned with the health-bar buckets:</p>
+<table>
+<colgroup>
+<col width="35%" />
+<col width="64%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ok</code></td>
+<td>Runnable job succeeded (including substantive checks when
+defined)</td>
+</tr>
+<tr class="even">
+<td><code>timeout</code></td>
+<td>Hit the <code>patience</code> audit cap</td>
+</tr>
+<tr class="odd">
+<td><code>substantive_fail</code></td>
+<td>Replication ran but published-value check failed</td>
+</tr>
+<tr class="even">
+<td><code>missing_engine</code></td>
+<td>Engine / dependency gap (e.g. Stata not found)</td>
+</tr>
+<tr class="odd">
+<td><code>other</code></td>
+<td>Other failure or skip bucket</td>
+</tr>
+</tbody>
+</table>
+<p>Example line: <code>- Table 1 (table, r) [ok]</code>.</p>
+</div>
+<div id="commit-checklist-registry-repo" class="section level2">
+<h2>Commit checklist (registry repo)</h2>
+<p>After an audit (or seed + refresh) that you want on GitHub /
+Shiny:</p>
+<ol style="list-style-type: decimal">
+<li><code>audit_jobs.csv</code> — always commit with the derived
+files</li>
+<li><code>audit_summary.json</code> — health bar</li>
+<li><code>audit_latest.rds</code> — full snapshot</li>
+<li><code>exhibit_toc/*.json</code> — per-study exhibit audit status
+(not committed in study repos)</li>
+<li><code>audit_everything.html</code> (+
+<code>audit_everything_files/</code> if present) — only if you are
+publishing the Quarto report</li>
+</ol>
+<p>Push the <strong>registry</strong> repository so remote consumers see
+the new summary. Optional: copy <code>audit_latest.rds</code> into
+<code>replicateEverything/inst/vignette-data/</code> and rebuild pkgdown
+so this article’s tables stay current.</p>
 </div>
 <div id="latest-audit-results" class="section level2">
 <h2>Latest audit results</h2>
@@ -395,42 +696,42 @@ repository</a>:</p>
 package (<code>inst/vignette-data/audit_latest.rds</code>). Set
 <code>REPLICATE_AUDIT_LIVE=true</code> (and point at a local monorepo)
 only when you intend to refresh that snapshot.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="cf">if</span> (run_live) {</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="fu">tryCatch</span>({</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>    monorepo <span class="ot">&lt;-</span> <span class="fu">Sys.getenv</span>(<span class="st">&quot;REPLICATE_MONOREPO&quot;</span>, <span class="at">unset =</span> <span class="st">&quot;&quot;</span>)</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">nzchar</span>(monorepo)) {</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>      parent <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(</span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>        <span class="fu">file.path</span>(<span class="fu">find.package</span>(<span class="st">&quot;replicateEverything&quot;</span>), <span class="st">&quot;..&quot;</span>, <span class="st">&quot;..&quot;</span>),</span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>        <span class="at">mustWork =</span> <span class="cn">FALSE</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>      )</span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>      <span class="cf">if</span> (<span class="fu">file.exists</span>(<span class="fu">file.path</span>(parent, <span class="st">&quot;registry&quot;</span>, <span class="st">&quot;index.csv&quot;</span>))) {</span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>        monorepo <span class="ot">&lt;-</span> parent</span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>      }</span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>    }</span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nzchar</span>(monorepo)) {</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>      <span class="fu">options</span>(</span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>        <span class="at">replicateEverything.registry_root =</span> <span class="fu">file.path</span>(monorepo, <span class="st">&quot;registry&quot;</span>),</span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>        <span class="at">replicateEverything.study_folders_root =</span> monorepo,</span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>        <span class="at">replicateEverything.use_sibling_packages =</span> <span class="cn">TRUE</span></span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>      )</span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>    }</span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>    <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>  }, <span class="at">error =</span> <span class="cf">function</span>(e) {</span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>    <span class="fu">message</span>(<span class="st">&quot;Live audit skipped: &quot;</span>, <span class="fu">conditionMessage</span>(e))</span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>    <span class="cn">NULL</span></span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>  })</span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>  <span class="cn">NULL</span></span>
-<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>}</span>
-<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a></span>
-<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.null</span>(audit) <span class="sc">&amp;&amp;</span> <span class="fu">nzchar</span>(audit_rds) <span class="sc">&amp;&amp;</span> <span class="fu">file.exists</span>(audit_rds)) {</span>
-<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a>  audit <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(audit_rds)</span>
-<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a>}</span>
-<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.null</span>(audit)) {</span>
-<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">&quot;No audit results available.&quot;</span>)</span>
-<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a>}</span>
-<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a>sm <span class="ot">&lt;-</span> audit<span class="sc">$</span>summary</span>
-<span id="cb3-36"><a href="#cb3-36" tabindex="-1"></a>results <span class="ot">&lt;-</span> audit<span class="sc">$</span>results</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="cf">if</span> (run_live) {</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">tryCatch</span>({</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>    monorepo <span class="ot">&lt;-</span> <span class="fu">Sys.getenv</span>(<span class="st">&quot;REPLICATE_MONOREPO&quot;</span>, <span class="at">unset =</span> <span class="st">&quot;&quot;</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">nzchar</span>(monorepo)) {</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>      parent <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>        <span class="fu">file.path</span>(<span class="fu">find.package</span>(<span class="st">&quot;replicateEverything&quot;</span>), <span class="st">&quot;..&quot;</span>, <span class="st">&quot;..&quot;</span>),</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>        <span class="at">mustWork =</span> <span class="cn">FALSE</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>      )</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>      <span class="cf">if</span> (<span class="fu">file.exists</span>(<span class="fu">file.path</span>(parent, <span class="st">&quot;registry&quot;</span>, <span class="st">&quot;index.csv&quot;</span>))) {</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>        monorepo <span class="ot">&lt;-</span> parent</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>      }</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>    }</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nzchar</span>(monorepo)) {</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>      <span class="fu">options</span>(</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>        <span class="at">replicateEverything.registry_root =</span> <span class="fu">file.path</span>(monorepo, <span class="st">&quot;registry&quot;</span>),</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>        <span class="at">replicateEverything.study_folders_root =</span> monorepo,</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>        <span class="at">replicateEverything.use_sibling_packages =</span> <span class="cn">TRUE</span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>      )</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>    }</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>    <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>  }, <span class="at">error =</span> <span class="cf">function</span>(e) {</span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>    <span class="fu">message</span>(<span class="st">&quot;Live audit skipped: &quot;</span>, <span class="fu">conditionMessage</span>(e))</span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>    <span class="cn">NULL</span></span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>  })</span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>  <span class="cn">NULL</span></span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>}</span>
+<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a></span>
+<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.null</span>(audit) <span class="sc">&amp;&amp;</span> <span class="fu">nzchar</span>(audit_rds) <span class="sc">&amp;&amp;</span> <span class="fu">file.exists</span>(audit_rds)) {</span>
+<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a>  audit <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(audit_rds)</span>
+<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a>}</span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.null</span>(audit)) {</span>
+<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">&quot;No audit results available.&quot;</span>)</span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>}</span>
+<span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a>sm <span class="ot">&lt;-</span> audit<span class="sc">$</span>summary</span>
+<span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a>results <span class="ot">&lt;-</span> audit<span class="sc">$</span>results</span></code></pre></div>
 <div id="summary" class="section level3">
 <h3>Summary</h3>
 <table>
@@ -443,62 +744,203 @@ only when you intend to refresh that snapshot.</p>
 <tbody>
 <tr class="odd">
 <td align="left">Patience (seconds per object)</td>
-<td align="right">120</td>
+<td align="right">60</td>
 </tr>
 <tr class="even">
 <td align="left">Studies audited</td>
-<td align="right">11</td>
+<td align="right">14</td>
 </tr>
 <tr class="odd">
 <td align="left">Replication runs</td>
-<td align="right">79</td>
+<td align="right">96</td>
 </tr>
 <tr class="even">
 <td align="left">Successful</td>
-<td align="right">79</td>
+<td align="right">85</td>
 </tr>
 <tr class="odd">
 <td align="left">Failed</td>
-<td align="right">0</td>
+<td align="right">10</td>
 </tr>
 <tr class="even">
 <td align="left">Timed out</td>
-<td align="right">0</td>
+<td align="right">7</td>
 </tr>
 <tr class="odd">
-<td align="left">Audit started</td>
-<td align="right">2026-07-15 21:41</td>
+<td align="left">Skipped</td>
+<td align="right">1</td>
 </tr>
 <tr class="even">
+<td align="left">Audit started</td>
+<td align="right">2026-07-29 10:53</td>
+</tr>
+<tr class="odd">
 <td align="left">Audit finished</td>
-<td align="right">2026-07-15 21:45</td>
+<td align="right">2026-07-29 11:10</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="cf">if</span> (sm<span class="sc">$</span>runs <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  pct <span class="ot">&lt;-</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> sm<span class="sc">$</span>success <span class="sc">/</span> sm<span class="sc">$</span>runs, <span class="dv">1</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;**Pass rate:** %s%%</span><span class="sc">\n</span><span class="st">&quot;</span>, pct))</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>}</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; **Pass rate:** 100%</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>attempted <span class="ot">&lt;-</span> sm<span class="sc">$</span>runs <span class="sc">-</span> (sm<span class="sc">$</span>skipped <span class="sc">%||%</span> <span class="dv">0</span><span class="dt">L</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="cf">if</span> (attempted <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  pct <span class="ot">&lt;-</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> sm<span class="sc">$</span>success <span class="sc">/</span> attempted, <span class="dv">1</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;**Pass rate (excluding skipped):** %s%%</span><span class="sc">\n</span><span class="st">&quot;</span>, pct))</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>}</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt; **Pass rate (excluding skipped):** 89.5%</span></span></code></pre></div>
 </div>
 <div id="results-by-study" class="section level3">
 <h3>Results by study</h3>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>studies <span class="ot">&lt;-</span> <span class="fu">unique</span>(results<span class="sc">$</span>title)</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="cf">for</span> (study <span class="cf">in</span> studies) {</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">#### &quot;</span>, study, <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>, <span class="at">sep =</span> <span class="st">&quot;&quot;</span>)</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  sub <span class="ot">&lt;-</span> results[results<span class="sc">$</span>title <span class="sc">==</span> study, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  sub<span class="sc">$</span>status <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>    sub<span class="sc">$</span>success,</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="st">&quot;OK&quot;</span>,</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>    <span class="fu">ifelse</span>(sub<span class="sc">$</span>timed_out, <span class="st">&quot;Timed out&quot;</span>, <span class="st">&quot;Failed&quot;</span>)</span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  )</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  sub<span class="sc">$</span>seconds <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(sub<span class="sc">$</span>seconds), <span class="cn">NA</span>, <span class="fu">round</span>(sub<span class="sc">$</span>seconds, <span class="dv">2</span>))</span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  show <span class="ot">&lt;-</span> sub[, <span class="fu">c</span>(</span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>    <span class="st">&quot;object_label&quot;</span>, <span class="st">&quot;object&quot;</span>, <span class="st">&quot;engine&quot;</span>, <span class="st">&quot;status&quot;</span>, <span class="st">&quot;seconds&quot;</span>, <span class="st">&quot;error_snippet&quot;</span></span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  )]</span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>  <span class="fu">names</span>(show) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Object&quot;</span>, <span class="st">&quot;ID&quot;</span>, <span class="st">&quot;Engine&quot;</span>, <span class="st">&quot;Status&quot;</span>, <span class="st">&quot;Seconds&quot;</span>, <span class="st">&quot;Error&quot;</span>)</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  <span class="fu">print</span>(knitr<span class="sc">::</span><span class="fu">kable</span>(show, <span class="at">row.names =</span> <span class="cn">FALSE</span>))</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="st">&quot;skipped&quot;</span> <span class="sc">%in%</span> <span class="fu">names</span>(results)) {</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  results<span class="sc">$</span>skipped <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>}</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>studies <span class="ot">&lt;-</span> <span class="fu">unique</span>(results<span class="sc">$</span>title)</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="cf">for</span> (study <span class="cf">in</span> studies) {</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">#### &quot;</span>, study, <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>, <span class="at">sep =</span> <span class="st">&quot;&quot;</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  sub <span class="ot">&lt;-</span> results[results<span class="sc">$</span>title <span class="sc">==</span> study, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  sub<span class="sc">$</span>status <span class="ot">&lt;-</span> replicateEverything<span class="sc">:::</span><span class="fu">audit_result_status</span>(</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>    sub<span class="sc">$</span>success, sub<span class="sc">$</span>timed_out, sub<span class="sc">$</span>skipped</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  )</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  sub<span class="sc">$</span>seconds <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(sub<span class="sc">$</span>seconds), <span class="cn">NA</span>, <span class="fu">round</span>(sub<span class="sc">$</span>seconds, <span class="dv">2</span>))</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  show <span class="ot">&lt;-</span> sub[, <span class="fu">c</span>(</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>    <span class="st">&quot;object_label&quot;</span>, <span class="st">&quot;object&quot;</span>, <span class="st">&quot;engine&quot;</span>, <span class="st">&quot;status&quot;</span>, <span class="st">&quot;seconds&quot;</span>, <span class="st">&quot;error_snippet&quot;</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  )]</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>  <span class="fu">names</span>(show) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Object&quot;</span>, <span class="st">&quot;ID&quot;</span>, <span class="st">&quot;Engine&quot;</span>, <span class="st">&quot;Status&quot;</span>, <span class="st">&quot;Seconds&quot;</span>, <span class="st">&quot;Error&quot;</span>)</span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>  <span class="fu">print</span>(knitr<span class="sc">::</span><span class="fu">kable</span>(show, <span class="at">row.names =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>}</span></code></pre></div>
+<div id="a-welfare-analysis-of-policies-impacting-climate-change" class="section level4">
+<h4>A Welfare Analysis of Policies Impacting Climate Change</h4>
+<table>
+<colgroup>
+<col width="3%" />
+<col width="2%" />
+<col width="2%" />
+<col width="3%" />
+<col width="2%" />
+<col width="86%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Object</th>
+<th align="left">ID</th>
+<th align="left">Engine</th>
+<th align="left">Status</th>
+<th align="right">Seconds</th>
+<th align="left">Error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Figure 1</td>
+<td align="left">fig_1</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.11</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">Figure 2</td>
+<td align="left">fig_2</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.12</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="odd">
+<td align="left">Figure 3</td>
+<td align="left">fig_3</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.11</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">Figure 5</td>
+<td align="left">fig_5</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.21</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="odd">
+<td align="left">Figure 6</td>
+<td align="left">fig_6</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.11</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">Figure 4</td>
+<td align="left">fig_4</td>
+<td align="left">stata</td>
+<td align="left">Failed</td>
+<td align="right">3.96</td>
+<td align="left">Expected Stata output not found. | Expected file:
+C:/WZB Dropbox/Macartan
+Humphreys/5_github/replicate_everything/rep-10.1257-aer.20250166/outputs/mvpf_subsidies_Fig4_scc193.png
+| Stata ran: yes | Executable: C:/Program Files/Stata17/StataM…</td>
+</tr>
+<tr class="odd">
+<td align="left">Figure 7</td>
+<td align="left">fig_7</td>
+<td align="left">stata</td>
+<td align="left">Failed</td>
+<td align="right">3.56</td>
+<td align="left">Expected Stata output not found. | Expected file:
+C:/WZB Dropbox/Macartan
+Humphreys/5_github/replicate_everything/rep-10.1257-aer.20250166/outputs/mvpf_taxes_Fig7_scc193_with_CIs.png
+| Stata ran: yes | Executable: C:/Program Files/Stata17/S…</td>
+</tr>
+<tr class="even">
+<td align="left">Figure 8</td>
+<td align="left">fig_8</td>
+<td align="left">stata</td>
+<td align="left">Failed</td>
+<td align="right">3.58</td>
+<td align="left">Expected Stata output not found. | Expected file:
+C:/WZB Dropbox/Macartan
+Humphreys/5_github/replicate_everything/rep-10.1257-aer.20250166/outputs/mvpf_intl_Fig8_scc193_with_CIs.png
+| Stata ran: yes | Executable: C:/Program Files/Stata17/St…</td>
+</tr>
+<tr class="odd">
+<td align="left">Table 1</td>
+<td align="left">tab_1</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.22</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">Table 2</td>
+<td align="left">tab_2</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.30</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+</tbody>
+</table>
+</div>
 <div id="beyond-belief-change-the-persuasive-returns-of-targeting-attitude-relevant-beliefs" class="section level4">
 <h4>Beyond Belief Change: The Persuasive Returns of Targeting
 Attitude-Relevant Beliefs</h4>
@@ -519,7 +961,7 @@ Attitude-Relevant Beliefs</h4>
 <td align="left">tab_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">18.82</td>
+<td align="right">11.96</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -527,7 +969,7 @@ Attitude-Relevant Beliefs</h4>
 <td align="left">tab_3</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">4.91</td>
+<td align="right">3.99</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -562,14 +1004,6 @@ Attitude-Relevant Beliefs</h4>
 <h4>COVID-19 vaccine acceptance and hesitancy in low- and middle-income
 countries</h4>
 <table>
-<colgroup>
-<col width="59%" />
-<col width="8%" />
-<col width="8%" />
-<col width="8%" />
-<col width="9%" />
-<col width="6%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th align="left">Object</th>
@@ -582,140 +1016,51 @@ countries</h4>
 </thead>
 <tbody>
 <tr class="odd">
-<td align="left">Acceptance Rates (disaggregated by group)</td>
-<td align="left">fig_1</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">1.03</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Robustness check using leave-m-out approach</td>
-<td align="left">fig_2</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.25</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Reason not to take vaccine</td>
-<td align="left">fig_3</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.36</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Trust</td>
-<td align="left">fig_4</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">9.13</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Trust by acceptance</td>
-<td align="left">fig_5</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">9.81</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Trust by gender</td>
-<td align="left">fig_6</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">10.07</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Vaccine Data from WGM, WHO</td>
-<td align="left">tab_1</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.32</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Summary of Studies’ Sampling</td>
+<td align="left">Table 2</td>
 <td align="left">tab_2</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.16</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Differences in Means</td>
-<td align="left">tab_3</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">1.24</td>
+<td align="right">0.33</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Difference in Means (by study)</td>
-<td align="left">tab_4</td>
+<td align="left">Fig. 1</td>
+<td align="left">fig_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">2.54</td>
+<td align="right">5.05</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Differences between groups within studies
-(Summary)</td>
-<td align="left">tab_5</td>
+<td align="left">Fig. 2</td>
+<td align="left">fig_2</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">2.39</td>
+<td align="right">3.81</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Reason to take</td>
-<td align="left">tab_6</td>
+<td align="left">Fig. 3</td>
+<td align="left">fig_3</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">2.25</td>
+<td align="right">7.83</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Reason to take the vaccine. All categories.</td>
-<td align="left">tab_7</td>
+<td align="left">Extended Data Fig. 1</td>
+<td align="left">ext_fig_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">4.74</td>
+<td align="right">8.52</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Reason to take the vaccine: by age.</td>
-<td align="left">tab_8</td>
+<td align="left">Extended Data Fig. 2</td>
+<td align="left">ext_fig_2</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">2.72</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Reason not to take the vaccine</td>
-<td align="left">tab_9</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">4.89</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Vaccination Decision-making: most trusted source.</td>
-<td align="left">tab_10</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">10.31</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Summary Stats</td>
-<td align="left">tab_11</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">8.31</td>
+<td align="right">41.73</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -740,7 +1085,7 @@ countries</h4>
 <td align="left">tab_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.89</td>
+<td align="right">0.53</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -748,15 +1093,23 @@ countries</h4>
 <td align="left">tab_1_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">5.80</td>
+<td align="right">5.40</td>
 <td align="left"></td>
 </tr>
 </tbody>
 </table>
 </div>
-<div id="illustration-of-re-analysis-repo" class="section level4">
-<h4>Illustration of re-analysis repo</h4>
+<div id="ideological-alignment-and-evidence-based-policy-adoption" class="section level4">
+<h4>Ideological Alignment and Evidence-Based Policy Adoption</h4>
 <table>
+<colgroup>
+<col width="10%" />
+<col width="7%" />
+<col width="7%" />
+<col width="8%" />
+<col width="8%" />
+<col width="56%" />
+</colgroup>
 <thead>
 <tr class="header">
 <th align="left">Object</th>
@@ -769,11 +1122,52 @@ countries</h4>
 </thead>
 <tbody>
 <tr class="odd">
+<td align="left">Table H.1</td>
+<td align="left">tab_h1</td>
+<td align="left">stata</td>
+<td align="left">Skipped</td>
+<td align="right">NA</td>
+<td align="left">Table H.1 not available because of proprietary
+data</td>
+</tr>
+<tr class="even">
 <td align="left">Table 1</td>
 <td align="left">tab_1</td>
-<td align="left">r</td>
+<td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">0.25</td>
+<td align="right">9.42</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Table 2</td>
+<td align="left">tab_2</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">5.52</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Table 3</td>
+<td align="left">tab_3</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">5.25</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Table 4</td>
+<td align="left">tab_4</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">5.27</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Figure 2</td>
+<td align="left">fig_2</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">19.39</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -798,15 +1192,201 @@ countries</h4>
 <td align="left">tab_1</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">20.47</td>
+<td align="right">21.06</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
+<td align="left">Table 2</td>
+<td align="left">tab_2</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">13.47</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Table 3</td>
+<td align="left">tab_3</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">11.32</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Table A.1</td>
+<td align="left">tab_A_1</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">22.15</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Table A.2</td>
+<td align="left">tab_A_2</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">19.72</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Table A.3</td>
+<td align="left">tab_A_3</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">19.94</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Table A.4</td>
+<td align="left">tab_A_4</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">20.40</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Table A.5</td>
+<td align="left">tab_A_5</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">19.40</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
 <td align="left">Figure 1</td>
 <td align="left">fig_1</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">14.42</td>
+<td align="right">5.42</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Figure 1</td>
+<td align="left">fig_1_panel_b</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">5.96</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Figure A.2</td>
+<td align="left">fig_A_2</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">5.76</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Figure 2</td>
+<td align="left">fig_2_panel_a</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">6.36</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Figure 2</td>
+<td align="left">fig_2_panel_b</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">6.47</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Figure A.1</td>
+<td align="left">fig_A_1_panel_a</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">7.22</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Figure A.1</td>
+<td align="left">fig_A_1_panel_b</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">7.45</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Figure 3</td>
+<td align="left">fig_3_panel_a</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">4.88</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Figure 3</td>
+<td align="left">fig_3_panel_b</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">5.02</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Figure 4</td>
+<td align="left">fig_4_panel_a</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">4.94</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Figure 4</td>
+<td align="left">fig_4_panel_b</td>
+<td align="left">stata</td>
+<td align="left">OK</td>
+<td align="right">5.11</td>
+<td align="left"></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="minimal-folder-backed-template-study" class="section level4">
+<h4>Minimal folder-backed template study</h4>
+<table>
+<thead>
+<tr class="header">
+<th align="left">Object</th>
+<th align="left">ID</th>
+<th align="left">Engine</th>
+<th align="left">Status</th>
+<th align="right">Seconds</th>
+<th align="left">Error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Simple table</td>
+<td align="left">tab_1</td>
+<td align="left">r</td>
+<td align="left">OK</td>
+<td align="right">0.1</td>
+<td align="left"></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="minimal-reanalysis-template-repo" class="section level4">
+<h4>Minimal reanalysis template repo</h4>
+<table>
+<thead>
+<tr class="header">
+<th align="left">Object</th>
+<th align="left">ID</th>
+<th align="left">Engine</th>
+<th align="left">Status</th>
+<th align="right">Seconds</th>
+<th align="left">Error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Table 1</td>
+<td align="left">tab_1</td>
+<td align="left">r</td>
+<td align="left">OK</td>
+<td align="right">0.22</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -832,7 +1412,7 @@ Political Selection in China</h4>
 <td align="left">tab_1</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">7.42</td>
+<td align="right">8.43</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -840,7 +1420,7 @@ Political Selection in China</h4>
 <td align="left">tab_2</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">7.47</td>
+<td align="right">7.28</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -848,7 +1428,7 @@ Political Selection in China</h4>
 <td align="left">tab_3</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">6.97</td>
+<td align="right">7.12</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -856,7 +1436,7 @@ Political Selection in China</h4>
 <td align="left">fig_2</td>
 <td align="left">python</td>
 <td align="left">OK</td>
-<td align="right">30.04</td>
+<td align="right">30.74</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -864,7 +1444,7 @@ Political Selection in China</h4>
 <td align="left">fig_4</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">3.45</td>
+<td align="right">4.45</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -872,7 +1452,7 @@ Political Selection in China</h4>
 <td align="left">fig_5</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">2.58</td>
+<td align="right">3.51</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -898,7 +1478,7 @@ Security and Justice Provision in Rural Colombia</h4>
 <td align="left">tab_1</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">3.69</td>
+<td align="right">4.97</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -924,7 +1504,7 @@ Evidence from Germany</h4>
 <td align="left">fig_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">6.23</td>
+<td align="right">4.50</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -932,7 +1512,7 @@ Evidence from Germany</h4>
 <td align="left">fig_2</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">9.16</td>
+<td align="right">8.41</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -940,7 +1520,7 @@ Evidence from Germany</h4>
 <td align="left">fig_3</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">1.57</td>
+<td align="right">1.22</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -948,7 +1528,7 @@ Evidence from Germany</h4>
 <td align="left">fig_4</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">1.48</td>
+<td align="right">1.31</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -956,7 +1536,7 @@ Evidence from Germany</h4>
 <td align="left">fig_5</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">2.07</td>
+<td align="right">1.88</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -964,7 +1544,7 @@ Evidence from Germany</h4>
 <td align="left">fig_6</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">2.95</td>
+<td align="right">2.61</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -972,7 +1552,7 @@ Evidence from Germany</h4>
 <td align="left">fig_7</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">4.87</td>
+<td align="right">4.47</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -980,7 +1560,7 @@ Evidence from Germany</h4>
 <td align="left">fig_8</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">5.31</td>
+<td align="right">4.67</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -988,7 +1568,7 @@ Evidence from Germany</h4>
 <td align="left">tab_2</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">4.96</td>
+<td align="right">4.00</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -996,18 +1576,18 @@ Evidence from Germany</h4>
 <td align="left">tab_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">3.98</td>
+<td align="right">3.70</td>
 <td align="left"></td>
 </tr>
 </tbody>
 </table>
 </div>
-<div id="selection-and-incentives-in-local-service-provision-theory-and-evidence-from-sierra-leone" class="section level4">
-<h4>Selection and Incentives in Local Service Provision: Theory and
-Evidence from Sierra Leone</h4>
+<div id="sovereignty-substance-and-public-support-for-european-courts-human-rights-rulings" class="section level4">
+<h4>Sovereignty, Substance, and Public Support for European Courts’
+Human Rights Rulings</h4>
 <table>
 <colgroup>
-<col width="72%" />
+<col width="73%" />
 <col width="5%" />
 <col width="5%" />
 <col width="5%" />
@@ -1026,183 +1606,134 @@ Evidence from Sierra Leone</h4>
 </thead>
 <tbody>
 <tr class="odd">
-<td align="left">Components of performance outcome variable</td>
+<td align="left">Table 3a — Summary statistics, Deportation
+vignette</td>
+<td align="left">tab_3a</td>
+<td align="left">r</td>
+<td align="left">OK</td>
+<td align="right">1.42</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">Table 3b — Summary statistics, Quran burning and
+Eviction vignettes</td>
+<td align="left">tab_3b</td>
+<td align="left">r</td>
+<td align="left">OK</td>
+<td align="right">1.20</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">Figure 1 — Treatment summaries</td>
 <td align="left">fig_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.45</td>
+<td align="right">9.62</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Components of quality / surveillance outcome
-variable</td>
-<td align="left">fig_2</td>
+<td align="left">Figure 2a — Effect of EC disagreeing with domestic
+court (H1)</td>
+<td align="left">fig_2a</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.25</td>
+<td align="right">3.00</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Results Service Provider Quality Period 2 (post)</td>
-<td align="left">tab_1</td>
+<td align="left">Figure 2b — Effect of EC disagreeing with domestic
+court, by country</td>
+<td align="left">fig_2b</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.18</td>
+<td align="right">3.93</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Results Service Provider Quality Period 1 (pre)</td>
-<td align="left">tab_2</td>
+<td align="left">Figure 2c — Effect of EC disagreeing with domestic
+court, by country (averaged over vignettes)</td>
+<td align="left">fig_2c</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.17</td>
+<td align="right">2.64</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Results Service Provider Quality (Average)</td>
-<td align="left">tab_3</td>
+<td align="left">Figure 3a — H1 heterogeneity by domestic rule-of-law
+satisfaction</td>
+<td align="left">fig_3a</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.16</td>
+<td align="right">6.47</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Results Service Provider Performance (Effort, Period
-2)</td>
-<td align="left">tab_4</td>
+<td align="left">Figure 3b — H1 heterogeneity by domestic rule-of-law
+satisfaction (UK/Denmark only)</td>
+<td align="left">fig_3b</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.17</td>
+<td align="right">4.48</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Results Service Provider Performance (Effort, Period
-1)</td>
-<td align="left">tab_5</td>
+<td align="left">Figure 3c — Difference in EC-disagreement effect by
+rule-of-law satisfaction (UK/Denmark only)</td>
+<td align="left">fig_3c</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.16</td>
+<td align="right">3.03</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Results Service Provider Performance (Effort,
-Average)</td>
-<td align="left">tab_6</td>
+<td align="left">Figure 4a — Effect of case outcome (H2)</td>
+<td align="left">fig_4a</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.17</td>
+<td align="right">3.31</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Structural Model: Posterior Distributions on Model
-parameters</td>
-<td align="left">fig_3</td>
+<td align="left">Figure 4b — Difference between case outcome effect and
+sovereignty effect</td>
+<td align="left">fig_4b</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.21</td>
+<td align="right">2.73</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Experiments: Expected CAHW Effort</td>
-<td align="left">fig_4</td>
+<td align="left">Figure 5a — H2 interactions by sympathy toward
+applicant</td>
+<td align="left">fig_5a</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.20</td>
+<td align="right">6.97</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Experiments: Posterior Probability that Bureaucratic
-Package Outperforms Community Package</td>
-<td align="left">fig_5</td>
+<td align="left">Figure 5b — Difference in outcome effect between
+sympathetic and unsympathetic respondents</td>
+<td align="left">fig_5b</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.19</td>
+<td align="right">4.44</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
-<td align="left">Model-Based Estimates of Treatment Effects</td>
+<td align="left">Figure 6 — Heterogeneity by nationalism</td>
 <td align="left">fig_6</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.21</td>
+<td align="right">11.63</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
-<td align="left">Appendix: Performance Index components (without
-standardization)</td>
+<td align="left">Figure 7 — Heterogeneity by authoritarianism</td>
 <td align="left">fig_7</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.20</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Appendix: Variable Description and Summary
-Information</td>
-<td align="left">tab_a5</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.11</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Appendix: Manipulation checks</td>
-<td align="left">tab_a6</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.19</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Appendix: Manipulation checks, frequency reward
-CAHW</td>
-<td align="left">tab_8</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.11</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Appendix: Manipulation checks, frequency motivation
-CAHW</td>
-<td align="left">tab_9</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.10</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Appendix: Timeline</td>
-<td align="left">tab_10</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.13</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Appendix: Balance table</td>
-<td align="left">tab_11</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.14</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">Appendix: Distribution CAHW Performance Index by
-Treatment Arm</td>
-<td align="left">fig_8</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.25</td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Appendix: Results by CAHW Performance Index’s
-Subcomponents</td>
-<td align="left">tab_13</td>
-<td align="left">r</td>
-<td align="left">OK</td>
-<td align="right">0.16</td>
+<td align="right">14.08</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -1227,7 +1758,7 @@ Subcomponents</td>
 <td align="left">tab_1</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.91</td>
+<td align="right">0.77</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1235,7 +1766,7 @@ Subcomponents</td>
 <td align="left">tab_1_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">1.11</td>
+<td align="right">1.85</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -1243,7 +1774,7 @@ Subcomponents</td>
 <td align="left">tab_2</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.17</td>
+<td align="right">0.16</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1251,7 +1782,7 @@ Subcomponents</td>
 <td align="left">tab_2_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">1.98</td>
+<td align="right">2.60</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -1259,7 +1790,7 @@ Subcomponents</td>
 <td align="left">tab_3</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.16</td>
+<td align="right">0.15</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1267,7 +1798,7 @@ Subcomponents</td>
 <td align="left">tab_3_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">2.09</td>
+<td align="right">2.86</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -1275,7 +1806,7 @@ Subcomponents</td>
 <td align="left">tab_4</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.27</td>
+<td align="right">0.23</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1283,7 +1814,7 @@ Subcomponents</td>
 <td align="left">tab_4_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">2.21</td>
+<td align="right">2.98</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -1291,7 +1822,7 @@ Subcomponents</td>
 <td align="left">tab_5</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.20</td>
+<td align="right">0.23</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1299,7 +1830,7 @@ Subcomponents</td>
 <td align="left">tab_5_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">2.22</td>
+<td align="right">3.12</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -1307,7 +1838,7 @@ Subcomponents</td>
 <td align="left">tab_6</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.23</td>
+<td align="right">0.19</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1315,7 +1846,7 @@ Subcomponents</td>
 <td align="left">tab_6_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">2.27</td>
+<td align="right">3.60</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -1323,7 +1854,7 @@ Subcomponents</td>
 <td align="left">tab_7</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.24</td>
+<td align="right">0.20</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1331,7 +1862,7 @@ Subcomponents</td>
 <td align="left">tab_7_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">2.33</td>
+<td align="right">3.53</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
@@ -1339,7 +1870,7 @@ Subcomponents</td>
 <td align="left">tab_8</td>
 <td align="left">r</td>
 <td align="left">OK</td>
-<td align="right">0.38</td>
+<td align="right">0.31</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
@@ -1347,7 +1878,7 @@ Subcomponents</td>
 <td align="left">tab_8_stata</td>
 <td align="left">stata</td>
 <td align="left">OK</td>
-<td align="right">2.78</td>
+<td align="right">3.96</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -1356,53 +1887,276 @@ Subcomponents</td>
 </div>
 <div id="failures-concise" class="section level3">
 <h3>Failures (concise)</h3>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>fails <span class="ot">&lt;-</span> results[<span class="sc">!</span>results<span class="sc">$</span>success, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(fails) <span class="sc">==</span> <span class="dv">0</span>) {</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;All recorded runs succeeded.</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  fails<span class="sc">$</span>seconds <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(fails<span class="sc">$</span>seconds), <span class="cn">NA</span>, <span class="fu">round</span>(fails<span class="sc">$</span>seconds, <span class="dv">2</span>))</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  fails<span class="sc">$</span>status <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(fails<span class="sc">$</span>timed_out, <span class="st">&quot;Timed out&quot;</span>, <span class="st">&quot;Failed&quot;</span>)</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  show <span class="ot">&lt;-</span> fails[, <span class="fu">c</span>(</span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>    <span class="st">&quot;title&quot;</span>, <span class="st">&quot;object_label&quot;</span>, <span class="st">&quot;object&quot;</span>, <span class="st">&quot;engine&quot;</span>,</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>, <span class="st">&quot;seconds&quot;</span>, <span class="st">&quot;error_snippet&quot;</span></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>  )]</span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>  <span class="fu">names</span>(show) <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>    <span class="st">&quot;Study&quot;</span>, <span class="st">&quot;Object&quot;</span>, <span class="st">&quot;ID&quot;</span>, <span class="st">&quot;Engine&quot;</span>, <span class="st">&quot;Status&quot;</span>, <span class="st">&quot;Seconds&quot;</span>, <span class="st">&quot;Error&quot;</span></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>  )</span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(show, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>}</span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; All recorded runs succeeded.</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="st">&quot;skipped&quot;</span> <span class="sc">%in%</span> <span class="fu">names</span>(results)) {</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  results<span class="sc">$</span>skipped <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>}</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>fails <span class="ot">&lt;-</span> results[results<span class="sc">$</span>success <span class="sc">%in%</span> <span class="cn">FALSE</span> <span class="sc">&amp;</span> <span class="sc">!</span>results<span class="sc">$</span>skipped <span class="sc">%in%</span> <span class="cn">TRUE</span>, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(fails) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;All recorded runnable jobs succeeded (or were skipped).</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  fails<span class="sc">$</span>seconds <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(fails<span class="sc">$</span>seconds), <span class="cn">NA</span>, <span class="fu">round</span>(fails<span class="sc">$</span>seconds, <span class="dv">2</span>))</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>  fails<span class="sc">$</span>status <span class="ot">&lt;-</span> replicateEverything<span class="sc">:::</span><span class="fu">audit_result_status</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>    fails<span class="sc">$</span>success, fails<span class="sc">$</span>timed_out, fails<span class="sc">$</span>skipped</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  )</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  show <span class="ot">&lt;-</span> fails[, <span class="fu">c</span>(</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>    <span class="st">&quot;title&quot;</span>, <span class="st">&quot;object_label&quot;</span>, <span class="st">&quot;object&quot;</span>, <span class="st">&quot;engine&quot;</span>,</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>, <span class="st">&quot;seconds&quot;</span>, <span class="st">&quot;error_snippet&quot;</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>  )]</span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>  <span class="fu">names</span>(show) <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>    <span class="st">&quot;Study&quot;</span>, <span class="st">&quot;Object&quot;</span>, <span class="st">&quot;ID&quot;</span>, <span class="st">&quot;Engine&quot;</span>, <span class="st">&quot;Status&quot;</span>, <span class="st">&quot;Seconds&quot;</span>, <span class="st">&quot;Error&quot;</span></span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>  )</span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(show, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>}</span></code></pre></div>
+<table>
+<colgroup>
+<col width="15%" />
+<col width="2%" />
+<col width="1%" />
+<col width="1%" />
+<col width="2%" />
+<col width="2%" />
+<col width="72%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Study</th>
+<th align="left">Object</th>
+<th align="left">ID</th>
+<th align="left">Engine</th>
+<th align="left">Status</th>
+<th align="right">Seconds</th>
+<th align="left">Error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 1</td>
+<td align="left">fig_1</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.11</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 2</td>
+<td align="left">fig_2</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.12</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="odd">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 3</td>
+<td align="left">fig_3</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.11</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 5</td>
+<td align="left">fig_5</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.21</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="odd">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 6</td>
+<td align="left">fig_6</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.11</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 4</td>
+<td align="left">fig_4</td>
+<td align="left">stata</td>
+<td align="left">Failed</td>
+<td align="right">3.96</td>
+<td align="left">Expected Stata output not found. | Expected file:
+C:/WZB Dropbox/Macartan
+Humphreys/5_github/replicate_everything/rep-10.1257-aer.20250166/outputs/mvpf_subsidies_Fig4_scc193.png
+| Stata ran: yes | Executable: C:/Program Files/Stata17/StataM…</td>
+</tr>
+<tr class="odd">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 7</td>
+<td align="left">fig_7</td>
+<td align="left">stata</td>
+<td align="left">Failed</td>
+<td align="right">3.56</td>
+<td align="left">Expected Stata output not found. | Expected file:
+C:/WZB Dropbox/Macartan
+Humphreys/5_github/replicate_everything/rep-10.1257-aer.20250166/outputs/mvpf_taxes_Fig7_scc193_with_CIs.png
+| Stata ran: yes | Executable: C:/Program Files/Stata17/S…</td>
+</tr>
+<tr class="even">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Figure 8</td>
+<td align="left">fig_8</td>
+<td align="left">stata</td>
+<td align="left">Failed</td>
+<td align="right">3.58</td>
+<td align="left">Expected Stata output not found. | Expected file:
+C:/WZB Dropbox/Macartan
+Humphreys/5_github/replicate_everything/rep-10.1257-aer.20250166/outputs/mvpf_intl_Fig8_scc193_with_CIs.png
+| Stata ran: yes | Executable: C:/Program Files/Stata17/St…</td>
+</tr>
+<tr class="odd">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Table 1</td>
+<td align="left">tab_1</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.22</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+<tr class="even">
+<td align="left">A Welfare Analysis of Policies Impacting Climate
+Change</td>
+<td align="left">Table 2</td>
+<td align="left">tab_2</td>
+<td align="left">stata</td>
+<td align="left">Timed out</td>
+<td align="right">60.30</td>
+<td align="left">Timed out after 60 seconds (audit cap; timeout_seconds:
+60) | ! Native call to <code>processx_wait</code> failed | Caused by
+error in <code>chain_clean_call(...)</code>: | ! reached elapsed time
+limit</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="skipped-incomplete-unavailable" class="section level3">
+<h3>Skipped (incomplete / unavailable)</h3>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="st">&quot;skipped&quot;</span> <span class="sc">%in%</span> <span class="fu">names</span>(results)) {</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  results<span class="sc">$</span>skipped <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>}</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>skips <span class="ot">&lt;-</span> results[results<span class="sc">$</span>skipped <span class="sc">%in%</span> <span class="cn">TRUE</span>, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(skips) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;No steps were skipped as incomplete / unavailable.</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  skips<span class="sc">$</span>status <span class="ot">&lt;-</span> <span class="st">&quot;Skipped&quot;</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  show <span class="ot">&lt;-</span> skips[, <span class="fu">c</span>(</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>    <span class="st">&quot;title&quot;</span>, <span class="st">&quot;object_label&quot;</span>, <span class="st">&quot;object&quot;</span>, <span class="st">&quot;engine&quot;</span>, <span class="st">&quot;status&quot;</span>, <span class="st">&quot;error_snippet&quot;</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  )]</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>  <span class="fu">names</span>(show) <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>    <span class="st">&quot;Study&quot;</span>, <span class="st">&quot;Object&quot;</span>, <span class="st">&quot;ID&quot;</span>, <span class="st">&quot;Engine&quot;</span>, <span class="st">&quot;Status&quot;</span>, <span class="st">&quot;Reason&quot;</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>  )</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(show, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>}</span></code></pre></div>
+<table style="width:100%;">
+<colgroup>
+<col width="40%" />
+<col width="7%" />
+<col width="4%" />
+<col width="4%" />
+<col width="5%" />
+<col width="36%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Study</th>
+<th align="left">Object</th>
+<th align="left">ID</th>
+<th align="left">Engine</th>
+<th align="left">Status</th>
+<th align="left">Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Ideological Alignment and Evidence-Based Policy
+Adoption</td>
+<td align="left">Table H.1</td>
+<td align="left">tab_h1</td>
+<td align="left">stata</td>
+<td align="left">Skipped</td>
+<td align="left">Table H.1 not available because of proprietary
+data</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 <div id="interpreting-failures" class="section level2">
 <h2>Interpreting failures</h2>
 <p>Common reasons a run fails or times out:</p>
 <ul>
-<li><strong>Missing study package or folder</strong> — install the study
-repo locally or set <code>replicateEverything.study_folders_root</code>
-to your monorepo root.</li>
+<li><strong>Missing study repo</strong> — clone the study locally or set
+<code>replicateEverything.study_folders_root</code> to your monorepo
+root.</li>
 <li><strong>Stata not installed</strong> — Stata-backed entries fail
 until Stata is found; see the <em>Stata replications</em> vignette.</li>
-<li><strong>Network / data</strong> — folder-backed studies may need
-data files downloaded on first run.</li>
-<li><strong>Patience too low</strong> — slow tables may need a higher
-<code>patience</code> value without indicating a true failure.</li>
+<li><strong>Network / data</strong> — studies may need data files
+downloaded on first run.</li>
+<li><strong>Patience / audit cap</strong> — slow jobs may time out under
+the configured <code>patience</code> (e.g. 60s in the registry report).
+That is recorded as <strong>Timed out</strong> with
+<code>timeout_seconds</code> and an explicit audit-cap message, not as a
+silent failure.</li>
+<li><strong>Skipped steps</strong> — Mathematica / proprietary /
+incomplete yaml steps appear as <strong>Skipped</strong>, not Failed or
+Timed out.</li>
 </ul>
 <p>Re-run locally and refresh the package vignette snapshot:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">Sys.setenv</span>(<span class="at">REPLICATE_AUDIT_LIVE =</span> <span class="st">&quot;true&quot;</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">options</span>(</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;/path/to/replicate_everything/registry&quot;</span>,</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">replicateEverything.study_folders_root =</span> <span class="st">&quot;/path/to/replicate_everything&quot;</span>,</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">replicateEverything.use_sibling_packages =</span> <span class="cn">TRUE</span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>)</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>)</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="fu">saveRDS</span>(audit, <span class="st">&quot;inst/vignette-data/audit_latest.rds&quot;</span>)</span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a></span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co"># Full HTML report: quarto render audit_everything.qmd (in the registry repo)</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">Sys.setenv</span>(<span class="at">REPLICATE_AUDIT_LIVE =</span> <span class="st">&quot;true&quot;</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">options</span>(</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="at">replicateEverything.registry_root =</span> <span class="st">&quot;/path/to/replicate_everything/registry&quot;</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="at">replicateEverything.study_folders_root =</span> <span class="st">&quot;/path/to/replicate_everything&quot;</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="at">replicateEverything.use_sibling_packages =</span> <span class="cn">TRUE</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>)</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>audit <span class="ot">&lt;-</span> <span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co"># Prefer the registry portfolio RDS (derived from audit_jobs.csv), not a</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co"># filtered in-memory return value:</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="fu">file.copy</span>(</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>  <span class="fu">file.path</span>(<span class="fu">getOption</span>(<span class="st">&quot;replicateEverything.registry_root&quot;</span>), <span class="st">&quot;audit_latest.rds&quot;</span>),</span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>  <span class="st">&quot;inst/vignette-data/audit_latest.rds&quot;</span>,</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>  <span class="at">overwrite =</span> <span class="cn">TRUE</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>)</span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co"># Full HTML report: quarto render audit_everything.qmd (in the registry repo)</span></span></code></pre></div>
 <p>After adding or updating registry stubs, maintainers typically run
-[refresh_registry()] so <code>index.csv</code> and the audit stay in
-sync:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>, <span class="at">patience =</span> <span class="dv">20</span>)</span></code></pre></div>
+[refresh_registry()] so <code>index.csv</code>, the Shiny cache, and the
+audit summary stay in sync:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>)                      <span class="co"># light</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">refresh_registry</span>(<span class="st">&quot;../registry&quot;</span>, <span class="at">audit =</span> <span class="cn">TRUE</span>, <span class="at">patience =</span> <span class="dv">20</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">audit_report</span>(<span class="st">&quot;../registry&quot;</span>)</span></code></pre></div>
 </div>
 
 
