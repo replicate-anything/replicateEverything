@@ -114,8 +114,7 @@ what order — nothing about the pipeline is inferred or guessed.
 ```yaml
 paper:
   title: My wonderful paper
-  authors:
-    - replicateEverything, Team
+  author: "replicateEverything, Team"
   year: 2024
   doi: 1.2.3.4
   journal: Sample journal

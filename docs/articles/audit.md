@@ -180,8 +180,12 @@ The HTML is generated, not hand-edited. A stale HTML date versus
 audit <- audit_everything(patience = 20)
 
 # HTML only, from saved jobs / RDS (no live run).
-# From the registry root:
-#   quarto render audit_everything.qmd --output-dir docs -P refresh:false
+# From the registry root. Do not use --output-dir docs: Quarto recreates
+# that folder and deletes docs/index.html. Render beside the qmd, then
+# copy into docs/ (GitHub Pages publishes docs/ at the site root).
+#   quarto render audit_everything.qmd -P refresh:false
+#   copy audit_everything.html docs/audit_everything.html
+#   then delete the root leftover audit_everything.html
 quarto::quarto_render(
   audit_everything_qmd(),
   execute_params = list(refresh = FALSE)
@@ -598,7 +602,10 @@ file.copy(
   overwrite = TRUE
 )
 
-# Full HTML report: quarto render audit_everything.qmd --output-dir docs -P refresh:false
+# Full HTML report: quarto render audit_everything.qmd -P refresh:false
+# then copy audit_everything.html to docs/audit_everything.html
+# and delete the root leftover audit_everything.html
+# (do not use --output-dir docs; that wipes docs/index.html)
 ```
 
 After adding or updating registry stubs, maintainers typically run

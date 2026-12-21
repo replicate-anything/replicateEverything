@@ -113,6 +113,8 @@ test_that("sync_study_to_registry writes stub into registry checkout", {
   stub <- yaml::read_yaml(synced$stub_path)
   expect_null(stub$steps)
   expect_equal(stub$paper$materials, "folder")
+  expect_equal(stub$paper$author, "Author, A")
+  expect_null(stub$paper$authors)
 })
 
 test_that("enrich_folder_study_replication_meta merges stata fields from study repo", {

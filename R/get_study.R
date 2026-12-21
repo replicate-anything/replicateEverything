@@ -98,11 +98,10 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   } else {
     as.character(paper$title[[1]] %||% paper$title %||% "")
   }
-  authors <- if (!is.null(row) && nzchar(index_row_field(row, "authors", ""))) {
+  authors <- if (!is.null(row)) {
     index_row_field(row, "authors", "")
   } else {
-    auth <- paper$authors %||% ""
-    if (length(auth) > 1L) paste(auth, collapse = ", ") else as.character(auth[[1]] %||% "")
+    paper_bibtex_author(paper)
   }
   journal <- if (!is.null(row)) {
     index_row_field(row, "journal", "")

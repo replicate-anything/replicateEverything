@@ -717,6 +717,9 @@ shiny_studies_record_from_row <- function(
   }
   title <- index_row_field(row, "title", "")
   authors <- index_row_field(row, "authors", "")
+  if (!nzchar(authors) && is.list(meta) && is.list(meta$paper)) {
+    authors <- paper_bibtex_author(meta$paper)
+  }
   year <- index_row_field(row, "year", "")
   journal <- index_row_field(row, "journal", "")
   repo <- index_row_field(row, "repo", "")
@@ -908,8 +911,7 @@ build_shiny_studies_cache <- function(
   # Alphabetical by citation surname / year / title (Studies table order)
   ord <- order(
     vapply(studies, function(s) {
-      parts <- strsplit(as.character(s$authors %||% ""), ",\\s*")[[1]]
-      first_author_surname(trimws(if (length(parts)) parts[[1]] else ""))
+      first_author_family(s$authors %||% "")
     }, character(1)),
     vapply(studies, function(s) as.character(s$year %||% ""), character(1)),
     vapply(studies, function(s) as.character(s$title %||% ""), character(1))

@@ -210,6 +210,8 @@ format_shiny_live_run_engine_labels <- function(engines) {
 #' Shown when global Live Run is on but
 #' [shiny_live_run_disable_engines()] is non-empty. Returns \code{NULL}
 #' when the policy is inactive (full Live Run or global display-only).
+#' The grey top banner ([shiny_live_run_disabled_banner_text()]) names
+#' the same engines.
 #'
 #' @return Character scalar or \code{NULL}.
 #' @keywords internal
@@ -230,6 +232,48 @@ shiny_live_run_engines_footer_note <- function() {
     labels,
     " steps."
   )
+}
+
+#' Engines whose Live Run is currently off
+#'
+#' When global Live Run is disabled, every engine the app can run is off
+#' (\code{r}, \code{stata}, \code{python}, \code{mathematica}, plus any
+#' extra tokens in [shiny_live_run_disable_engines()]). When global Live
+#' Run is on, this is the disable-engines list (WZB typically
+#' \code{c("stata", "python")}).
+#'
+#' @return Character vector of engine tokens.
+#' @keywords internal
+shiny_live_run_banner_disabled_engines <- function() {
+  extra <- shiny_live_run_disable_engines()
+  if (!shiny_live_run_enabled()) {
+    canonical <- c("r", "stata", "python", "mathematica")
+    extra_only <- setdiff(extra, canonical)
+    return(c(canonical, extra_only))
+  }
+  extra
+}
+
+#' Grey banner text naming engines with Live Run disabled
+#'
+#' Returns \code{NULL} when Live Run is fully enabled. Otherwise a short
+#' grey-banner string such as \code{"Live disabled for Stata and Python"}
+#' or, when global Live Run is off,
+#' \code{"Live disabled for R, Stata, Python, and Mathematica"}.
+#' Display of baked artifacts is unaffected.
+#'
+#' @return Character scalar or \code{NULL}.
+#' @keywords internal
+shiny_live_run_disabled_banner_text <- function() {
+  engines <- shiny_live_run_banner_disabled_engines()
+  if (!length(engines)) {
+    return(NULL)
+  }
+  labels <- format_shiny_live_run_engine_labels(engines)
+  if (!nzchar(labels)) {
+    return(NULL)
+  }
+  paste0("Live disabled for ", labels)
 }
 
 #' Serialize a character vector for deploy-options.R

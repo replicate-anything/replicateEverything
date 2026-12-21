@@ -97,7 +97,7 @@ registry_stub_from_folder_meta <- function(meta, study_folder = NULL, study_root
     title = paper$title,
     journal = paper$journal %||% NULL,
     year = paper$year %||% NULL,
-    authors = paper$authors %||% NULL,
+    author = paper_bibtex_author(paper),
     abstract = paper$abstract %||% NULL,
     study_url = paper$study_url %||% NULL,
     article_url = paper$article_url %||% paper$landing_url %||% paper$publisher_url %||% NULL,
@@ -180,12 +180,7 @@ folder_study_run_options <- function(study_root, meta, registry_root = NULL) {
     study_repo <- paste0("local/", basename(study_root))
   }
 
-  authors <- paper$authors %||% ""
-  if (length(authors) > 1) {
-    authors <- paste(authors, collapse = ", ")
-  } else {
-    authors <- as.character(authors[[1]] %||% "")
-  }
+  authors <- paper_bibtex_author(paper)
 
   local_index <- data.frame(
     folder = folder,

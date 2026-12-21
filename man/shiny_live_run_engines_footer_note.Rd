@@ -13,5 +13,7 @@ Character scalar or \code{NULL}.
 Shown when global Live Run is on but
 \code{\link[=shiny_live_run_disable_engines]{shiny_live_run_disable_engines()}} is non-empty. Returns \code{NULL}
 when the policy is inactive (full Live Run or global display-only).
+The grey top banner (\code{\link[=shiny_live_run_disabled_banner_text]{shiny_live_run_disabled_banner_text()}}) names
+the same engines.
 }
 \keyword{internal}

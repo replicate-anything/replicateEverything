@@ -47,3 +47,90 @@ test_that("format_authors_summary uses Last, First display", {
     "Velez, Yamil Ricardo, Liu, Patrick, and Clifford, Scott"
   )
 })
+
+test_that("BibTeX author strings keep family names unambiguous", {
+  authors <- "Vargas Castillo, Andrés and Blair, Robert A. and Moscoso-Rojas, Manuel"
+  expect_equal(
+    parse_author_names(authors),
+    c("Vargas Castillo, Andrés", "Blair, Robert A.", "Moscoso-Rojas, Manuel")
+  )
+  expect_equal(first_author_family(authors), "Vargas Castillo")
+  expect_equal(format_author_label(authors), "Vargas Castillo et al")
+})
+
+test_that("first_author_family keeps compound BibTeX family names", {
+  authors <- "Solís Arce, Julio S. and Warren, Shana S."
+  expect_equal(first_author_family(authors), "Solís Arce")
+  expect_equal(format_author_label(authors), "Solís Arce and Warren")
+  # Splitting BibTeX on the first comma leaves only the family name, which
+  # first_author_surname then treats as Given Family.
+  broken <- strsplit(authors, ",\\s*")[[1]][[1]]
+  expect_equal(broken, "Solís Arce")
+  expect_false(identical(first_author_surname(broken), "Solís Arce"))
+})
+
+test_that("paper_bibtex_author prefers paper.author over paper.authors", {
+  expect_equal(
+    paper_bibtex_author(list(author = "Velez, Yamil Ricardo", authors = "Wrong")),
+    "Velez, Yamil Ricardo"
+  )
+  expect_equal(
+    paper_bibtex_author(list(authors = "Humphreys, Macartan")),
+    "Humphreys, Macartan"
+  )
+})
+
+test_that("overlay_registry_study_author prefers the registry stub", {
+  tmp <- withr::local_tempdir()
+  studies <- file.path(tmp, "studies")
+  dir.create(studies)
+  writeLines(
+    c(
+      "paper:",
+      "  doi: https://doi.org/10.9999/overlay",
+      "  title: Overlay Paper",
+      "  author: \"Registry, Author\""
+    ),
+    file.path(studies, "10.9999_overlay.yml")
+  )
+  withr::local_options(list(replicateEverything.registry_root = tmp))
+  meta <- list(paper = list(
+    doi = "https://doi.org/10.9999/overlay",
+    title = "Overlay Paper",
+    author = "Repo, Author"
+  ))
+  out <- overlay_registry_study_author(meta, ctx = list(folder = "10.9999_overlay"))
+  expect_equal(out$paper$author, "Registry, Author")
+  expect_null(out$paper$authors)
+})
+
+test_that("merge_folder_study_meta_fields does not copy study-repo authors", {
+  stub <- list(paper = list(
+    doi = "10.9999/example",
+    title = "Fixture",
+    author = "Registry, Author"
+  ))
+  study <- list(
+    paper = list(
+      doi = "10.9999/example",
+      title = "Fixture",
+      author = "Repo, Author",
+      authors = "Repo, Author"
+    ),
+    steps = list(list(id = "tab_1"))
+  )
+  merged <- merge_folder_study_meta_fields(stub, study)
+  expect_equal(merged$paper$author, "Registry, Author")
+  expect_null(merged$paper$authors)
+})
+
+test_that("authors_to_bibtex joins Last, First lists with and", {
+  expect_equal(
+    authors_to_bibtex(c("Madsen, Mikael Rask", "Mayoral, Juan", "Voeten, Erik")),
+    "Madsen, Mikael Rask and Mayoral, Juan and Voeten, Erik"
+  )
+  expect_equal(
+    authors_to_bibtex("{ReplicateEverything Team}"),
+    "{ReplicateEverything Team}"
+  )
+})

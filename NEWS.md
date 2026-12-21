@@ -1,5 +1,23 @@
 # replicateEverything 0.7.67
 
+## Bibliography stores BibTeX `author` only
+
+* Study yaml and registry stubs keep a single `paper.author` field in BibTeX
+  form. Duplicate stored `authors` is no longer written. Shiny display, sort,
+  and shorten parse `Family, Given` rather than splitting on the first comma.
+* After a study is onboarded, replicateEverything registry-study calls read
+  author names from the registry stub / index, not from the study repo.
+  Local unregistered studies still read authors from the study `replication.yml`.
+
+## Shiny grey banner names disabled Live Run engines
+
+* The grey top banner now lists the engines whose Live Run is off, e.g.
+  **"Live disabled for Stata and Python"** when R remains runnable, or
+  **"Live disabled for R, Stata, Python, and Mathematica"** when the
+  deployment is fully display-only. The old generic
+  **"Display-only deployment — Live Run disabled."** string is gone.
+  Display of baked artifacts is unchanged.
+
 ## Declared inputs, last-audit dates, and generated audit report
 
 * A tracked producer sink (for example `outputs/deposit.csv`) is not treated

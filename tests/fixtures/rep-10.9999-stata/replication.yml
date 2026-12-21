@@ -4,7 +4,7 @@ paper:
   journal: Test Journal
   source_repository: https://github.com/replicate-anything/replicateEverything
   year: 2025
-  authors: Test Author
+  author: Test Author
 
 repo: replicate-anything/rep-10.9999-stata
 

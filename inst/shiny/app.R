@@ -618,6 +618,71 @@ shiny_live_run_engines_footer_note_ui <- function() {
   tags$span(note)
 }
 
+shiny_format_live_run_engine_labels <- function(engines) {
+  fn <- shiny_live_run_pkg_fn("format_shiny_live_run_engine_labels")
+  if (is.function(fn)) {
+    return(as.character(fn(engines))[[1]] %||% "")
+  }
+  if (!length(engines)) {
+    return("")
+  }
+  labels <- vapply(engines, function(eng) {
+    switch(
+      shiny_normalize_live_run_engine(eng),
+      stata = "Stata",
+      python = "Python",
+      r = "R",
+      mathematica = "Mathematica",
+      shiny_normalize_live_run_engine(eng)
+    )
+  }, character(1))
+  labels <- unique(labels[nzchar(labels)])
+  if (!length(labels)) {
+    return("")
+  }
+  if (length(labels) == 1L) {
+    return(labels[[1]])
+  }
+  if (length(labels) == 2L) {
+    return(paste(labels, collapse = " and "))
+  }
+  paste0(paste(labels[-length(labels)], collapse = ", "), ", and ", labels[[length(labels)]])
+}
+
+shiny_live_run_banner_disabled_engines <- function() {
+  fn <- shiny_live_run_pkg_fn("shiny_live_run_banner_disabled_engines")
+  if (is.function(fn)) {
+    return(as.character(fn()))
+  }
+  extra <- shiny_live_run_disable_engines()
+  if (!shiny_live_run_enabled()) {
+    canonical <- c("r", "stata", "python", "mathematica")
+    extra_only <- setdiff(extra, canonical)
+    return(c(canonical, extra_only))
+  }
+  extra
+}
+
+shiny_live_run_disabled_banner_text <- function() {
+  fn <- shiny_live_run_pkg_fn("shiny_live_run_disabled_banner_text")
+  if (is.function(fn)) {
+    text <- fn()
+    if (is.null(text) || !nzchar(as.character(text)[[1]] %||% "")) {
+      return(NULL)
+    }
+    return(as.character(text)[[1]])
+  }
+  engines <- shiny_live_run_banner_disabled_engines()
+  if (!length(engines)) {
+    return(NULL)
+  }
+  labels <- shiny_format_live_run_engine_labels(engines)
+  if (!nzchar(labels)) {
+    return(NULL)
+  }
+  paste0("Live disabled for ", labels)
+}
+
 using_local_replicate_everything <- function() {
   isTRUE(getOption("replicate_shiny.use_local_replicate_everything", FALSE))
 }
@@ -936,13 +1001,13 @@ shiny_app_stale_footer_note_ui <- function() {
 }
 
 shiny_display_only_banner_ui <- function() {
-  if (shiny_live_run_enabled()) {
+  text <- shiny_live_run_disabled_banner_text()
+  if (is.null(text) || !nzchar(text)) {
     return(NULL)
   }
   tags$div(
     class = "alert alert-secondary py-2 px-3 mb-0 rounded-0 border-0 border-bottom",
-    tags$strong("Display-only deployment — "),
-    "Live Run disabled."
+    tags$strong(text)
   )
 }
 
@@ -2277,9 +2342,7 @@ nice_doi_choices <- function(index_df) {
       as.character(idx$handle %||% idx$folder)
     }
     ord <- order(
-      vapply(strsplit(idx$authors, ",\\s*"), function(x) {
-        first_author_surname(trimws(if (length(x)) x[[1]] else ""))
-      }, character(1)),
+      vapply(idx$authors, first_author_family, character(1)),
       idx$year,
       idx$title
     )
@@ -3907,7 +3970,7 @@ contribute_template_yaml_text <- function() {
     "  study_handle: rep-template\n",
     "  title: \"Minimal folder-backed template study\"\n",
     "  year: \"2026a\"\n",
-    "  authors: ReplicateEverything Team\n",
+    "  author: \"{ReplicateEverything Team}\"\n",
     "  source_repository: https://github.com/replicate-anything/rep-template\n",
     "  abstract: >\n",
     "    Unpublished template study for replicateEverything. Demonstrates a minimal\n",
@@ -4206,8 +4269,21 @@ first_author_surname <- function(name) {
   replicate_fn("first_author_surname", name)
 }
 
+first_author_family <- function(authors) {
+  replicate_fn("first_author_family", authors)
+}
+
 format_author_label <- function(authors_str) {
   replicate_fn("format_author_label", authors_str)
+}
+
+paper_author_string <- function(paper) {
+  paper <- paper %||% list()
+  raw <- paper$author %||% paper$authors %||% ""
+  if (is.list(raw)) {
+    raw <- paste(as.character(unlist(raw, use.names = FALSE)), collapse = " and ")
+  }
+  trimws(as.character(raw[[1]] %||% raw %||% ""))
 }
 
 format_authors_summary <- function(authors_str) {
@@ -4325,9 +4401,7 @@ format_study_citation <- function(row, study_key = NULL) {
 studies_for_bibliography <- function(index_df) {
   if (is.null(index_df) || nrow(index_df) == 0) return(index_df)
   order(
-    vapply(strsplit(index_df$authors, ",\\s*"), function(x) {
-      first_author_surname(trimws(if (length(x)) x[[1]] else ""))
-    }, character(1)),
+    vapply(index_df$authors, first_author_family, character(1)),
     index_df$year,
     index_df$title
   )
@@ -9338,7 +9412,7 @@ server <- function(input, output, session) {
           )
         ),
         {
-          authors_short <- format_author_label(paper$authors %||% "")
+          authors_short <- format_author_label(paper_author_string(paper))
           if (nzchar(authors_short) && !identical(authors_short, "Unknown")) {
             tags$p(class = "study-authors-short text-muted mb-1", authors_short)
           }
@@ -9354,7 +9428,7 @@ server <- function(input, output, session) {
             class = "study-details-body pt-2",
             p(
               class = "mb-2",
-              strong("Authors: "), format_authors_summary(paper$authors %||% ""), br(),
+              strong("Authors: "), format_authors_summary(paper_author_string(paper)), br(),
               if (!is.null(paper$year) && nzchar(as.character(paper$year))) {
                 tagList(strong("Year: "), paper$year, br())
               },

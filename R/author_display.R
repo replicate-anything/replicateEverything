@@ -4,12 +4,31 @@ is_author_middle_initial <- function(part) {
   grepl("^[A-Za-z]\\.?$", part)
 }
 
-#' Split a comma-separated author list without breaking "Last, First" pairs
+#' Whether a bibliography author string uses BibTeX `and` separators
+#' @keywords internal
+author_string_is_bibtex <- function(authors_str) {
+  authors_str <- trimws(as.character(authors_str %||% ""))
+  grepl("\\sand\\s", authors_str, ignore.case = TRUE) ||
+    grepl("^\\{.*\\}$", authors_str)
+}
+
+#' Split a bibliography author list
+#'
+#' Prefers BibTeX `Family, Given and Family, Given`. Falls back to the older
+#' comma-separated heuristic for legacy free-text strings.
 #' @keywords internal
 parse_author_names <- function(authors_str) {
-  authors_str <- as.character(authors_str %||% "")
-  if (!nzchar(trimws(authors_str))) {
+  authors_str <- trimws(as.character(authors_str %||% ""))
+  if (!nzchar(authors_str)) {
     return(character(0))
+  }
+  if (grepl("^\\{.*\\}$", authors_str)) {
+    return(sub("^\\{(.*)\\}$", "\\1", authors_str))
+  }
+  if (grepl("\\sand\\s", authors_str, ignore.case = TRUE)) {
+    parts <- trimws(unlist(strsplit(authors_str, "(?i)\\s+and\\s+", perl = TRUE)))
+    parts <- sub("^\\{(.*)\\}$", "\\1", parts)
+    return(parts[nzchar(parts)])
   }
   parts <- trimws(strsplit(authors_str, ",\\s*")[[1]])
   parts <- parts[nzchar(parts)]
@@ -56,6 +75,9 @@ format_author_name <- function(name) {
   name <- trimws(as.character(name %||% ""))
   if (!nzchar(name)) {
     return("Unknown")
+  }
+  if (grepl("^\\{.*\\}$", name)) {
+    return(sub("^\\{(.*)\\}$", "\\1", name))
   }
   if (author_name_has_comma_form(name)) {
     surname <- trimws(sub(",.*$", "", name))
@@ -110,6 +132,9 @@ first_author_surname <- function(name) {
   if (!nzchar(name)) {
     return("Unknown")
   }
+  if (grepl("^\\{.*\\}$", name)) {
+    return(sub("^\\{(.*)\\}$", "\\1", name))
+  }
   if (author_name_has_comma_form(name)) {
     return(trimws(sub(",.*$", "", name)))
   }
@@ -151,6 +176,9 @@ format_author_label <- function(authors_str) {
   if (length(authors) == 0L) {
     return("Unknown")
   }
+  if (length(authors) == 1L && !grepl(",", authors[[1]], fixed = TRUE)) {
+    return(authors[[1]])
+  }
   lead <- first_author_surname(authors[[1]])
   if (length(authors) == 1L) {
     return(lead)
@@ -180,4 +208,140 @@ format_authors_summary <- function(authors_str) {
     return(paste(formatted, collapse = " and "))
   }
   paste0(paste(head(formatted, n - 1L), collapse = ", "), ", and ", formatted[[n]])
+}
+
+#' Convert one author token to BibTeX `Family, Given`
+#' @keywords internal
+author_name_to_bibtex <- function(name) {
+  name <- trimws(as.character(name %||% ""))
+  if (!nzchar(name)) {
+    return("")
+  }
+  if (grepl("^\\{.*\\}$", name)) {
+    return(name)
+  }
+  formatted <- format_author_name(name)
+  if (!grepl(",", formatted, fixed = TRUE) && grepl("\\s", formatted)) {
+    return(paste0("{", formatted, "}"))
+  }
+  formatted
+}
+
+#' Normalize paper author metadata to a BibTeX author string
+#'
+#' Canonical stored field is `paper.author`. Legacy `paper.authors` is a
+#' fallback only when `author` is missing. Display strings are derived from
+#' the BibTeX value; they are not a second stored source of truth.
+#' @keywords internal
+paper_bibtex_author <- function(paper) {
+  paper <- paper %||% list()
+  raw <- paper$author
+  if (is.null(raw) || (length(raw) == 1L && !nzchar(trimws(as.character(raw[[1]] %||% ""))))) {
+    raw <- paper$authors %||% ""
+  }
+  authors_to_bibtex(raw)
+}
+
+#' Overlay registry-stub author names onto study metadata
+#'
+#' After a study is onboarded, author names come from the registry stub.
+#' Local / unregistered studies keep author names from the study repo.
+#' @keywords internal
+overlay_registry_study_author <- function(meta, ctx = NULL) {
+  if (is.null(meta)) {
+    return(meta)
+  }
+  folder <- as.character((ctx$folder %||% "")[[1]] %||% "")
+  if (!nzchar(folder) && !is.null(meta$paper)) {
+    folder <- tryCatch(
+      registry_folder_from_paper(meta$paper),
+      error = function(e) ""
+    )
+  }
+  if (!nzchar(folder)) {
+    return(meta)
+  }
+  registry_root <- tryCatch(auto_detect_registry_root(), error = function(e) NULL)
+  stub <- tryCatch(
+    read_registry_stub_yaml(folder, registry_root = registry_root, remote = FALSE),
+    error = function(e) NULL
+  )
+  if (is.null(stub) || is.null(stub$paper)) {
+    return(meta)
+  }
+  bib <- paper_bibtex_author(stub$paper)
+  if (!nzchar(bib)) {
+    return(meta)
+  }
+  if (is.null(meta$paper)) {
+    meta$paper <- list()
+  }
+  meta$paper$author <- bib
+  meta$paper$authors <- NULL
+  meta
+}
+
+#' Coerce author metadata to BibTeX `Family, Given and Family, Given`
+#' @keywords internal
+authors_to_bibtex <- function(authors) {
+  if (is.null(authors) || length(authors) == 0L) {
+    return("")
+  }
+  if (is.list(authors) && !is.null(names(authors)) &&
+        all(c("family", "given") %in% names(authors))) {
+    family <- trimws(as.character(authors$family[[1]] %||% ""))
+    given <- trimws(as.character(authors$given[[1]] %||% ""))
+    if (!nzchar(family)) {
+      return("")
+    }
+    if (!nzchar(given)) {
+      return(family)
+    }
+    return(paste0(family, ", ", given))
+  }
+  if (length(authors) > 1L && !author_string_is_bibtex(paste(authors, collapse = " "))) {
+    parts <- vapply(as.character(authors), author_name_to_bibtex, character(1L))
+    parts <- parts[nzchar(parts)]
+    return(paste(parts, collapse = " and "))
+  }
+  raw <- trimws(paste(as.character(authors), collapse = " "))
+  if (!nzchar(raw)) {
+    return("")
+  }
+  if (grepl("^\\{.*\\}$", raw)) {
+    return(raw)
+  }
+  if (author_string_is_bibtex(raw)) {
+    parsed <- parse_author_names(raw)
+    parts <- vapply(parsed, author_name_to_bibtex, character(1L))
+    if (length(parts) == 1L && !grepl(",", parts[[1]], fixed = TRUE)) {
+      return(paste0("{", sub("^\\{(.*)\\}$", "\\1", parts[[1]]), "}"))
+    }
+    return(paste(parts[nzchar(parts)], collapse = " and "))
+  }
+  parsed <- parse_author_names(raw)
+  if (length(parsed) == 0L) {
+    return("")
+  }
+  parts <- vapply(parsed, author_name_to_bibtex, character(1L))
+  parts <- parts[nzchar(parts)]
+  if (length(parts) == 1L && !grepl(",", parts[[1]], fixed = TRUE)) {
+    return(paste0("{", sub("^\\{(.*)\\}$", "\\1", parts[[1]]), "}"))
+  }
+  paste(parts, collapse = " and ")
+}
+
+#' First-author family name from bibliography metadata
+#' @keywords internal
+first_author_family <- function(authors) {
+  bib <- authors_to_bibtex(authors)
+  parsed <- parse_author_names(bib)
+  if (length(parsed) == 0L) {
+    return("")
+  }
+  lead <- parsed[[1]]
+  if (!grepl(",", lead, fixed = TRUE)) {
+    return(lead)
+  }
+  first_author_surname(lead)
 }

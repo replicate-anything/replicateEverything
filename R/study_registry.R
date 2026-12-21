@@ -72,12 +72,7 @@ normalize_registry_year <- function(year) {
 #' @keywords internal
 registry_index_row_from_meta <- function(meta, study_root = NULL, folder = NULL) {
   paper <- meta$paper
-  authors <- paper$authors %||% ""
-  if (length(authors) > 1) {
-    authors <- paste(authors, collapse = ", ")
-  } else {
-    authors <- as.character(authors[[1]] %||% "")
-  }
+  authors <- paper_bibtex_author(paper)
   if (is.null(folder) || !nzchar(as.character(folder[[1]] %||% folder))) {
     folder <- registry_folder_from_paper(paper)
   } else {

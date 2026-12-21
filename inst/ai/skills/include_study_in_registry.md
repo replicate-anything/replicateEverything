@@ -117,7 +117,7 @@ audit_report("../registry")
 
 Short yaml includes only what the registry needs:
 
-- `paper` summary fields (doi/handle, title, journal, year, authors, materials pointers)
+- `paper` summary fields (doi/handle, title, journal, year, BibTeX `author`, materials pointers). Onboarding copies `author` from the study repo; after that the registry stub is the source of truth for author names.
 - `repo`, `maintainer`, `collections`, `languages`
 - optional `notes:` (`data_unavailable` / `missing_engine`) for the Shiny Studies list
 

@@ -448,7 +448,7 @@ paper:
   title: "..."
   journal: "..."
   year: 2022
-  authors: "..."
+  author: "Family, Given and Family, Given"
   study_folder: rep-10.1177-00491241211036161
   source_repository: https://macartan.github.io/code/2022_markov.html
   dependencies:

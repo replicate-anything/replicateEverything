@@ -130,6 +130,7 @@ get_replication_meta_impl <- function(doi, repo = NULL, folder = NULL) {
     }
   }
   meta <- merge_extended_study_meta(meta, ctx)
+  meta <- overlay_registry_study_author(meta, ctx)
   meta
 }
 

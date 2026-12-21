@@ -1056,7 +1056,6 @@ merge_folder_study_meta_fields <- function(meta, study_meta) {
     "abstract",
     "related",
     "title",
-    "authors",
     "year",
     "journal"
   )) {

@@ -1529,6 +1529,34 @@ registry_audit_report_html_path <- function(registry_root = NULL) {
   ""
 }
 
+#' Place the Quarto audit HTML in docs/ and drop a root leftover
+#'
+#' Quarto writes \code{audit_everything.html} beside the qmd. GitHub Pages
+#' publishes only \code{docs/}, so the public file is
+#' \code{docs/audit_everything.html}. After a successful copy, the root
+#' leftover is removed.
+#'
+#' @keywords internal
+place_registry_audit_html <- function(root, docs_dir) {
+  produced <- file.path(root, "audit_everything.html")
+  dest <- file.path(docs_dir, "audit_everything.html")
+  if (!file.exists(produced)) {
+    return(invisible(FALSE))
+  }
+  same <- identical(
+    normalizePath(produced, winslash = "/", mustWork = FALSE),
+    normalizePath(dest, winslash = "/", mustWork = FALSE)
+  )
+  if (isTRUE(same)) {
+    return(invisible(TRUE))
+  }
+  copied <- isTRUE(file.copy(produced, dest, overwrite = TRUE))
+  if (copied) {
+    unlink(produced)
+  }
+  invisible(copied)
+}
+
 #' Recompile the user-facing registry audit HTML from saved jobs / RDS
 #'
 #' Uses Quarto with \code{refresh: false} so this never starts a live audit.
@@ -1557,6 +1585,10 @@ render_registry_audit_report <- function(registry_root = NULL, verbose = FALSE) 
   }
   docs_dir <- file.path(root, "docs")
   dir.create(docs_dir, recursive = TRUE, showWarnings = FALSE)
+  # Render beside the qmd, then copy into docs/ and remove the root leftover.
+  # Never pass --output-dir docs: Quarto recreates that folder and would
+  # delete docs/index.html. GitHub Pages publishes docs/ at
+  # https://replicate-anything.github.io/registry/.
 
   quarto_bin <- Sys.which("quarto")
   if (!nzchar(quarto_bin) && requireNamespace("quarto", quietly = TRUE)) {
@@ -1579,14 +1611,7 @@ render_registry_audit_report <- function(registry_root = NULL, verbose = FALSE) 
       }
     )
     if (isTRUE(rendered)) {
-      produced <- file.path(root, "audit_everything.html")
-      dest <- file.path(docs_dir, "audit_everything.html")
-      if (file.exists(produced) && !identical(
-        normalizePath(produced, winslash = "/", mustWork = FALSE),
-        normalizePath(dest, winslash = "/", mustWork = FALSE)
-      )) {
-        file.copy(produced, dest, overwrite = TRUE)
-      }
+      place_registry_audit_html(root, docs_dir)
       return(invisible(registry_audit_report_html_path(root)))
     }
     return(invisible(""))
@@ -1610,7 +1635,6 @@ render_registry_audit_report <- function(registry_root = NULL, verbose = FALSE) 
       quarto_bin,
       c(
         "render", "audit_everything.qmd",
-        "--output-dir", "docs",
         "-P", "refresh:false"
       ),
       stdout = TRUE,
@@ -1627,6 +1651,7 @@ render_registry_audit_report <- function(registry_root = NULL, verbose = FALSE) 
     )
     return(invisible(""))
   }
+  place_registry_audit_html(root, docs_dir)
   if (isTRUE(verbose)) {
     message("Recompiled registry audit report: ", file.path(docs_dir, "audit_everything.html"))
   }

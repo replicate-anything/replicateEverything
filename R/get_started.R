@@ -26,7 +26,7 @@
 #'   \code{paper.study_handle}, the \code{.Rproj} basename, and file headers.
 #' @param title Optional paper title. Defaults to a clear local-scaffold label
 #'   that includes \code{name}.
-#' @param authors Optional author string for \code{paper.authors}.
+#' @param authors Optional author string for \code{paper.author}.
 #' @param FORCE If \code{TRUE}, allow scaffolding into a non-empty folder and
 #'   replace scaffold files that already exist (\code{.Rproj},
 #'   \code{replication.yml}, \code{data/data.csv}, \code{code/tab_1.R},
@@ -271,7 +271,7 @@ get_started <- function(path,
     paste0("  study_handle: ", name),
     paste0("  title: \"", .get_started_yaml_escape(title), "\""),
     paste0("  year: \"", year, "\""),
-    paste0("  authors: ", .get_started_yaml_escape(authors)),
+    paste0("  author: ", .get_started_yaml_escape(authors)),
     "  abstract: >",
     paste0(
       "    Local starter study created by replicateEverything::get_started(). ",

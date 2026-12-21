@@ -28,7 +28,7 @@ to the basename of the working directory). Must not be
 \item{title}{Optional paper title. Defaults to a clear local-scaffold label
 that includes \code{name}.}
 
-\item{authors}{Optional author string for \code{paper.authors}.}
+\item{authors}{Optional author string for \code{paper.author}.}
 
 \item{FORCE}{If \code{TRUE}, allow scaffolding into a non-empty folder and
 replace scaffold files that already exist (\code{.Rproj},

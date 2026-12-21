@@ -42,7 +42,7 @@ get_started(
 
 - authors:
 
-  Optional author string for `paper.authors`.
+  Optional author string for `paper.author`.
 
 - FORCE:
 
