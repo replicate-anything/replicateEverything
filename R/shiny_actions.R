@@ -6,8 +6,11 @@
 
 #' Estimate seconds for a Live Run from an audit runtime row
 #'
-#' Prefers last successful bake duration when the audit only hit the patience
-#' cap; otherwise takes the max of bake / elapsed / timeout candidates.
+#' Uses observed elapsed time for that exhibit/engine: registry audit
+#' \code{seconds} and/or last successful bake. When the audit timed out,
+#' prefers last successful bake duration. The audit patience /
+#' \code{timeout_seconds} cap is not treated as a completion estimate.
+#' Returns \code{NA_real_} when no observed runtime is known.
 #'
 #' @param rt List from [lookup_replication_audit_runtime()] (or \code{NULL}).
 #' @return Numeric scalar seconds, or \code{NA_real_}.
@@ -22,13 +25,23 @@ shiny_runtime_estimate_seconds <- function(rt) {
   secs <- suppressWarnings(as.numeric(
     rt$seconds[[1L]] %||% rt$seconds %||% NA_real_
   ))
+  # timeout_seconds is the audit cap / patience, not a completion time.
   cap <- suppressWarnings(as.numeric(
     rt$timeout_seconds[[1L]] %||% rt$timeout_seconds %||% NA_real_
   ))
-  if (isTRUE(rt$timed_out) && is.finite(bake) && bake > 0) {
-    return(bake)
+  if (isTRUE(rt$timed_out)) {
+    if (is.finite(bake) && bake > 0) {
+      return(bake)
+    }
+    # Elapsed seconds at timeout usually equal the cap; do not invent a
+    # duration from patience when no bake/observed completion is known.
+    if (is.finite(secs) && secs > 0 &&
+        (!is.finite(cap) || cap <= 0 || (secs + 1) < cap)) {
+      return(secs)
+    }
+    return(NA_real_)
   }
-  cand <- c(bake, secs, cap)
+  cand <- c(secs, bake)
   cand <- cand[is.finite(cand) & cand > 0]
   if (!length(cand)) {
     return(NA_real_)

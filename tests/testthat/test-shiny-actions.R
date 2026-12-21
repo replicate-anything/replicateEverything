@@ -20,6 +20,54 @@ test_that("shiny_runtime_estimate_seconds prefers bake after timeout", {
   expect_true(is.na(shiny_runtime_estimate_seconds(NULL)))
 })
 
+test_that("shiny_runtime_estimate_seconds ignores audit cap for completed runs", {
+  # Recent timeout reruns store patience=1200 on successful 1s jobs; the cap
+  # must not become a 20-minute live-run estimate.
+  expect_equal(
+    shiny_runtime_estimate_seconds(list(
+      timed_out = FALSE,
+      bake_seconds = NA_real_,
+      seconds = 1,
+      timeout_seconds = 1200
+    )),
+    1
+  )
+  expect_equal(
+    shiny_runtime_estimate_seconds(list(
+      timed_out = FALSE,
+      bake_seconds = 0.8,
+      seconds = 1,
+      timeout_seconds = 1200
+    )),
+    1
+  )
+  expect_true(is.na(
+    shiny_runtime_estimate_seconds(list(
+      timed_out = FALSE,
+      bake_seconds = NA_real_,
+      seconds = NA_real_,
+      timeout_seconds = 1200
+    ))
+  ))
+  expect_true(is.na(
+    shiny_runtime_estimate_seconds(list(
+      timed_out = TRUE,
+      bake_seconds = NA_real_,
+      seconds = 1200,
+      timeout_seconds = 1200
+    ))
+  ))
+  expect_equal(
+    shiny_runtime_estimate_seconds(list(
+      timed_out = TRUE,
+      bake_seconds = 45,
+      seconds = 1200,
+      timeout_seconds = 1200
+    )),
+    45
+  )
+})
+
 test_that("format_run_duration_short covers second/minute/hour bands", {
   expect_match(format_run_duration_short(45), "seconds")
   expect_match(format_run_duration_short(120), "minute")
@@ -203,6 +251,68 @@ test_that("shiny_run_action hard-blocks long estimates on WZB and soft-warns loc
   expect_true(local$ok_to_execute)
   expect_false(local$estimate_blocked)
   expect_match(local$long_run_warning, "Long run warning", fixed = TRUE)
+})
+
+test_that("shiny_run_action does not warn for a 1s run with a 1200s audit cap", {
+  chrome <- list(
+    displayable = TRUE,
+    output_exists = TRUE,
+    gap = list(kind = NULL),
+    incomplete = FALSE,
+    entry = list(id = "fast"),
+    message = ""
+  )
+  local_mocked_bindings(
+    get_replication_meta = function(...) list(paper = list(doi = "10.0/example")),
+    find_replication_entry = function(...) list(id = "fast", shiny_run = TRUE),
+    shiny_step_display_chrome = function(...) chrome,
+    check_study_compatibility = function(...) {
+      list(ready = TRUE, message = "", error = NULL)
+    },
+    lookup_replication_audit_runtime = function(...) {
+      list(
+        available = TRUE,
+        timed_out = FALSE,
+        bake_seconds = NA_real_,
+        seconds = 1,
+        timeout_seconds = 1200,
+        advice = "Expected time: typically seconds (last audit: 1s)."
+      )
+    },
+    load_replication_for_display = function(...) {
+      list(ok = TRUE, value = "ok", raw = "ok", source = "live")
+    },
+    resolve_replication_display = function(...) {
+      list(ok = TRUE, value = "ok")
+    },
+    .package = "replicateEverything"
+  )
+
+  local <- shiny_run_action(
+    "10.0/example",
+    "fast",
+    on_wzb = FALSE,
+    estimate_limit_seconds = 600,
+    check_compatibility = TRUE,
+    execute = TRUE
+  )
+  expect_true(local$ok)
+  expect_equal(local$estimate_seconds, 1)
+  expect_false(isTRUE(local$estimate_blocked))
+  expect_identical(as.character(local$long_run_warning), "")
+  expect_false(grepl("20 minutes", as.character(local$long_run_warning), fixed = TRUE))
+
+  wzb <- shiny_run_action(
+    "10.0/example",
+    "fast",
+    on_wzb = TRUE,
+    estimate_limit_seconds = 600,
+    check_compatibility = TRUE,
+    execute = FALSE
+  )
+  expect_true(wzb$ok_to_execute)
+  expect_false(isTRUE(wzb$estimate_blocked))
+  expect_equal(wzb$estimate_seconds, 1)
 })
 
 test_that("shiny_run_action uses compatibility message field when not ready", {

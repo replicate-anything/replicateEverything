@@ -13,7 +13,10 @@ shiny_runtime_estimate_seconds(rt)
 Numeric scalar seconds, or \code{NA_real_}.
 }
 \description{
-Prefers last successful bake duration when the audit only hit the patience
-cap; otherwise takes the max of bake / elapsed / timeout candidates.
+Uses observed elapsed time for that exhibit/engine: registry audit
+\code{seconds} and/or last successful bake. When the audit timed out,
+prefers last successful bake duration. The audit patience /
+\code{timeout_seconds} cap is not treated as a completion estimate.
+Returns \code{NA_real_} when no observed runtime is known.
 }
 \keyword{internal}
