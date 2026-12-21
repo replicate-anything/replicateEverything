@@ -8,7 +8,7 @@ figure steps; format children run only when `format = TRUE`).
 
 ``` r
 run_replication(
-  doi,
+  doi = NULL,
   what,
   language = NULL,
   given = NULL,
@@ -25,9 +25,9 @@ run_replication(
 - doi:
 
   Character. DOI, registry handle, or local study path (see
-  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
-  Pass `"local"` to run against the study in the current working
-  directory — no registry lookup is needed.
+  `resolve_doi_input()`). Pass `"local"` or `"here"` (or omit / `NULL`)
+  to run against the study in the current working directory — no
+  registry lookup is needed.
 
 - what:
 
@@ -52,10 +52,9 @@ run_replication(
 
   Logical. Re-run steps even when declared `outputs/` already exist.
   Defaults to `TRUE`: `run_replication()` is a live Run (unlike Display
-  /
-  [`load_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact.md),
-  which use precomputed files). Set `force = FALSE` to reuse existing
-  upstream outputs when present; the target step still recomputes.
+  / `load_artifact()`, which use precomputed files). Set `force = FALSE`
+  to reuse existing upstream outputs when present; the target step still
+  recomputes.
 
 - install_deps:
 
@@ -104,7 +103,8 @@ run_replication("10.1177/00491241211036161", "everything")
 # setwd() to a checked-out study repo (or open its RStudio project) and
 # run a step against it directly — no DOI or registry lookup required.
 setwd("path/to/rep-my-study")
+run_replication(what = "tab_1")
 run_replication("local", "tab_1")
-run_replication("local", "fig_1", format = TRUE)
+run_replication("here", "fig_1", format = TRUE)
 } # }
 ```

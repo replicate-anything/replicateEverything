@@ -162,3 +162,26 @@ test_that("undeclared_non_cran_message names the package and yaml shape", {
   expect_match(msg, "github: owner/repo", fixed = TRUE)
   expect_match(msg, "url:", fixed = TRUE)
 })
+
+test_that("prepare_r_replication_search_path detaches undeclared plyr", {
+  skip_if_not_installed("plyr")
+  skip_if_not_installed("dplyr")
+  had_plyr <- "package:plyr" %in% search()
+  had_dplyr <- "package:dplyr" %in% search()
+  on.exit({
+    if (!had_plyr && "package:plyr" %in% search()) {
+      try(detach("package:plyr", unload = FALSE), silent = TRUE)
+    }
+    if (!had_dplyr && "package:dplyr" %in% search()) {
+      try(detach("package:dplyr", unload = FALSE), silent = TRUE)
+    }
+  }, add = TRUE)
+
+  suppressPackageStartupMessages(library(dplyr, warn.conflicts = FALSE))
+  suppressPackageStartupMessages(library(plyr, warn.conflicts = FALSE))
+  expect_identical(find("count")[[1]], "package:plyr")
+
+  replicateEverything:::prepare_r_replication_search_path(c("tidyverse", "dplyr"))
+  expect_false("package:plyr" %in% search())
+  expect_identical(find("count")[[1]], "package:dplyr")
+})

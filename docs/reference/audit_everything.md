@@ -10,7 +10,7 @@ are not executed. Each runnable job is halted after `patience` seconds
 audit-cap message. For a full HTML report, render `audit_everything.qmd`
 in the [registry
 repository](https://github.com/replicate-anything/registry) (see
-[`audit_everything_qmd()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything_qmd.md)).
+`audit_everything_qmd()`).
 
 ## Usage
 
@@ -52,8 +52,7 @@ audit_everything(
 
 - install_deps:
 
-  Logical. Passed to
-  [`render_replication()`](https://replicate-anything.github.io/replicateEverything/reference/render_replication.md).
+  Logical. Passed to `render_replication()`.
 
 - verbose:
 
@@ -64,12 +63,17 @@ audit_everything(
   Optional path to the registry repository. When set, upserts into
   `audit_jobs.csv` and rebuilds derived `audit_summary.json` (and
   `audit_latest.rds`) from the full CSV after the audit completes
-  (one-DOI audits do not wipe other studies).
+  (one-DOI audits do not wipe other studies). Also rewrites each audited
+  study's `registry/exhibit_toc/<folder>.json` when a study checkout is
+  discoverable for yaml structure (Shiny blue ticks from
+  `substantive_ok`).
 
 - substantive:
 
   Logical. When `TRUE` (default), run published-value checks from
-  `tests/substantive/<step_id>.R` when a study defines them.
+  `tests/substantive/<step_id>.R` when a study defines them (optional
+  `truth/<id>.csv`; Coppock-style `truth=` formals supported without
+  study edits).
 
 ## Value
 

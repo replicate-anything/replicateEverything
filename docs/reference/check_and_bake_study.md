@@ -2,8 +2,8 @@
 
 Optionally bakes display artifacts with
 [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md),
-then runs the contributor checklist (internal `check_replication()`).
-On success the study is ready for a maintainer to register it with
+then runs the contributor checklist (internal `check_replication()`). On
+success the study is ready for a maintainer to register it with
 [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
 (stub written only into the central registry repository).
 
@@ -24,12 +24,13 @@ check_and_bake_study(
 - location:
 
   Study repo path or GitHub address. Defaults to `"."` — the current
-  working directory, i.e. the same study `doi = "local"` resolves to for
+  working directory. `"local"` and `"here"` are synonyms for that same
+  study (the one `doi = "local"` / `"here"` resolves to for
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
   /
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
   /
-  [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md).
+  [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)).
 
 - build_artifacts:
 

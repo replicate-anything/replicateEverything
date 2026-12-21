@@ -37,9 +37,9 @@ and \code{message} (character).
 }
 \description{
 Calls \code{substantive_check_<what>(object)} (or \code{substantive_check()}).
-When the study function declares a \code{truth=} formal (Coppock dual-truth
-API), the package passes \code{truth} if supplied or if the step yaml sets
-\code{truth_mode:}; otherwise the one-argument call uses the study default
-(Coppock: corrected).
+When the study function declares a \code{truth=} formal, the package passes
+\code{truth} if supplied or if the step yaml sets \code{truth_mode:}.
+Otherwise the one-argument call uses the study default. Dual-truth mode is
+for errata; the package default is published.
 }
 \keyword{internal}

@@ -105,9 +105,19 @@ test_that("check_replication reports substantive check coverage", {
 test_that("resolve_step_truth_path finds truth CSV and yaml pointer", {
   tmp <- withr::local_tempdir()
   dir.create(file.path(tmp, "truth"), recursive = TRUE)
+  dir.create(file.path(tmp, "claims"), recursive = TRUE)
+  dir.create(file.path(tmp, "ground_truth"), recursive = TRUE)
   writeLines(
     "claim_id,value_published\nt1_a,1.23\n",
     file.path(tmp, "truth", "tab_1.csv")
+  )
+  writeLines(
+    "claim_id,value_published\nt3_a,9.99\n",
+    file.path(tmp, "claims", "tab_3.csv")
+  )
+  writeLines(
+    "claim_id,value_published\nt4_a,0.01\n",
+    file.path(tmp, "ground_truth", "tab_4.csv")
   )
   writeLines(
     c(
@@ -116,19 +126,80 @@ test_that("resolve_step_truth_path finds truth CSV and yaml pointer", {
       "steps:",
       "- id: tab_1",
       "  type: table",
-      "  truth: truth/tab_1.csv",
       "- id: tab_2",
-      "  type: table"
+      "  type: table",
+      "- id: tab_3",
+      "  type: table",
+      "  truth: claims/tab_3.csv",
+      "- id: tab_4",
+      "  type: table",
+      "- id: tab_5",
+      "  type: table",
+      "  truth: missing/tab_5.csv",
+      "- id: tab_6",
+      "  type: table",
+      "  truth: ground_truth/tab_4.csv"
     ),
     file.path(tmp, "replication.yml")
   )
-  expect_true(nzchar(resolve_step_truth_path(tmp, "tab_1")))
   expect_true(file.exists(resolve_step_truth_path(tmp, "tab_1")))
   expect_identical(resolve_step_truth_path(tmp, "tab_2"), "")
+  expect_true(grepl("claims/tab_3.csv$", resolve_step_truth_path(tmp, "tab_3")))
+  expect_identical(resolve_step_truth_path(tmp, "tab_4"), "")
+  expect_identical(resolve_step_truth_path(tmp, "tab_5"), "")
+  expect_true(grepl("ground_truth/tab_4.csv$", resolve_step_truth_path(tmp, "tab_6")))
   truth <- load_step_truth(tmp, "tab_1")
   expect_equal(as.numeric(truth$value_published), 1.23)
+  expect_identical(truth_expected_column(truth), "value_published")
   expect_identical(truth_expected_column(truth, "published"), "value_published")
   expect_identical(truth_expected_column(truth, "corrected"), "value_published")
+})
+
+test_that("compare_truth_claims uses published values and per-claim tolerance", {
+  truth <- data.frame(
+    claim_id = c("a", "b"),
+    value_published = c(1.23, 4),
+    digits = c(2, 0),
+    tolerance = c(0.01, 0),
+    stringsAsFactors = FALSE
+  )
+  expect_true(compare_truth_claims(truth, c(1.234, 4)))
+  expect_error(compare_truth_claims(truth, c(1.30, 4)), "check failed")
+})
+
+test_that("rep-template truth table and substantive check smoke", {
+  study_root <- normalizePath(
+    file.path(testthat::test_path(".."), "..", "..", "rep-template"),
+    winslash = "/",
+    mustWork = FALSE
+  )
+  skip_if_not(dir.exists(study_root), "rep-template missing")
+  skip_if_not(
+    file.exists(file.path(study_root, "truth", "tab_1.csv")),
+    "template truth CSV missing"
+  )
+  skip_if_not(
+    file.exists(file.path(study_root, "tests/substantive/tab_1.R")),
+    "template substantive check missing"
+  )
+  path <- resolve_step_truth_path(study_root, "tab_1")
+  expect_true(grepl("truth/tab_1.csv$", path))
+  truth <- load_step_truth(study_root, "tab_1")
+  expect_true(all(c("claim_id", "value_published", "source") %in% names(truth)))
+  expect_false("value_corrected" %in% names(truth))
+  skip_if_not_installed("estimatr")
+  data_path <- file.path(study_root, "data", "data.csv")
+  skip_if_not(file.exists(data_path), "template data missing")
+  dat <- utils::read.csv(data_path, stringsAsFactors = FALSE)
+  fit <- estimatr::lm_robust(Y ~ X, data = dat)
+  ok <- run_substantive_check(
+    fit,
+    doi = "rep-template",
+    what = "tab_1",
+    study_root = study_root
+  )
+  expect_true(ok$checked)
+  expect_true(ok$ok, info = ok$message)
 })
 
 test_that("invoke_substantive_check_fn honors Coppock truth= formal", {
@@ -188,4 +259,92 @@ test_that("Coppock-style substantive script runs with one-arg package call", {
   )
   expect_true(pub$checked)
   expect_true(pub$ok)
+})
+
+test_that("load_substantive_check_fn sources default substantive helpers", {
+  tmp <- withr::local_tempdir()
+  dir.create(file.path(tmp, "tests", "substantive"), recursive = TRUE)
+  writeLines(
+    c(
+      "paper:",
+      "  doi: 10.9999/helpers-demo",
+      "steps:",
+      "- id: tab_1",
+      "  type: table"
+    ),
+    file.path(tmp, "replication.yml")
+  )
+  writeLines(
+    c(
+      "helper_answer <- function() 42L",
+      "golden_csv <- function(id) data.frame(id = id, stringsAsFactors = FALSE)"
+    ),
+    file.path(tmp, "tests", "substantive", "helpers.R")
+  )
+  writeLines(
+    c(
+      "substantive_check_tab_1 <- function(object) {",
+      "  stopifnot(identical(helper_answer(), 42L))",
+      "  stopifnot(identical(golden_csv('tab_1')$id, 'tab_1'))",
+      "  invisible(TRUE)",
+      "}"
+    ),
+    file.path(tmp, "tests", "substantive", "tab_1.R")
+  )
+  fn <- load_substantive_check_fn(tmp, "tab_1")
+  expect_true(isTRUE(fn(list())))
+})
+
+test_that("load_substantive_check_fn sources yaml helpers pointer", {
+  tmp <- withr::local_tempdir()
+  dir.create(file.path(tmp, "R"), recursive = TRUE)
+  dir.create(file.path(tmp, "tests", "substantive"), recursive = TRUE)
+  writeLines(
+    c(
+      "paper:",
+      "  doi: 10.9999/yaml-helpers",
+      "helpers:",
+      "- R/check_helpers.R",
+      "steps:",
+      "- id: tab_1",
+      "  type: table"
+    ),
+    file.path(tmp, "replication.yml")
+  )
+  writeLines(
+    "yaml_helper_flag <- function() TRUE",
+    file.path(tmp, "R", "check_helpers.R")
+  )
+  writeLines(
+    c(
+      "substantive_check_tab_1 <- function(object) {",
+      "  stopifnot(isTRUE(yaml_helper_flag()))",
+      "  invisible(TRUE)",
+      "}"
+    ),
+    file.path(tmp, "tests", "substantive", "tab_1.R")
+  )
+  fn <- load_substantive_check_fn(tmp, "tab_1")
+  expect_true(isTRUE(fn(list())))
+})
+
+test_that("Pedersen substantive helpers resolve compare_keyed and golden_csv", {
+  study_root <- normalizePath(
+    file.path(testthat::test_path(".."), "..", "..", "rep-10.1073-pnas.2618942123"),
+    winslash = "/",
+    mustWork = FALSE
+  )
+  skip_if_not(dir.exists(study_root), "PNAS study repo missing")
+  skip_if_not(
+    file.exists(file.path(study_root, "tests/substantive/fig_1.R")),
+    "PNAS substantive check missing"
+  )
+  skip_if_not_installed("tidyverse")
+  skip_if_not_installed("fixest")
+  fn <- load_substantive_check_fn(study_root, "fig_1")
+  env <- environment(fn)
+  expect_true(is.function(fn))
+  expect_true(exists("compare_keyed", envir = env, inherits = TRUE))
+  expect_true(exists("golden_csv", envir = env, inherits = TRUE))
+  expect_true(is.function(get("golden_csv", envir = env, inherits = TRUE)))
 })

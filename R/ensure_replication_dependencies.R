@@ -28,6 +28,7 @@ ensure_replication_dependencies <- function(
   }
 
   if (length(specs) == 0L) {
+    prepare_r_replication_search_path(character(0))
     return(invisible(TRUE))
   }
 
@@ -49,6 +50,7 @@ ensure_replication_dependencies <- function(
   )
 
   if (length(missing_idx) == 0L) {
+    prepare_r_replication_search_path(names)
     return(invisible(TRUE))
   }
 
@@ -65,6 +67,48 @@ ensure_replication_dependencies <- function(
   }
 
   install_r_dependency_specs(specs[missing_idx])
+  prepare_r_replication_search_path(names)
+  invisible(TRUE)
+}
+
+#' Keep dplyr verbs visible when a previous study attached plyr
+#'
+#' Portfolio audits share one R session. A study that attaches \pkg{plyr}
+#' masks \code{dplyr::count()}, \code{summarise()}, and related verbs for
+#' later studies. Detach \pkg{plyr} unless the current study declares it.
+#' When both are declared, reattach \pkg{dplyr} in front of \pkg{plyr}.
+#'
+#' @param declared Character vector of package names declared by the study.
+#' @keywords internal
+prepare_r_replication_search_path <- function(declared = character(0)) {
+  declared <- unique(as.character(declared))
+  declared <- declared[nzchar(declared)]
+  plyr_declared <- "plyr" %in% declared
+  dplyr_needed <- any(c("dplyr", "tidyverse") %in% declared)
+
+  if (!plyr_declared && "package:plyr" %in% search()) {
+    try(detach("package:plyr", unload = FALSE), silent = TRUE)
+  }
+
+  if (isTRUE(dplyr_needed)) {
+    dplyr_attached <- "package:dplyr" %in% search()
+    plyr_attached <- "package:plyr" %in% search()
+    plyr_masks_dplyr <- FALSE
+    if (dplyr_attached && plyr_attached) {
+      plyr_pos <- match("package:plyr", search())
+      dplyr_pos <- match("package:dplyr", search())
+      plyr_masks_dplyr <- !is.na(plyr_pos) && !is.na(dplyr_pos) && plyr_pos < dplyr_pos
+    }
+    if (!dplyr_attached || isTRUE(plyr_masks_dplyr)) {
+      if (isTRUE(plyr_masks_dplyr)) {
+        try(detach("package:dplyr", unload = FALSE), silent = TRUE)
+      }
+      suppressPackageStartupMessages(
+        library(dplyr, warn.conflicts = FALSE)
+      )
+    }
+  }
+
   invisible(TRUE)
 }
 

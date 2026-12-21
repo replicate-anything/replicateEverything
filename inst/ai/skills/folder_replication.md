@@ -45,6 +45,9 @@ rep-<doi-with-hyphens>/
     testthat.R
     testthat/
       test-<id>.R
+    substantive/
+      helpers.R         # optional shared check helpers (default)
+      <step_id>.R
 ```
 
 Remapped files stay valid when yaml points at them (`code: R/make_fig_1.R`, `helpers: [R/helpers.R]`, `outputs: …`). Do not ask the package to hunt for objects.
@@ -105,7 +108,7 @@ source-repository gaps in the registry.
 - [ ] 6b. **Verify code file links** — relative `source()` / `do` paths resolve from the caller script (Step 6b)
 - [ ] 7. Build outputs; write outputs/manifest.json
 - [ ] 8. Add testthat tests (run_replication + output match)
-- [ ] 8b. Add hybrid substantive checks: optional `truth/<step_id>.csv` + thin `tests/substantive/<step_id>.R` (partial OK; dual `value_published`/`value_corrected` optional). See vignette *Folder replication checklist* § Substantive checks; Coppock generated scripts already fit
+- [ ] 8b. Add published-value checks: `truth/<step_id>.csv` (`claim_id`, locators, `value_published`, `digits`/`tolerance`, `source`; `value_corrected` only with an erratum) + thin `tests/substantive/<step_id>.R`. Yaml `truth:` only when the CSV is not at the default. Partial coverage OK. See vignette *Folder replication checklist* § Substantive checks. Gold: `rep-template`.
 - [ ] 9. Maintainer: **`register_study()`** (no study-local `registry/`); **`refresh_registry()`** so `index.csv` has repo, **collections**, **maintainer**, **languages**
 - [ ] 10. Remove code/data from registry study folder (if migrating)
 - [ ] 11. Verify replicateEverything + Shiny (Display + Run + system compatibility check)

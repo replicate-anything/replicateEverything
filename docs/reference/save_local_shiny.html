@@ -11,7 +11,7 @@ in a fixed folder. Existing local.R in dest is never overwritten."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.41</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,8 +34,8 @@ in a fixed folder. Existing local.R in dest is never overwritten."><meta propert
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -67,6 +67,7 @@ in a fixed folder. Existing <code>local.R</code> in <code>dest</code> is never o
 <span>  package <span class="op">=</span> <span class="st">"replicateEverything"</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  live_run <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  live_run_disable_engines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
 <span>  feedback_enabled <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  feedback_file <span class="op">=</span> <span class="st">"data/feedback.csv"</span>,</span>
 <span>  wzb_live_run_max_seconds <span class="op">=</span> <span class="fl">600</span></span>
@@ -92,6 +93,11 @@ in a fixed folder. Existing <code>local.R</code> in <code>dest</code> is never o
 <dt id="arg-live-run">live_run<a class="anchor" aria-label="anchor" href="#arg-live-run"></a></dt>
 <dd><p>If <code>TRUE</code> (default), deployed app shows Live Run controls;
 if <code>FALSE</code>, display-only deployment.</p></dd>
+
+
+<dt id="arg-live-run-disable-engines">live_run_disable_engines<a class="anchor" aria-label="anchor" href="#arg-live-run-disable-engines"></a></dt>
+<dd><p>Engines to grey out for Live Run even when
+<code>live_run = TRUE</code> (e.g. <code>c("stata", "python")</code> on WZB). Default none.</p></dd>
 
 
 <dt id="arg-feedback-enabled">feedback_enabled<a class="anchor" aria-label="anchor" href="#arg-feedback-enabled"></a></dt>
@@ -128,6 +134,12 @@ is required for those options.</p>
 <span class="r-in"><span><span class="co"># After install_github("replicate-anything/replicateEverything"):</span></span></span>
 <span class="r-in"><span><span class="fu">save_local_shiny</span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span>, live_run <span class="op">=</span> <span class="cn">FALSE</span>, feedback_enabled <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">save_local_shiny</span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span>, live_run <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># feedback ON by default</span></span></span>
+<span class="r-in"><span><span class="co"># WZB: R Live Run on; Stata/Python Live Run off</span></span></span>
+<span class="r-in"><span><span class="fu">save_local_shiny</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="st">"/srv/shiny/replicate"</span>,</span></span>
+<span class="r-in"><span>  live_run <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  live_run_disable_engines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stata"</span>, <span class="st">"python"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

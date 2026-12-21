@@ -2,9 +2,9 @@
 
 Runs
 [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
-then syncs a lightweight stub into the local registry checkout and rebuilds
-`index.csv`. Use when a maintainer has a study checkout and a local registry
-checkout.
+then syncs a lightweight stub into the local registry checkout and
+rebuilds `index.csv`. Use when a maintainer has a study checkout and a
+registry checkout.
 
 ## Usage
 
@@ -25,12 +25,13 @@ register_study(
 - location:
 
   Study repo path or GitHub address. Defaults to `"."` — the current
-  working directory, i.e. the same study `doi = "local"` resolves to for
+  working directory. `"local"` and `"here"` are synonyms for that same
+  study (the one `doi = "local"` / `"here"` resolves to for
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
   /
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
   /
-  [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md).
+  [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)).
 
 - build_artifacts:
 
@@ -62,3 +63,12 @@ register_study(
 
 Invisibly, the checklist result; when registration succeeds, also
 includes `stub_path` and `index_updated`.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+options(replicateEverything.registry_root = "../registry")
+register_study(".", registry_root = "../registry")
+} # }
+```

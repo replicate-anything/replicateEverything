@@ -49,6 +49,11 @@ navbar:
         href: articles/maintainer-setup.html
       - text: Registry audit
         href: articles/audit.html
+# Public reference = NAMESPACE exports, plus the package topic and
+# summary.replicate_study (the one S3 method documented for users).
+# @keywords internal helpers stay in man/ for ?help, but they are not
+# listed here. scripts/build_pkgdown.R drops unpublished internal pages
+# from docs/reference/ after the build.
 reference:
 - title: Package
   desc: Package overview.

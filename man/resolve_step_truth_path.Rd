@@ -17,13 +17,13 @@ resolve_step_truth_path(study_root, what, meta = NULL)
 Normalized path, or \code{""} when none found.
 }
 \description{
-Discovery order (first hit wins):
+Lookup:
 \enumerate{
-\item Explicit \code{truth:} on the step in \code{replication.yml}
-\item \code{truth/<what>.csv}
-\item \code{ground_truth/<what>.csv} (Coppock-style alternate folder name)
+\item If the step yaml sets \code{truth:}, that path only
+\item Otherwise the default \code{truth/<what>.csv}
 }
-Truth tables are optional when expectations are embedded in the substantive
-script (generated Coppock tribble wrappers).
+If the CSV is not at the default, yaml must name it. The runner does not
+search the tree and does not fall back to \code{ground_truth/} unless yaml
+names that file.
 }
 \keyword{internal}

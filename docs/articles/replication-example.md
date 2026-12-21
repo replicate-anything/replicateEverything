@@ -1,14 +1,15 @@
 # Replication Examples Using Code
 
 See
-`vignette("why-replicateEverything", package = "replicateEverything")`
+[`vignette("why-replicateEverything", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/why-replicateEverything.md)
 for motivation, then
-`vignette("meet-the-functions", package = "replicateEverything")` for a
-tour of every main function.
+[`vignette("meet-the-functions", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/meet-the-functions.md)
+for a tour of every main function.
 
 ## Quick start
 
 ``` r
+
 # Browse the registry index
 head(load_index()[, c("doi", "title", "year")])
 
@@ -73,23 +74,27 @@ A [live demo](https://shiny2.wzb.eu/ipi/replicate/) runs at WZB. The
 package also bundles the app in `inst/shiny/`:
 
 ``` r
+
 run_shiny_app()
 save_local_shiny("/path/to/shiny/replicate")
 ```
 
-See `vignette("shiny-app", package = "replicateEverything")` for
-deployment on Shiny Server.
+See
+[`vignette("shiny-app", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/shiny-app.md)
+for deployment on Shiny Server.
 
 ## System architecture
 
 ## Run a single replication
 
 ``` r
+
 run_replication("10.1177/00491241211036161", "fig_1")
 ```
 
 ## Replicate an entire paper
 
 ``` r
+
 run_replication("10.1177/00491241211036161", "everything")
 ```

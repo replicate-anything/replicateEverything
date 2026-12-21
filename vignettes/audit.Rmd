@@ -38,7 +38,7 @@ Key behaviour:
 - **Failures do not stop the run** — results are collected in a data frame.
 - **Incomplete / unavailable steps are skipped** — yaml `incomplete: true` (including `requires_engine:` / `data_unavailable:` gaps) is **not** attempted. Rows are recorded with status **Skipped** and a reason, and are **not** counted as success or failure. Distinct from fail/timeout.
 - **Report fields** — study, object id, engine, success, skipped flag, elapsed seconds, timeout_seconds (audit cap), timed-out flag, and a short error / skip-reason snippet.
-- **Substantive checks** (default `substantive = TRUE`) — when a study defines `tests/substantive/<step_id>.R`, the audit compares replicated estimates to published benchmarks (hybrid: optional `truth/<id>.csv` + thin executor; see the [Folder replication checklist](folder-replication-checklist.html#substantive-published-value-checks)). Failures appear as `[substantive]` in the printed summary. After upserting `audit_jobs.csv`, the audit **rewrites** each audited study’s `registry/exhibit_toc/<folder>.json` so Shiny blue ticks (`verified` / `substantive_ok`) refresh without a separate bake.
+- **Substantive checks** (default `substantive = TRUE`) — when a study defines `tests/substantive/<step_id>.R`, the audit compares replicated estimates to published benchmarks in `truth/<id>.csv` (or the yaml `truth:` path). See the [Folder replication checklist](folder-replication-checklist.html#substantive-published-value-checks). Failures appear as `[substantive]` in the printed summary. After upserting `audit_jobs.csv`, the audit **rewrites** each audited study’s `registry/exhibit_toc/<folder>.json` so Shiny blue ticks (`verified` / `substantive_ok`) refresh without a separate bake.
 - **Related studies** are compiled when the registry index is rebuilt ([refresh_registry()] / internal index build): upstream from `paper.related` / `paper.extends`, downstream by reversing those pointers. Use `summary(get_study(doi))` for a quick console view; the audit itself does not re-fetch related links per run.
 
 ```{r, eval = FALSE}
@@ -144,19 +144,21 @@ file.copy(
 
 ## Quarto report
 
-The Quarto document in the registry repo still works the same way. Render it (or `scripts/run_audit.R`) to run a live audit and write the HTML report. After write, disk always holds the **full** portfolio CSV + derived JSON/RDS, even when params restrict `dois` / `collections`.
+The user-facing report is `registry/docs/audit_everything.html`, generated from `audit_everything.qmd`. After a successful registry store write — including a partial DOI audit — the package recompiles that HTML with `refresh: false`, so the render does not start a second live audit. If Quarto is missing, the audit still succeeds and a warning is printed.
+
+The HTML is generated, not hand-edited. A stale HTML date versus `last_checked_at` in `audit_jobs.csv` means the recompile hook failed.
 
 ```{r, eval = FALSE}
-# Quarto report lives in the registry repo (sibling registry/ in a monorepo)
-quarto::quarto_render(audit_everything_qmd(), execute_params = list(patience = 20))
+# Live audit from R; store write recompiles the HTML
+audit <- audit_everything(patience = 20)
+
+# HTML only, from saved jobs / RDS (no live run).
+# From the registry root:
+#   quarto render audit_everything.qmd --output-dir docs -P refresh:false
 quarto::quarto_render(
   audit_everything_qmd(),
-  execute_params = list(patience = 20, collections = "APSR")
+  execute_params = list(refresh = FALSE)
 )
-
-# Or: live R audit, then HTML from saved RDS (no second live run)
-# Rscript scripts/run_audit.R
-# quarto render audit_everything.qmd -P refresh:false
 ```
 
 ## Exhibit ticks after substantive audit
@@ -193,7 +195,7 @@ After an audit (or seed + refresh) that you want on GitHub / Shiny:
 2. `audit_summary.json` — health bar
 3. `audit_latest.rds` — full snapshot
 4. `exhibit_toc/*.json` — per-study exhibit audit status (not committed in study repos)
-5. `audit_everything.html` (+ `audit_everything_files/` if present) — only if you are publishing the Quarto report
+5. `docs/audit_everything.html` — generated user-facing report (do not hand-edit)
 
 Push the **registry** repository so remote consumers see the new summary. Optional: copy `audit_latest.rds` into `replicateEverything/inst/vignette-data/` and rebuild pkgdown so this article’s tables stay current.
 

@@ -40,7 +40,13 @@ prep_output_path <- function(prep, ctx, meta = NULL) {
 #' @keywords internal
 prep_output_ready <- function(prep, ctx, meta = NULL) {
   path <- prep_output_path(prep, ctx, meta = meta)
-  !is.null(path) && nzchar(path) && file.exists(path)
+  if (is.null(path) || !nzchar(path) || !file.exists(path)) {
+    return(FALSE)
+  }
+  if (isTRUE(step_declared_inputs_missing(prep, ctx, meta = meta))) {
+    return(FALSE)
+  }
+  TRUE
 }
 
 #' Find a prep entry by id

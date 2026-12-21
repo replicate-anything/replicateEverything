@@ -484,3 +484,56 @@ test_that("refresh_registry_audit_summary rebuilds progress from full CSV", {
   expect_equal(as.integer(sm$progress$missing_engine), 1L)
   expect_equal(as.integer(sm$progress$total), 3L)
 })
+
+test_that("audit store write attempts to recompile the user-facing report", {
+  root <- tempfile("audit-report-hook-")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+
+  called <- new.env(parent = emptyenv())
+  called$n <- 0L
+  old_skip <- getOption("replicateEverything.skip_audit_report_render")
+  old_hook <- getOption("replicateEverything.audit_report_render_hook")
+  on.exit({
+    options(
+      replicateEverything.skip_audit_report_render = old_skip,
+      replicateEverything.audit_report_render_hook = old_hook
+    )
+  }, add = TRUE)
+  options(
+    replicateEverything.skip_audit_report_render = FALSE,
+    replicateEverything.audit_report_render_hook = function(registry_root = NULL, verbose = FALSE) {
+      called$n <- called$n + 1L
+      called$root <- registry_root
+      invisible("hooked")
+    }
+  )
+
+  jobs <- data.frame(
+    doi = "10.1/a",
+    object = "tab_1",
+    engine = "r",
+    success = TRUE,
+    timed_out = FALSE,
+    skipped = FALSE,
+    stringsAsFactors = FALSE
+  )
+  replicateEverything:::write_registry_audit_jobs(jobs, registry_root = root)
+  replicateEverything:::refresh_registry_audit_summary(registry_root = root)
+  expect_equal(called$n, 1L)
+  expect_equal(
+    normalizePath(called$root, winslash = "/", mustWork = FALSE),
+    normalizePath(root, winslash = "/", mustWork = FALSE)
+  )
+})
+
+test_that("partial jobs CSV read does not crash last-checked lookup", {
+  root <- tempfile("audit-partial-")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  writeLines("doi,object,engine", file.path(root, "audit_jobs.csv"))
+  jobs <- replicateEverything:::read_registry_audit_jobs(root)
+  expect_true(is.data.frame(jobs))
+  stamp <- replicateEverything:::registry_job_last_checked_at("10.1/a", registry_root = root)
+  expect_equal(stamp, "")
+})

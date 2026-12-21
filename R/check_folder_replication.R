@@ -185,7 +185,14 @@ check_folder_replication <- function(
       check_result(
         paste0("code_", rid),
         file.exists(code_path),
-        if (file.exists(code_path)) code_path else paste("Missing", rep$code)
+        if (file.exists(code_path)) {
+          code_path
+        } else {
+          paste0(
+            "Missing ", as.character(rep$code[[1]]),
+            ". Default location: code/. Yaml field: code:."
+          )
+        }
       )
     )
 
@@ -202,7 +209,14 @@ check_folder_replication <- function(
         check_result(
           paste0("data_", rid, "_", gsub("[^a-zA-Z0-9._-]", "_", rel)),
           file.exists(data_path),
-          if (file.exists(data_path)) data_path else paste("Missing", rel)
+          if (file.exists(data_path)) {
+            data_path
+          } else {
+            paste0(
+              "Missing ", rel,
+              ". Default location: data/. Yaml field: data: or inputs:."
+            )
+          }
         )
       )
     }
@@ -234,7 +248,7 @@ check_folder_replication <- function(
       check_result(
         "artifact_directory",
         FALSE,
-        "Missing outputs/ (or the outputs: directory named in replication.yml). Run build_study_outputs()."
+        "Missing outputs/. Default location: outputs/. Yaml field: outputs:. Run build_study_outputs()."
       )
     )
   } else {
@@ -255,7 +269,10 @@ check_folder_replication <- function(
         check_result(
           paste0("artifact_", rid),
           FALSE,
-          paste0("Missing ", rel, " (run build_study_outputs())")
+          paste0(
+            "Missing ", rel,
+            ". Default location: outputs/. Yaml field: outputs:. Run build_study_outputs()."
+          )
         )
       )
       next
@@ -296,7 +313,11 @@ check_folder_replication <- function(
     check_result(
       "manifest_json",
       file.exists(manifest_path),
-      if (file.exists(manifest_path)) manifest_path else "Missing outputs/manifest.json"
+      if (file.exists(manifest_path)) {
+        manifest_path
+      } else {
+        "Missing outputs/manifest.json. Default location: outputs/manifest.json. Yaml field: outputs: (directory)."
+      }
     )
   )
 

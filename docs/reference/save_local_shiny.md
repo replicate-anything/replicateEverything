@@ -13,6 +13,7 @@ save_local_shiny(
   package = "replicateEverything",
   overwrite = TRUE,
   live_run = TRUE,
+  live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = "data/feedback.csv",
   wzb_live_run_max_seconds = 600
@@ -37,6 +38,11 @@ save_local_shiny(
 
   If `TRUE` (default), deployed app shows Live Run controls; if `FALSE`,
   display-only deployment.
+
+- live_run_disable_engines:
+
+  Engines to grey out for Live Run even when `live_run = TRUE` (e.g.
+  `c("stata", "python")` on WZB). Default none.
 
 - feedback_enabled:
 
@@ -73,5 +79,11 @@ if (FALSE) { # \dontrun{
 # After install_github("replicate-anything/replicateEverything"):
 save_local_shiny("/srv/shiny/replicate", live_run = FALSE, feedback_enabled = TRUE)
 save_local_shiny("/srv/shiny/replicate", live_run = TRUE) # feedback ON by default
+# WZB: R Live Run on; Stata/Python Live Run off
+save_local_shiny(
+  "/srv/shiny/replicate",
+  live_run = TRUE,
+  live_run_disable_engines = c("stata", "python")
+)
 } # }
 ```

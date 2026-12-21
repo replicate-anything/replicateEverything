@@ -299,7 +299,7 @@ child step exists</li>
 </ul>
 <p>Run:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu">test_dir</span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="validate-contributor">3. Validate (contributor)<a class="anchor" aria-label="anchor" href="#validate-contributor"></a>
@@ -355,7 +355,7 @@ optionally run a live audit):</p>
 <h3 id="tests-recommended-before-syncing">5. Tests (recommended before syncing)<a class="anchor" aria-label="anchor" href="#tests-recommended-before-syncing"></a>
 </h3>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu">test_dir</span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
 <p>Run tests before <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> so the checklist
 reflects a merge-ready study.</p>
 </div>
@@ -367,9 +367,8 @@ object. <strong>Substantive checks</strong> go further: they compare
 replicated estimates to <strong>numbers the paper prints</strong>
 (coefficients, means, sample sizes, etc.). Partial coverage is fine —
 you do not need every cell of every table.</p>
-<div class="section level4">
-<h4 id="hybrid-model-recommended">Hybrid model (recommended)<a class="anchor" aria-label="anchor" href="#hybrid-model-recommended"></a>
-</h4>
+<p>Copy <code>rep-template</code>: one CSV of expectations, one thin
+script that compares.</p>
 <table class="table">
 <colgroup>
 <col width="53%">
@@ -381,9 +380,7 @@ you do not need every cell of every table.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>
-<strong><code>truth/&lt;step_id&gt;.csv</code></strong> (or claims
-table)</td>
+<td><strong><code>truth/&lt;step_id&gt;.csv</code></strong></td>
 <td>Expectations — machine-readable published values</td>
 </tr>
 <tr class="even">
@@ -402,18 +399,52 @@ timing)</td>
 </tr>
 </tbody>
 </table>
-<p>Keep numbers out of the already-busy yaml. Point at the truth file
-when useful:</p>
+<p>Keep numbers out of yaml. Point at the truth file only when it is
+<strong>not</strong> at the default:</p>
 <div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1</span></span>
 <span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
 <span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">  # ...</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="at">  </span><span class="fu">truth</span><span class="kw">:</span><span class="at"> truth/tab_1.csv</span><span class="co">          # optional pointer</span></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">  # truth_mode: published         # optional; default corrected when dual columns exist</span></span></code></pre></div>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">  # truth: claims/tab_1.csv     # only if the CSV is not truth/tab_1.csv</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">  # truth_mode: published       # default; use corrected only with an erratum</span></span></code></pre></div>
 <p><strong>Lookup:</strong> default <code>truth/&lt;id&gt;.csv</code>.
-If the CSV lives elsewhere, set step <code>truth:</code> in yaml.
-Scripts stay at the default <code>tests/substantive/&lt;id&gt;.R</code>
-even when no CSV exists (Fearon-style inline benchmarks, Coppock
-generated tribbles).</p>
+If the CSV lives elsewhere, set step <code>truth:</code> in yaml. The
+package does not search the tree and does not fall back to
+<code>ground_truth/</code>. Audit discovers the check by
+<code>tests/substantive/&lt;id&gt;.R</code>.</p>
+<div class="section level4">
+<h4 id="csv-columns">CSV columns<a class="anchor" aria-label="anchor" href="#csv-columns"></a>
+</h4>
+<p>Required: <code>claim_id</code>, <code>value_published</code>,
+<code>source</code>. Add locator columns as the table needs
+(<code>term</code>, <code>statistic</code>, <code>sample</code>,
+<code>variable</code>, …). Add <code>digits</code> and/or
+<code>tolerance</code> so printed rounding is explicit. Add
+<code>value_corrected</code> only when an erratum exists.</p>
+<pre class="csv"><code>claim_id,term,statistic,value_published,digits,tolerance,source
+t1_x_coef,X,coef,0.50,2,0.00001,Template Table 1
+t1_x_se,X,se,0.3535534,7,0.00001,Template Table 1</code></pre>
+</div>
+<div class="section level4">
+<h4 id="thin-script">Thin script<a class="anchor" aria-label="anchor" href="#thin-script"></a>
+</h4>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># tests/substantive/tab_1.R</span></span>
+<span><span class="va">substantive_check_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu">load_step_truth</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="va">got</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">truth</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu">model_term_stat</span><span class="op">(</span><span class="va">object</span>, term <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">term</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, statistic <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">statistic</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">compare_truth_claims</span><span class="op">(</span><span class="va">truth</span>, <span class="va">got</span>, label <span class="op">=</span> <span class="st">"Table 1"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>When the package sources the script it injects
+<code>load_step_truth()</code>, <code>compare_truth_claims()</code>,
+<code>claim_matches()</code>, <code>model_term_stat()</code>,
+<code>truth_expected_column()</code>,
+<code>resolve_step_truth_path()</code>, and
+<code>check_glm_table_benchmark()</code>. Study-specific extraction
+stays in the study repo. Gold files:
+<code>rep-template/truth/tab_1.csv</code> and
+<code>rep-template/tests/substantive/tab_1.R</code>.</p>
 </div>
 <div class="section level4">
 <h4 id="blue-tick-meaning">Blue tick meaning<a class="anchor" aria-label="anchor" href="#blue-tick-meaning"></a>
@@ -436,63 +467,18 @@ that step, or not yet audited</li>
 exhibits stay muted.</p>
 </div>
 <div class="section level4">
-<h4 id="dual-truth-optional">Dual truth (optional)<a class="anchor" aria-label="anchor" href="#dual-truth-optional"></a>
+<h4 id="dual-truth-only-with-an-erratum">Dual truth (only with an erratum)<a class="anchor" aria-label="anchor" href="#dual-truth-only-with-an-erratum"></a>
 </h4>
-<p>Coppock-style tables may carry both <code>value_published</code>
-(article as printed) and <code>value_corrected</code> (erratum, or
-published when no erratum). Most studies need only a single
-<code>value</code> or <code>value_published</code> column. Dual columns
-are never required.</p>
-<p>Generated Coppock checks accept
-<code>truth = c("corrected", "published")</code> and default to
-<strong>corrected</strong>. The package calls them with one argument
-(<code>object</code>); that preserves their default. Optional yaml
-<code>truth_mode:</code> or a package <code>truth=</code> override can
-select published without editing the study script.</p>
-</div>
-<div class="section level4">
-<h4 id="minimal-acemoglu-style-sketch-table-1">Minimal Acemoglu-style sketch (Table 1)<a class="anchor" aria-label="anchor" href="#minimal-acemoglu-style-sketch-table-1"></a>
-</h4>
-<pre class="csv"><code>claim_id,panel,variable,stat,value_published,source
-t1_ww_logpgp95_mean,whole_world,logpgp95,Mean,8.086,Table 1 col 1
-t1_base_avexpr_mean,base_sample,avexpr,Mean,6.516,Table 1 col 2</code></pre>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># tests/substantive/tab_1.R</span></span>
-<span><span class="va">substantive_check_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_step_truth.html">load_step_truth</a></span><span class="op">(</span><span class="st">"tab_1"</span><span class="op">)</span>   <span class="co"># injected; reads truth/tab_1.csv</span></span>
-<span>  <span class="co"># Extract matching cells from object (study-specific shape) and compare</span></span>
-<span>  <span class="co"># to truth[[truth_expected_column(truth)]]. Stop on mismatch.</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><code><a href="../reference/load_step_truth.html">load_step_truth()</a></code>,
-<code><a href="../reference/resolve_step_truth_path.html">resolve_step_truth_path()</a></code>,
-<code><a href="../reference/truth_expected_column.html">truth_expected_column()</a></code>, and
-<code><a href="../reference/check_glm_table_benchmark.html">check_glm_table_benchmark()</a></code> are injected when the package
-sources the script. Study-specific numbers stay in the study repo.</p>
-<p>Fearon &amp; Laitin style (inline GLM benchmarks, no CSV) remains
-valid:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># tests/substantive/tab_1.R — see Fearon &amp; Laitin reference implementation</span></span>
-<span><span class="va">substantive_check_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/check_glm_table_benchmark.html">check_glm_table_benchmark</a></span><span class="op">(</span><span class="va">object</span>, <span class="fu">tab_1_prior_war_benchmark</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="coppock-style-generated-scripts-already-hybrid">Coppock-style generated scripts (already hybrid)<a class="anchor" aria-label="anchor" href="#coppock-style-generated-scripts-already-hybrid"></a>
-</h4>
-<p>Active-maintenance Coppock repos embed expectations in a tribble
-inside <code>tests/substantive/&lt;id&gt;.R</code> (generated from
-<code>ground_truth/</code>). That is the same hybrid split —
-expectations + thin comparator — without requiring a separate
-<code>truth/</code> CSV or yaml <code>truth:</code> pointers. <strong>No
-Coppock repo edits are required</strong> for the package MVP: discovery
-by <code>tests/substantive/&lt;id&gt;.R</code> and a one-argument call
-already work.</p>
+<p>Most studies need only <code>value_published</code>. Add
+<code>value_corrected</code> when an erratum changes a printed number.
+Default comparison mode is <strong>published</strong>. Set yaml
+<code>truth_mode: corrected</code> (or pass
+<code>truth = "corrected"</code>) to audit against the erratum.</p>
 </div>
 <div class="section level4">
 <h4 id="audit-shiny-flow">Audit → Shiny flow<a class="anchor" aria-label="anchor" href="#audit-shiny-flow"></a>
 </h4>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/audit_everything.html">audit_everything</a></span><span class="op">(</span>dois <span class="op">=</span> <span class="st">"10.1257/aer.91.5.1369"</span>, substantive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <ol style="list-style-type: decimal">
 <li>Runs each exhibit; when <code>tests/substantive/&lt;id&gt;.R</code>
@@ -513,13 +499,13 @@ registry root is configured).</p>
 <code>full_replication = TRUE</code> runs defined checks during
 contributor bake. Call the same <code>substantive_check_*</code> from
 <code>tests/testthat/</code> for local
-<code><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">testthat::test_dir()</a></code>.</p>
+<code>testthat::test_dir()</code>.</p>
 </div>
 </div>
 <div class="section level3">
 <h3 id="maintainer-shortcut">Maintainer shortcut<a class="anchor" aria-label="anchor" href="#maintainer-shortcut"></a>
 </h3>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/register_study.html">register_study</a></span><span class="op">(</span><span class="st">"../rep-10.1177-00491241211036161"</span>, audit <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -530,11 +516,13 @@ contributor bake. Call the same <code>substantive_check_*</code> from
 <ul>
 <li>
 <a href="https://github.com/replicate-anything/rep-template" class="external-link">rep-template</a>
-— README leads with <code>run_replication("local", "tab_1")</code>
+— README leads with <code>run_replication("local", "tab_1")</code>;
+<code>truth/tab_1.csv</code> +
+<code>tests/substantive/tab_1.R</code>
 </li>
 <li>
-<a href="https://github.com/replicate-anything/rep-10.1017-S0003055403000534" class="external-link">rep-10.1017-S0003055403000534</a>
-(Fearon &amp; Laitin)</li>
+<a href="https://github.com/replicate-anything/rep-10.1257-aer.91.5.1369" class="external-link">rep-10.1257-aer.91.5.1369</a>
+(Acemoglu, Johnson, Robinson) — partial <code>truth/</code> tables</li>
 <li>
 <a href="https://github.com/replicate-anything/rep-10.1177-00491241211036161" class="external-link">rep-10.1177-00491241211036161</a>
 (Bounding Causes)</li>

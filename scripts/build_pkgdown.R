@@ -46,4 +46,9 @@ pkgdown::build_site_github_pages(
   clean = TRUE
 )
 
+# pkgdown writes one HTML page per man/*.Rd topic, including internals.
+# Keep the published reference aligned with the exported API.
+source("scripts/prune_pkgdown_reference.R", local = TRUE)
+prune_pkgdown_reference(".")
+
 message("Site written to docs/. Commit the whole docs/ directory and push to main.")

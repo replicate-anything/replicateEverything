@@ -13,7 +13,7 @@ package-backed studies (inst/report/outputs/ or inst/report/artifacts/)."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.41</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,8 +36,8 @@ package-backed studies (inst/report/outputs/ or inst/report/artifacts/)."><meta 
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -83,8 +83,9 @@ package-backed studies (<code>inst/report/outputs/</code> or <code>inst/report/a
 <dl><dt id="arg-location">location<a class="anchor" aria-label="anchor" href="#arg-location"></a></dt>
 <dd><p>Local study path, GitHub address, or installed package
 name. Defaults to <code>"."</code> when the working directory contains
-<code>replication.yml</code> or <code>DESCRIPTION</code> — the same study that <code>doi = "local"</code>
-resolves to for <code><a href="list_replications.html">list_replications()</a></code> / <code><a href="run_replication.html">run_replication()</a></code> / <code><a href="get_code.html">get_code()</a></code>.</p></dd>
+<code>replication.yml</code> or <code>DESCRIPTION</code>. <code>"local"</code> and <code>"here"</code> are
+synonyms for that same study (the one <code>doi = "local"</code> / <code>"here"</code> resolves
+to for <code><a href="list_replications.html">list_replications()</a></code> / <code><a href="run_replication.html">run_replication()</a></code> / <code><a href="get_code.html">get_code()</a></code>).</p></dd>
 
 
 <dt id="arg-install-deps">install_deps<a class="anchor" aria-label="anchor" href="#arg-install-deps"></a></dt>
@@ -113,7 +114,7 @@ the package report outputs directory.</p></dd>
 
 <dt id="arg-only-missing">only_missing<a class="anchor" aria-label="anchor" href="#arg-only-missing"></a></dt>
 <dd><p>Logical. When <code>TRUE</code>, skip replications whose artifacts
-already exist (see <code><a href="artifact_available.html">artifact_available()</a></code>).</p></dd>
+already exist (see <code>artifact_available()</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

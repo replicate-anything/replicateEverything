@@ -42,7 +42,7 @@ The full contract stays at repo root: `replication.yml`. Yaml must use a unified
 - [ ] 3. Build outputs: `build_study_outputs()`
 - [ ] 3b. Manual smoke check: `list_replications("local")`, `describe_study_dag("local")`, `run_replication("local", "<id>")`
 - [ ] 4. Validate: `check_and_bake_study(".")` (includes substantive-check coverage)
-- [ ] 4b. Add `tests/substantive/<step_id>.R` for published benchmarks where possible
+- [ ] 4b. Add `truth/<step_id>.csv` + thin `tests/substantive/<step_id>.R` for published benchmarks where possible (yaml `truth:` only if the CSV is not at the default)
 - [ ] 5. Prepare / validate: `check_and_bake_study(".")`
 - [ ] 5b. Light-repo / surgical pulls: no full DVN zip unless Pattern C justified; prefer Pattern B access → `outputs/`; OpenICPSR = needed inputs only
 - [ ] 5c. Incomplete steps (`requires_engine:` / `data_unavailable:`) declared; audit will skip them — OK to sync

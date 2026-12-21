@@ -3,21 +3,23 @@
 Returns a compact `replicate_study` **handle**: registry index fields
 plus step counts, related studies, and gap tags from the study
 `replication.yml`, resolved once. Pass a journal DOI, registry handle
-(e.g. `"rep-template"`), or `"local"` / a study path (see
-[`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
+(e.g. `"rep-template"`), or `"local"` / `"here"` / a study path (see
+`resolve_doi_input()`). Omit `doi` (or pass `NULL`) when the working
+directory contains `replication.yml`.
 
 ## Usage
 
 ``` r
-get_study(doi, repo = NULL, folder = NULL)
+get_study(doi = NULL, repo = NULL, folder = NULL)
 ```
 
 ## Arguments
 
 - doi:
 
-  Character. DOI, registry handle, or `"local"` / study path (see
-  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
+  Character. DOI, registry handle, or `"local"` / `"here"` / study path
+  (see `resolve_doi_input()`). Defaults to the working-directory study
+  when omitted.
 
 - repo:
 

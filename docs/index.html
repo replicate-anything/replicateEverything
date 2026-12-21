@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.41</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,8 +54,8 @@
     <li><a class="dropdown-item" href="articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -97,10 +97,7 @@
 <li>
 <strong>Registry-backed materials</strong> — fetch data and code from GitHub without manual downloads</li>
 <li>
-<strong>Folder-backed studies</strong> — dedicated study repositories with <code>code/</code>, <code>data/</code>, and <code>outputs/</code>
-</li>
-<li>
-<strong>Package-backed studies</strong> — standalone R packages linked from lightweight registry stubs; same <code>steps:</code> yaml and build API as folder studies</li>
+<strong>Study repositories</strong> — root <code>replication.yml</code> maps the DAG; canonical folders are <code>code/</code>, <code>data/</code>, and <code>outputs/</code>; yaml names any remapped path</li>
 <li>
 <strong>Artifacts</strong> — load, validate, and save precomputed outputs (PNG, HTML, RDS) for fast display</li>
 <li>
@@ -108,9 +105,9 @@
 <li>
 <strong>Shiny demo</strong> — <a href="https://shiny2.wzb.eu/ipi/replicate/" class="external-link">live app</a>; <code><a href="reference/run_shiny_app.html">run_shiny_app()</a></code> locally; <code><a href="reference/save_local_shiny.html">save_local_shiny()</a></code> to deploy on Shiny Server</li>
 <li>
-<strong>Contributor tooling</strong> — validate with <code><a href="reference/check_and_bake_study.html">check_and_bake_study()</a></code>, then a maintainer registers with <code><a href="reference/sync_study_to_registry.html">sync_study_to_registry()</a></code> / <code><a href="reference/register_study.html">register_study()</a></code> — no study-local registry handoff</li>
+<strong>Contributor tooling</strong> — validate with <code><a href="reference/check_and_bake_study.html">check_and_bake_study()</a></code>, then a maintainer registers with <code><a href="reference/register_study.html">register_study()</a></code> — no study-local registry handoff</li>
 <li>
-<strong>Checks</strong> — <code><a href="reference/check_replication.html">check_replication()</a></code> and <code><a href="reference/audit_everything.html">audit_everything()</a></code> cover structure, precomputed outputs, and optional published-value substantive benchmarks</li>
+<strong>Checks</strong> — <code><a href="reference/check_and_bake_study.html">check_and_bake_study()</a></code> and <code><a href="reference/audit_everything.html">audit_everything()</a></code> cover structure, precomputed outputs, and optional published-value substantive benchmarks</li>
 <li>
 <strong>Bundled AI skills</strong> — markdown workflow guides for assistants (<code><a href="reference/ai_skills.html">ai_skills()</a></code>, <code><a href="reference/ai_skill.html">ai_skill()</a></code>)</li>
 </ul>
@@ -126,9 +123,9 @@
 </h2>
 <p>Install from GitHub with <code>remotes</code> or <code>devtools</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span>
 <span><span class="co"># or</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span></code></pre></div>
 <p>Requires R (&gt;= 4.1.0).</p>
 </div>
 <div class="section level2">
@@ -156,8 +153,8 @@
 <div class="section level2">
 <h2 id="how-it-works">How it works<a class="anchor" aria-label="anchor" href="#how-it-works"></a>
 </h2>
-<p>The <a href="https://github.com/replicate-anything/registry" class="external-link">registry</a> indexes studies via lightweight stub files in <code>studies/&lt;folder&gt;.yml</code>. <strong>Folder-backed</strong> studies keep code, data, and display outputs in a dedicated study repository; <strong>package-backed</strong> studies keep them in an R package. <code>replicateEverything</code> reads the stub, loads the full <code>replication.yml</code> from the study repo or package, and runs the registered scripts.</p>
-<pre><code>Registry                         Study repo or package
+<p>The <a href="https://github.com/replicate-anything/registry" class="external-link">registry</a> indexes studies via lightweight stub files in <code>studies/&lt;folder&gt;.yml</code>. Each study repo keeps code, data, and display outputs. <code>replicateEverything</code> reads the stub, loads the full <code>replication.yml</code> from the study repo, and runs the registered scripts. Canonical locations are <code>code/</code>, <code>data/</code>, and <code>outputs/</code>. If a study uses another layout, yaml names the paths.</p>
+<pre><code>Registry                         Study repo
   studies/&lt;folder&gt;.yml  ───────►  replication.yml
   index.csv                      data/  code/  outputs/
               ↓
@@ -171,13 +168,13 @@
 <pre><code>studies/
   10.1177_00491241211036161.yml
   10.1371_journal.pone.0278337.yml</code></pre>
-<p>Folder-backed study repositories follow:</p>
+<p>Study repositories follow this canonical default:</p>
 <pre><code>replication.yml
 data/
 code/
 outputs/
 tests/testthat/</code></pre>
-<p>Package-backed study packages follow the layout in <a href="#package-backed-replications">Package-backed replications</a> below.</p>
+<p>When a path differs, <code>replication.yml</code> names it. The package uses the default, else the yaml pointer.</p>
 <p>The <code>&lt;folder&gt;</code> name comes from the registry <code>index.csv</code> (for example <code>10.1177_00491241211036161</code> or <code>10.1017S0003055403000534</code>).</p>
 </div>
 <div class="section level3">
@@ -239,8 +236,8 @@ tests/testthat/</code></pre>
 </h3>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">make_fig_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">data</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">group</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">ggplot</span><span class="op">(</span><span class="va">data</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">aes</span><span class="op">(</span><span class="va">group</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">geom_col</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -248,7 +245,7 @@ tests/testthat/</code></pre>
 </h3>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">make_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="va">data</span>, mean_value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu">summarise</span><span class="op">(</span><span class="va">data</span>, mean_value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">format_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span><span class="op">)</span> <span class="op">{</span></span>
@@ -289,51 +286,27 @@ tests/testthat/</code></pre>
 <span><span class="fu"><a href="reference/build_study_outputs.html">build_study_outputs</a></span><span class="op">(</span>location <span class="op">=</span> <span class="st">"."</span>, install_deps <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 2. Run tests</span></span>
-<span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span>
+<span><span class="fu">testthat</span><span class="fu">::</span><span class="fu">test_dir</span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 3. Contributor: validate (checklist only — writes nothing)</span></span>
 <span><span class="fu"><a href="reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"."</span>, build_artifacts <span class="op">=</span> <span class="cn">FALSE</span>, registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 4. Maintainer: write the stub into a local registry checkout</span></span>
-<span><span class="fu"><a href="reference/sync_study_to_registry.html">sync_study_to_registry</a></span><span class="op">(</span><span class="st">"."</span>, registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/register_study.html">register_study</a></span><span class="op">(</span><span class="st">"."</span>, registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># One-call alternative for a maintainer (check + sync):</span></span>
-<span><span class="co"># register_study(".", registry_root = "../registry")</span></span></code></pre></div>
+<span><span class="co"># Or light-refresh after a batch of registrations:</span></span>
+<span><span class="co"># refresh_registry("../registry")</span></span></code></pre></div>
 <p>See <code><a href="articles/folder-replication-checklist.html">vignette("folder-replication-checklist", package = "replicateEverything")</a></code> for the full workflow.</p>
 </div>
 <div class="section level2">
-<h2 id="package-backed-replications">Package-backed replications<a class="anchor" aria-label="anchor" href="#package-backed-replications"></a>
+<h2 id="remapped-study-layouts">Remapped study layouts<a class="anchor" aria-label="anchor" href="#remapped-study-layouts"></a>
 </h2>
-<p>Studies maintained as standalone R packages can be linked from the registry. Keep a stub file <code>studies/&lt;folder&gt;.yml</code> that points to the package (no materials in the registry):</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">paper</span><span class="kw">:</span></span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="at">  </span><span class="fu">doi</span><span class="kw">:</span><span class="at"> https://doi.org/10.1371/journal.pone.0278337</span></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="at">  </span><span class="fu">title</span><span class="kw">:</span><span class="at"> </span><span class="st">"Public support for global vaccine sharing in the COVID-19 pandemic"</span></span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="at">  </span><span class="fu">package</span><span class="kw">:</span><span class="at"> rep1371journalpone0278337</span></span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="at">  </span><span class="fu">package_folder</span><span class="kw">:</span><span class="at"> rep-10.1371-journal.pone.0278337</span></span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="at">  </span><span class="fu">package_repo</span><span class="kw">:</span><span class="at"> replicate-anything/rep-10.1371-journal.pone.0278337</span></span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="at">  </span><span class="fu">package_ref</span><span class="kw">:</span><span class="at"> main</span></span>
-<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="fu">repo</span><span class="kw">:</span><span class="at"> replicate-anything/rep-10.1371-journal.pone.0278337</span></span></code></pre></div>
-<p><code>replicateEverything</code> merges the full <code>steps:</code> DAG from the study package <code>replication.yml</code> when the registry stub omits it. Display artifacts live in the study package at <code>inst/report/artifacts/</code>, built with the same <code><a href="reference/build_study_outputs.html">build_study_outputs()</a></code> entrypoint used for folder-backed studies.</p>
-<p>Validate, then register a package-backed study (same APIs as folder-backed; no study-local registry handoff):</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.registry_root <span class="op">=</span> <span class="st">"/path/to/registry"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"/path/to/rep_package"</span>, full_replication <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/sync_study_to_registry.html">sync_study_to_registry</a></span><span class="op">(</span><span class="st">"/path/to/rep_package"</span><span class="op">)</span></span>
-<span><span class="co"># or in one call: register_study("/path/to/rep_package")</span></span></code></pre></div>
-<p>See <code><a href="articles/package-replication-checklist.html">vignette("package-replication-checklist", package = "replicateEverything")</a></code> for requirements.</p>
-<p><strong>Local development (monorepo):</strong> place the study package as a sibling folder next to <code>registry/</code>. Enable sibling resolution with:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.use_sibling_packages <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.replication_packages_root <span class="op">=</span> <span class="st">"/path/to/monorepo"</span><span class="op">)</span></span></code></pre></div>
-<p><strong>Published packages:</strong> set <code>package_repo</code> (and top-level <code>repo</code>) to the GitHub slug. The package installs via <code><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">remotes::install_github()</a></code> when no local sibling is found.</p>
-<p>Optional overrides:</p>
-<ul>
-<li>
-<code>paper.package_path</code> — absolute or relative path to the package root</li>
-<li><code>options(replicateEverything.replication_packages = list(pkgname = "/path"))</code></li>
-</ul>
-<p>Linked study packages export only pure <code>make_*()</code> / <code>format_*()</code> analysis helpers named in yaml (plus any true study helpers and packaged data). They must <strong>not</strong> define or ship <code><a href="reference/run_replication.html">run_replication()</a></code>, <code><a href="reference/list_replications.html">list_replications()</a></code>, <code><a href="reference/load_artifact.html">load_artifact()</a></code>, or <code><a href="reference/get_code.html">get_code()</a></code> — those verbs live only in <strong>replicateEverything</strong>, which calls them against the study.</p>
+<p>Keep root <code>replication.yml</code>. If code is not in <code>code/</code>, data not in <code>data/</code>, or products not in <code>outputs/</code>, yaml must name those paths (<code>code:</code>, <code>data:</code> / <code>inputs:</code>, <code>outputs:</code>, <code>helpers:</code>, <code>truth:</code>). Example: <a href="https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337" class="external-link">rep-10.1371-journal.pone.0278337</a> keeps analysis files in <code>R/</code> and points yaml at <code>R/…</code> and <code>data/*.rda</code>.</p>
+<p>Validate and register with the same APIs as any other study:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"/path/to/study"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/register_study.html">register_study</a></span><span class="op">(</span><span class="st">"/path/to/study"</span><span class="op">)</span></span></code></pre></div>
+<p>See <code><a href="articles/folder-replication-checklist.html">vignette("folder-replication-checklist", package = "replicateEverything")</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="api-overview">API overview<a class="anchor" aria-label="anchor" href="#api-overview"></a>
@@ -381,7 +354,7 @@ tests/testthat/</code></pre>
 <td><code><a href="reference/install_dependencies.html">install_dependencies()</a></code></td>
 </tr>
 <tr>
-<td>Build study outputs (folder or package)</td>
+<td>Build study outputs</td>
 <td><code><a href="reference/build_study_outputs.html">build_study_outputs()</a></code></td>
 </tr>
 <tr>
@@ -393,16 +366,12 @@ tests/testthat/</code></pre>
 <td><code><a href="reference/check_and_bake_study.html">check_and_bake_study()</a></code></td>
 </tr>
 <tr>
-<td>Validate study layout + tests</td>
-<td><code><a href="reference/check_replication.html">check_replication()</a></code></td>
-</tr>
-<tr>
 <td>Sync a study into the registry (maintainer)</td>
-<td><code><a href="reference/sync_study_to_registry.html">sync_study_to_registry()</a></code></td>
+<td><code><a href="reference/register_study.html">register_study()</a></code></td>
 </tr>
 <tr>
-<td>Validate then sync in one call (maintainer)</td>
-<td><code><a href="reference/register_study.html">register_study()</a></code></td>
+<td>Light refresh derived registry files</td>
+<td><code><a href="reference/refresh_registry.html">refresh_registry()</a></code></td>
 </tr>
 <tr>
 <td>Check precomputed outputs exist</td>
@@ -419,8 +388,12 @@ tests/testthat/</code></pre>
 </td>
 </tr>
 <tr>
-<td>Registry health check</td>
+<td>Registry health check (live)</td>
 <td><code><a href="reference/audit_everything.html">audit_everything()</a></code></td>
+</tr>
+<tr>
+<td>Registry health view (read-only)</td>
+<td><code><a href="reference/audit_report.html">audit_report()</a></code></td>
 </tr>
 <tr>
 <td>Shiny demo</td>
@@ -435,21 +408,21 @@ tests/testthat/</code></pre>
 <h3 id="ai-skills">AI skills<a class="anchor" aria-label="anchor" href="#ai-skills"></a>
 </h3>
 <p>This package ships AI-readable workflow guides under <code>inst/ai/skills/</code>. Use them with ChatGPT, Claude, Cursor, Copilot, or other assistants.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/ai_skills.html">ai_skills</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co"># [1] "dataverse_to_replicateEverything" "folder_replication"</span></span>
 <span><span class="co"># [3] "include_study_in_registry"</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="reference/ai_skill.html">ai_skill</a></span><span class="op">(</span><span class="st">"dataverse_to_replicateEverything"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Installed path:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"ai"</span>, <span class="st">"skills"</span>, <span class="st">"dataverse_to_replicateEverything.md"</span>, package <span class="op">=</span> <span class="st">"replicateEverything"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="local-registry-development">Local registry development<a class="anchor" aria-label="anchor" href="#local-registry-development"></a>
 </h3>
 <p>Point the package at a local clone of the registry:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.registry_root <span class="op">=</span> <span class="st">"/path/to/registry"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.index <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"/path/to/registry/index.csv"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -462,36 +435,36 @@ tests/testthat/</code></pre>
 <strong>Browse the registry</strong> — <code><a href="reference/load_index.html">load_index()</a></code> or <code>search_papers("keyword")</code>
 </li>
 <li>
-<strong>Set up a study repo (or package)</strong> — follow <code><a href="articles/folder-replication-checklist.html">vignette("folder-replication-checklist")</a></code> or <code><a href="articles/package-replication-checklist.html">vignette("package-replication-checklist")</a></code>; write <code>steps:</code> as a DAG, tracing real author I/O</li>
+<strong>Set up a study repo</strong> — follow <code><a href="articles/folder-replication-checklist.html">vignette("folder-replication-checklist")</a></code>; write <code>steps:</code> as a DAG, tracing real author I/O</li>
 <li>
-<strong>Add your data and code</strong> — place processed data in <code>data/</code> and scripts in <code>code/</code> (or in the package’s <code>R/</code> + <code>data/</code> for package-backed studies)</li>
+<strong>Add your data and code</strong> — default: processed data in <code>data/</code> and scripts in <code>code/</code>. Otherwise name the paths in <code>replication.yml</code>.</li>
 <li>
 <strong>Bake and test locally</strong> — <code>build_study_outputs(".")</code>, then <code>testthat::test_dir("tests/testthat")</code>
 </li>
 <li>
 <strong>Validate</strong> — <code>check_and_bake_study(".")</code>; this checks structure, yaml, outputs, and tests. It never writes into the study repo or a registry — it only reports pass/fail</li>
 <li>
-<strong>Hand off to a maintainer</strong> — send the study repo (or package) address; a maintainer with a local <a href="https://github.com/replicate-anything/registry" class="external-link">registry</a> checkout runs <code>sync_study_to_registry(path)</code> (or <code>register_study(path)</code> to validate + sync in one call), which writes <code>studies/&lt;folder&gt;.yml</code> and rebuilds <code>index.csv</code> directly from your <code>replication.yml</code> — <strong>no study-local <code>registry/</code> handoff, ever</strong>
+<strong>Hand off to a maintainer</strong> — send the study repo address; a maintainer with a local <a href="https://github.com/replicate-anything/registry" class="external-link">registry</a> checkout runs <code>register_study(path)</code>, which writes <code>studies/&lt;folder&gt;.yml</code> and rebuilds <code>index.csv</code> directly from your <code>replication.yml</code> — <strong>no study-local <code>registry/</code> handoff, ever</strong>
 </li>
 </ol>
-<p>There is exactly <strong>one</strong> registry entrypoint for both layouts: <code><a href="reference/sync_study_to_registry.html">sync_study_to_registry()</a></code> / <code><a href="reference/register_study.html">register_study()</a></code>. Full study materials (<code>code/</code>, <code>data/</code>, <code>outputs/</code>, package source) are never copied into the registry repository — only the lightweight stub and <code>index.csv</code> row live there.</p>
+<p>There is exactly <strong>one</strong> registry entrypoint: <code><a href="reference/register_study.html">register_study()</a></code> (plus <code><a href="reference/refresh_registry.html">refresh_registry()</a></code> after batches). Full study materials are never copied into the registry repository — only the lightweight stub and <code>index.csv</code> row live there.</p>
 </div>
 <div class="section level2">
 <h2 id="developer-workflow">Developer workflow<a class="anchor" aria-label="anchor" href="#developer-workflow"></a>
 </h2>
-<div class="sourceCode" id="cb17"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/replicate-anything/replicateEverything</span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="bu">cd</span> replicateEverything</span></code></pre></div>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">test</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">check</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/replicate-anything/replicateEverything</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="bu">cd</span> replicateEverything</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">check</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Documentation site: <a href="https://replicate-anything.github.io/replicateEverything/">replicate-anything.github.io/replicateEverything</a></p>
 </div>
 <div class="section level2">
 <h2 id="shiny-demo-app">Shiny demo app<a class="anchor" aria-label="anchor" href="#shiny-demo-app"></a>
 </h2>
 <p>Try the <a href="https://shiny2.wzb.eu/ipi/replicate/" class="external-link">live demo</a> at WZB, or run the bundled app from an installed package:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/replicate-anything/replicateEverything" class="external-link">replicateEverything</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/run_shiny_app.html">run_shiny_app</a></span><span class="op">(</span><span class="op">)</span>                              <span class="co"># run from installed package</span></span>
 <span><span class="fu"><a href="reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/path/to/shiny/replicate"</span><span class="op">)</span> <span class="co"># materialize app.R + www/ for serving</span></span></code></pre></div>

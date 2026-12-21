@@ -3,8 +3,7 @@
 Reads `languages:`, `paper.dependencies`, `python_dependencies:`,
 `stata_packages:`, and `stata_deps_probe:` from the study
 `replication.yml` and probes the local R, Python, and Stata stack. Alias
-for
-[`study_system_compatibility()`](https://replicate-anything.github.io/replicateEverything/reference/study_system_compatibility.md).
+for `study_system_compatibility()`.
 
 ## Usage
 
@@ -43,8 +42,9 @@ check_study_compatibility(
 
 ## Value
 
-A `study_system_compatibility` list with `ready`, `install_needed`, and
-per-engine `dependencies`.
+A `study_system_compatibility` list with `ready`, `install_needed`,
+per-engine `dependencies`, and when not ready stable `message` / `error`
+fields (maintainer hint text) for Shiny and verification consumers.
 
 ## See also
 

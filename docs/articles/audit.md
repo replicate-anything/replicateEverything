@@ -2,7 +2,8 @@
 
 ## What `audit_everything()` does
 
-`audit_everything()` walks the [replication
+[`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md)
+walks the [replication
 registry](https://github.com/replicate-anything/registry) and attempts
 **every table and figure** in **each listed engine** (R and Stata where
 both exist). It is meant as a health check: some failures are expected
@@ -27,9 +28,9 @@ Key behaviour:
   short error / skip-reason snippet.
 - **Substantive checks** (default `substantive = TRUE`) — when a study
   defines `tests/substantive/<step_id>.R`, the audit compares replicated
-  estimates to published benchmarks (hybrid: optional `truth/<id>.csv` +
-  thin executor; see the [Folder replication
-  checklist](folder-replication-checklist.html#substantive-published-value-checks)).
+  estimates to published benchmarks in `truth/<id>.csv` (or the yaml
+  `truth:` path). See the [Folder replication
+  checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.html#substantive-published-value-checks).
   Failures appear as `[substantive]` in the printed summary. After
   upserting `audit_jobs.csv`, the audit **rewrites** each audited
   study’s `registry/exhibit_toc/<folder>.json` so Shiny blue ticks
@@ -41,6 +42,7 @@ Key behaviour:
   audit itself does not re-fetch related links per run.
 
 ``` r
+
 library(replicateEverything)
 
 # Point at a local monorepo checkout (optional)
@@ -86,6 +88,7 @@ Four public maintainer verbs cover registration and audit:
 | \[audit_report()\] | **Read-only** portfolio health from CSV / summary (no writes) |
 
 ``` r
+
 # Light refresh (no live engines)
 refresh_registry("registry")
 
@@ -102,6 +105,7 @@ audit_report("registry")
 ### Full portfolio vs add / refresh a subset
 
 ``` r
+
 # Full registry (every index row)
 audit <- audit_everything(patience = 20)
 
@@ -121,8 +125,10 @@ health bar is not empty before the first full audit. It does **not**
 execute replications: prior `audit_latest.rds`, bake timings / artifact
 mtimes fill missing rows; existing `source = "audit"` rows are kept.
 
-A normal `audit_everything()` already upserts and refreshes derived
-files; you do not need a separate rebuild after a live audit.
+A normal
+[`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md)
+already upserts and refreshes derived files; you do not need a separate
+rebuild after a live audit.
 
 ### `last_success_at`
 
@@ -144,12 +150,13 @@ time.
 | `audit_jobs.csv` | Full portfolio job history (canonical). Inspect or edit here. |
 | `audit_summary.json` | Baked counts + `progress` buckets for the **Shiny health bar**. Prefer this for first paint / lightweight consumers. |
 | `audit_latest.rds` | Full `audit_everything` object derived from the **entire** CSV (not just the last call’s subset). |
-| In-memory return of `audit_everything()` | **This run only** — if you passed `dois =` / `collections =`, `$results` and `$summary` cover that subset. Do not treat the return value as the portfolio when writing vignette snapshots or reports. |
+| In-memory return of [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md) | **This run only** — if you passed `dois =` / `collections =`, `$results` and `$summary` cover that subset. Do not treat the return value as the portfolio when writing vignette snapshots or reports. |
 
 For vignette or package snapshots, copy the registry RDS (full
 portfolio), not `saveRDS(audit)` from a filtered call:
 
 ``` r
+
 file.copy(
   file.path(getOption("replicateEverything.registry_root"), "audit_latest.rds"),
   "inst/vignette-data/audit_latest.rds",
@@ -159,22 +166,26 @@ file.copy(
 
 ## Quarto report
 
-The Quarto document in the registry repo still works the same way.
-Render it (or `scripts/run_audit.R`) to run a live audit and write the
-HTML report. After write, disk always holds the **full** portfolio CSV +
-derived JSON/RDS, even when params restrict `dois` / `collections`.
+The user-facing report is `registry/docs/audit_everything.html`,
+generated from `audit_everything.qmd`. After a successful registry store
+write — including a partial DOI audit — the package recompiles that HTML
+with `refresh: false`, so the render does not start a second live audit.
+If Quarto is missing, the audit still succeeds and a warning is printed.
+The HTML is generated, not hand-edited. A stale HTML date versus
+`last_checked_at` in `audit_jobs.csv` means the recompile hook failed.
 
 ``` r
-# Quarto report lives in the registry repo (sibling registry/ in a monorepo)
-quarto::quarto_render(audit_everything_qmd(), execute_params = list(patience = 20))
+
+# Live audit from R; the store write recompiles docs/audit_everything.html
+audit <- audit_everything(patience = 20)
+
+# HTML only, from saved jobs / RDS (no live run).
+# From the registry root:
+#   quarto render audit_everything.qmd --output-dir docs -P refresh:false
 quarto::quarto_render(
   audit_everything_qmd(),
-  execute_params = list(patience = 20, collections = "APSR")
+  execute_params = list(refresh = FALSE)
 )
-
-# Or: live R audit, then HTML from saved RDS (no second live run)
-# Rscript scripts/run_audit.R
-# quarto render audit_everything.qmd -P refresh:false
 ```
 
 ## Exhibit ticks after substantive audit
@@ -192,7 +203,7 @@ Registry jobs feed the prebuilt exhibit TOC at
 Partial truth coverage is enough for a blue tick on that exhibit.
 Details and contributor layout: [Folder replication checklist —
 Substantive
-checks](folder-replication-checklist.html#substantive-published-value-checks).
+checks](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.html#substantive-published-value-checks).
 
 ## Console progress tags (0.7.39)
 
@@ -218,8 +229,8 @@ After an audit (or seed + refresh) that you want on GitHub / Shiny:
 3.  `audit_latest.rds` — full snapshot
 4.  `exhibit_toc/*.json` — per-study exhibit audit status (not committed
     in study repos)
-5.  `audit_everything.html` (+ `audit_everything_files/` if present) —
-    only if you are publishing the Quarto report
+5.  `docs/audit_everything.html` — generated user-facing report (do not
+    hand-edit)
 
 Push the **registry** repository so remote consumers see the new
 summary. Optional: copy `audit_latest.rds` into
@@ -234,6 +245,7 @@ package (`inst/vignette-data/audit_latest.rds`). Set
 you intend to refresh that snapshot.
 
 ``` r
+
 audit <- if (run_live) {
   tryCatch({
     monorepo <- Sys.getenv("REPLICATE_MONOREPO", unset = "")
@@ -287,6 +299,7 @@ results <- audit$results
 | Audit finished                | 2026-07-29 11:10 |
 
 ``` r
+
 attempted <- sm$runs - (sm$skipped %||% 0L)
 if (attempted > 0) {
   pct <- round(100 * sm$success / attempted, 1)
@@ -298,6 +311,7 @@ if (attempted > 0) {
 ### Results by study
 
 ``` r
+
 if (!"skipped" %in% names(results)) {
   results$skipped <- FALSE
 }
@@ -486,6 +500,7 @@ for (study in studies) {
 ### Failures (concise)
 
 ``` r
+
 if (!"skipped" %in% names(results)) {
   results$skipped <- FALSE
 }
@@ -524,6 +539,7 @@ if (nrow(fails) == 0) {
 ### Skipped (incomplete / unavailable)
 
 ``` r
+
 if (!"skipped" %in% names(results)) {
   results$skipped <- FALSE
 }
@@ -566,6 +582,7 @@ Common reasons a run fails or times out:
 Re-run locally and refresh the package vignette snapshot:
 
 ``` r
+
 Sys.setenv(REPLICATE_AUDIT_LIVE = "true")
 options(
   replicateEverything.registry_root = "/path/to/replicate_everything/registry",
@@ -581,7 +598,7 @@ file.copy(
   overwrite = TRUE
 )
 
-# Full HTML report: quarto render audit_everything.qmd (in the registry repo)
+# Full HTML report: quarto render audit_everything.qmd --output-dir docs -P refresh:false
 ```
 
 After adding or updating registry stubs, maintainers typically run
@@ -589,6 +606,7 @@ After adding or updating registry stubs, maintainers typically run
 summary stay in sync:
 
 ``` r
+
 refresh_registry("../registry")                      # light
 refresh_registry("../registry", audit = TRUE, patience = 20)
 audit_report("../registry")

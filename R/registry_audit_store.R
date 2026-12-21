@@ -219,9 +219,20 @@ read_registry_audit_jobs <- function(registry_root = NULL) {
     error = function(e) NULL
   )
   if (is.null(raw)) {
+    # Mid-write / truncated CSV: retry once, then fail soft.
+    Sys.sleep(0.15)
+    raw <- tryCatch(
+      utils::read.csv(path, stringsAsFactors = FALSE, na.strings = c("NA", "")),
+      error = function(e) NULL
+    )
+  }
+  if (is.null(raw)) {
     return(empty_audit_jobs_df())
   }
-  normalize_audit_jobs_df(raw)
+  tryCatch(
+    normalize_audit_jobs_df(raw),
+    error = function(e) empty_audit_jobs_df()
+  )
 }
 
 #' Write audit jobs CSV atomically
@@ -661,6 +672,19 @@ write_derived_registry_audit_summary <- function(
       rm(list = ls(cache, all.names = TRUE), envir = cache)
     }
   }
+
+  # User-facing HTML is generated, not hand-edited. Recompile after every
+  # successful store write (full or partial). refresh:false — no second live audit.
+  tryCatch(
+    render_registry_audit_report(registry_root = registry_root, verbose = FALSE),
+    error = function(e) {
+      warning(
+        "Could not recompile registry audit report after store write: ",
+        conditionMessage(e),
+        call. = FALSE
+      )
+    }
+  )
 
   invisible(list(
     summary = summary_path,

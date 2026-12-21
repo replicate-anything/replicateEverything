@@ -11,6 +11,10 @@ Looks for \code{tests/substantive/<what>.R} defining
 \code{substantive_check_<what>()} or \code{substantive_check()}.
 Injects helpers: \code{check_glm_table_benchmark()},
 \code{load_step_truth()}, \code{resolve_step_truth_path()},
-\code{truth_expected_column()}, plus \code{study_root} / \code{step_id}.
+\code{truth_expected_column()}, \code{claim_matches()},
+\code{compare_truth_claims()}, \code{model_term_stat()}, plus
+\code{study_root} / \code{step_id}. Also sources study helpers from
+yaml \code{helpers:} or \code{code/helpers.R}, and
+\code{tests/substantive/helpers.R} when that default file exists.
 }
 \keyword{internal}

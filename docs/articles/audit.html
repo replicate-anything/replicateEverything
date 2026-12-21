@@ -118,14 +118,15 @@ flag, and a short error / skip-reason snippet.</li>
 <strong>Substantive checks</strong> (default
 <code>substantive = TRUE</code>) — when a study defines
 <code>tests/substantive/&lt;step_id&gt;.R</code>, the audit compares
-replicated estimates to published benchmarks (hybrid: optional
-<code>truth/&lt;id&gt;.csv</code> + thin executor; see the <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
-replication checklist</a>). Failures appear as
-<code>[substantive]</code> in the printed summary. After upserting
-<code>audit_jobs.csv</code>, the audit <strong>rewrites</strong> each
-audited study’s <code>registry/exhibit_toc/&lt;folder&gt;.json</code> so
-Shiny blue ticks (<code>verified</code> / <code>substantive_ok</code>)
-refresh without a separate bake.</li>
+replicated estimates to published benchmarks in
+<code>truth/&lt;id&gt;.csv</code> (or the yaml <code>truth:</code>
+path). See the <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
+replication checklist</a>. Failures appear as <code>[substantive]</code>
+in the printed summary. After upserting <code>audit_jobs.csv</code>, the
+audit <strong>rewrites</strong> each audited study’s
+<code>registry/exhibit_toc/&lt;folder&gt;.json</code> so Shiny blue
+ticks (<code>verified</code> / <code>substantive_ok</code>) refresh
+without a separate bake.</li>
 <li>
 <strong>Related studies</strong> are compiled when the registry
 index is rebuilt ([refresh_registry()] / internal index build): upstream
@@ -341,9 +342,9 @@ write the HTML report. After write, disk always holds the
 restrict <code>dois</code> / <code>collections</code>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Quarto report lives in the registry repo (sibling registry/ in a monorepo)</span></span>
-<span><span class="fu">quarto</span><span class="fu">::</span><span class="fu"><a href="https://quarto-dev.github.io/quarto-r/reference/quarto_render.html" class="external-link">quarto_render</a></span><span class="op">(</span><span class="fu"><a href="../reference/audit_everything_qmd.html">audit_everything_qmd</a></span><span class="op">(</span><span class="op">)</span>, execute_params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>patience <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">quarto</span><span class="fu">::</span><span class="fu"><a href="https://quarto-dev.github.io/quarto-r/reference/quarto_render.html" class="external-link">quarto_render</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/audit_everything_qmd.html">audit_everything_qmd</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span><span class="fu">quarto</span><span class="fu">::</span><span class="fu">quarto_render</span><span class="op">(</span><span class="fu">audit_everything_qmd</span><span class="op">(</span><span class="op">)</span>, execute_params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>patience <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">quarto</span><span class="fu">::</span><span class="fu">quarto_render</span><span class="op">(</span></span>
+<span>  <span class="fu">audit_everything_qmd</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  execute_params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>patience <span class="op">=</span> <span class="fl">20</span>, collections <span class="op">=</span> <span class="st">"APSR"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -551,7 +552,7 @@ only when you intend to refresh that snapshot.</p>
 </tbody>
 </table>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">attempted</span> <span class="op">&lt;-</span> <span class="va">sm</span><span class="op">$</span><span class="va">runs</span> <span class="op">-</span> <span class="op">(</span><span class="va">sm</span><span class="op">$</span><span class="va">skipped</span> <span class="op"><a href="../reference/grapes-or-or-grapes.html">%||%</a></span> <span class="fl">0L</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">attempted</span> <span class="op">&lt;-</span> <span class="va">sm</span><span class="op">$</span><span class="va">runs</span> <span class="op">-</span> <span class="op">(</span><span class="va">sm</span><span class="op">$</span><span class="va">skipped</span> <span class="op">%||%</span> <span class="fl">0L</span><span class="op">)</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="va">attempted</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">pct</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">sm</span><span class="op">$</span><span class="va">success</span> <span class="op">/</span> <span class="va">attempted</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"**Pass rate (excluding skipped):** %s%%\n"</span>, <span class="va">pct</span><span class="op">)</span><span class="op">)</span></span>
@@ -569,7 +570,7 @@ only when you intend to refresh that snapshot.</p>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">study</span> <span class="kw">in</span> <span class="va">studies</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n\n#### "</span>, <span class="va">study</span>, <span class="st">"\n\n"</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span>
 <span>  <span class="va">sub</span> <span class="op">&lt;-</span> <span class="va">results</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">title</span> <span class="op">==</span> <span class="va">study</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
-<span>  <span class="va">sub</span><span class="op">$</span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu">replicateEverything</span><span class="fu">:::</span><span class="fu"><a href="../reference/audit_result_status.html">audit_result_status</a></span><span class="op">(</span></span>
+<span>  <span class="va">sub</span><span class="op">$</span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu">replicateEverything</span><span class="fu">:::</span><span class="fu">audit_result_status</span><span class="op">(</span></span>
 <span>    <span class="va">sub</span><span class="op">$</span><span class="va">success</span>, <span class="va">sub</span><span class="op">$</span><span class="va">timed_out</span>, <span class="va">sub</span><span class="op">$</span><span class="va">skipped</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">sub</span><span class="op">$</span><span class="va">seconds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sub</span><span class="op">$</span><span class="va">seconds</span><span class="op">)</span>, <span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sub</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
@@ -1648,7 +1649,7 @@ sympathetic and unsympathetic respondents</td>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"All recorded runnable jobs succeeded (or were skipped).\n"</span><span class="op">)</span></span>
 <span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
 <span>  <span class="va">fails</span><span class="op">$</span><span class="va">seconds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">fails</span><span class="op">$</span><span class="va">seconds</span><span class="op">)</span>, <span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fails</span><span class="op">$</span><span class="va">seconds</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">fails</span><span class="op">$</span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu">replicateEverything</span><span class="fu">:::</span><span class="fu"><a href="../reference/audit_result_status.html">audit_result_status</a></span><span class="op">(</span></span>
+<span>  <span class="va">fails</span><span class="op">$</span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu">replicateEverything</span><span class="fu">:::</span><span class="fu">audit_result_status</span><span class="op">(</span></span>
 <span>    <span class="va">fails</span><span class="op">$</span><span class="va">success</span>, <span class="va">fails</span><span class="op">$</span><span class="va">timed_out</span>, <span class="va">fails</span><span class="op">$</span><span class="va">skipped</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">show</span> <span class="op">&lt;-</span> <span class="va">fails</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>

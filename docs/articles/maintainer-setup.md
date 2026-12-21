@@ -11,6 +11,7 @@ Before running tables or figures, confirm the machine matches what
 `replication.yml` declares:
 
 ``` r
+
 check_study_compatibility("10.1017/S0003055426101749")
 ```
 
@@ -27,6 +28,7 @@ Use **one function** for registry studies (R packages, Python pip, Stata
 `install_stata_deps.do`):
 
 ``` r
+
 install_dependencies("10.1017/S0003055426101749")
 install_dependencies("10.1371/journal.pone.0278337")
 install_dependencies("path/to/study-repo")
@@ -45,14 +47,16 @@ paper:
     # or: url: https://example.com/pkg_1.0.tar.gz
 ```
 
-`install_dependencies()` prompts before installing declared GitHub/URL
-sources in an interactive session; non-interactive sessions fail with a
-clear message instead of silent-installing. Live Run still probes only.
+[`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
+prompts before installing declared GitHub/URL sources in an interactive
+session; non-interactive sessions fail with a clear message instead of
+silent-installing. Live Run still probes only.
 
 This does **not** rebuild display artifacts — only dependencies. After
 setup, build artifacts with:
 
 ``` r
+
 build_study_outputs("path/to/study", install_deps = TRUE)
 ```
 
@@ -64,6 +68,7 @@ another path.
 On a shared audit or Shiny server, run once:
 
 ``` r
+
 install_dependencies("everywhere")
 ```
 
@@ -72,8 +77,9 @@ studies continue.
 
 ## Point R at Python and Stata permanently
 
-Session `options()` are not the right place for production servers. Set
-environment variables in **`~/.Renviron`** and restart R:
+Session [`options()`](https://rdrr.io/r/base/options.html) are not the
+right place for production servers. Set environment variables in
+**`~/.Renviron`** and restart R:
 
 ``` text
 PYTHON=C:/Users/you/AppData/Local/Python/pythoncore-3.14-64/python.exe
@@ -96,7 +102,9 @@ Priority order:
 
 ## What happens on Run
 
-When a reader calls `run_replication()` or Shiny **Run**, the package:
+When a reader calls
+[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
+or Shiny **Run**, the package:
 
 1.  Checks declared dependencies
     (`assert_study_ready_for_replication()`).
@@ -104,9 +112,11 @@ When a reader calls `run_replication()` or Shiny **Run**, the package:
 3.  Runs the replication **without** installing packages.
 
 Maintainers see the same hint text in the console, in Shiny modals, and
-via `maintainer_dependency_hint()`:
+via
+[`maintainer_dependency_hint()`](https://replicate-anything.github.io/replicateEverything/reference/maintainer_dependency_hint.md):
 
 ``` r
+
 maintainer_dependency_hint("10.1017/S0003055426101749")
 ```
 
@@ -126,6 +136,7 @@ study repo.
 Point R at your monorepo checkout:
 
 ``` r
+
 options(replicateEverything.registry_root = "../registry")
 ```
 
@@ -134,6 +145,7 @@ optionally bakes) then writes `registry/studies/<folder>.yml` and
 rebuilds `index.csv`:
 
 ``` r
+
 register_study(
   "../rep-10.1177-00491241211036161",
   registry_root = "../registry",
@@ -146,6 +158,7 @@ register_study(
 the health-bar summary:
 
 ``` r
+
 refresh_registry("../registry")
 ```
 
@@ -153,6 +166,7 @@ refresh_registry("../registry")
 DOIs):
 
 ``` r
+
 refresh_registry("../registry", audit = TRUE, patience = 20)
 refresh_registry("../registry", audit = "10.1177/00491241211036161")
 ```
@@ -167,9 +181,11 @@ After upsert, \[audit_everything()\] (and live \[refresh_registry()\])
 rewrite `registry/exhibit_toc/<folder>.json` — exhibit audit status
 lives in the **registry**, not in the study repo. Prefer
 \[refresh_registry()\] for the light path; commit `audit_jobs.csv`,
-`exhibit_toc/`, the derived JSON and RDS (and the Quarto HTML if you
-publish the registry report). See `vignette("audit")` and
-`registry/guides/registry-management.md`.
+`exhibit_toc/`, the derived JSON and RDS, and generated
+`docs/audit_everything.html`. The HTML is recompiled after each audit
+store write. See
+[`vignette("audit")`](https://replicate-anything.github.io/replicateEverything/articles/audit.md)
+and `registry/guides/registry-management.md`.
 
 ## Check precomputed outputs
 
@@ -178,6 +194,7 @@ exists on disk (Shiny **Display** mode). This does **not** run live
 replications.
 
 ``` r
+
 validate_outputs(location = "../rep-10.1177-00491241211036161")
 validate_outputs("10.1177/00491241211036161", what = "everything")
 ```
@@ -185,6 +202,7 @@ validate_outputs("10.1177/00491241211036161", what = "everything")
 Registry-wide check from a monorepo checkout:
 
 ``` r
+
 options(replicateEverything.registry_root = "../registry")
 validate_outputs(doi = "everywhere", what = "everything")
 ```

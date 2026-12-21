@@ -40,7 +40,8 @@ CSV after the audit completes (one-DOI audits do not wipe other studies).
 Also rewrites each audited study's
 \code{registry/exhibit_toc/<folder>.json} when a study checkout is
 discoverable for yaml structure (Shiny blue ticks from
-\code{substantive_ok}).}
+\code{substantive_ok}). After the store write, recompiles
+\code{docs/audit_everything.html} from saved jobs (no second live audit).}
 
 \item{substantive}{Logical. When \code{TRUE} (default), run published-value
 checks from \code{tests/substantive/<step_id>.R} when a study defines them
@@ -59,10 +60,12 @@ results are returned in a concise data frame. Yaml steps marked
 \code{data_unavailable:} gap) are recorded as \strong{Skipped} with a reason
 and are not executed. Each runnable job is halted after \code{patience}
 seconds (the audit cap); timeout rows record \code{timeout_seconds} and an
-explicit audit-cap message. For a full HTML report, render
-\code{audit_everything.qmd} in the
-\href{https://github.com/replicate-anything/registry}{registry repository} (see
-\code{\link[=audit_everything_qmd]{audit_everything_qmd()}}).
+explicit audit-cap message. After a successful registry store write
+(full or partial), the package recompiles the user-facing HTML report
+with Quarto (\code{refresh: false}). The report lives at
+\code{docs/audit_everything.html} in the
+\href{https://github.com/replicate-anything/registry}{registry repository}
+(see \code{\link[=audit_everything_qmd]{audit_everything_qmd()}}).
 }
 \examples{
 \dontrun{

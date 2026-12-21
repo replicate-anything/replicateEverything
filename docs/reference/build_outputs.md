@@ -72,8 +72,7 @@ build_outputs(
 - only_missing:
 
   Logical. When `TRUE`, skip replications whose artifacts already exist
-  (see
-  [`artifact_available()`](https://replicate-anything.github.io/replicateEverything/reference/artifact_available.md)).
+  (see `artifact_available()`).
 
 - force_prep:
 

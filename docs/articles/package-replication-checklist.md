@@ -12,10 +12,10 @@ Package-style repos are handled by that yaml mapping. They are not a
 second checklist and not a contributor choice.
 
 Use
-`vignette("folder-replication-checklist", package = "replicateEverything")`
+[`vignette("folder-replication-checklist", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md)
 for the checklist, then `check_and_bake_study(".")` and a maintainer
-`register_study()`. From a checked-out study, run
-`run_replication("local", "tab_1")`.
+[`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md).
+From a checked-out study, run `run_replication("local", "tab_1")`.
 
 The PLOS ONE vaccine-solidarity repo
 ([rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337))

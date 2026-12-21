@@ -10,39 +10,10 @@
 You can use it from `R` or your
 [browser](https://shiny2.wzb.eu/ipi/replicate/).
 
-<style>
-.tldr-box, .note-box {
-  border: 1px solid #e0e0e0;
-  border-radius: 10px;
-  padding: 1.1em 1.3em;
-  margin: 1.6em 0 2em 0;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.10);
-  background: #fbfbfb;
-}
-.note-box {
-  border-left: 4px solid #0d6efd;
-  background: #f8fbff;
-}
-.tldr-box .tldr-label,
-.note-box .note-label {
-  font-weight: 600;
-  font-size: 1.05em;
-  margin-bottom: 0.6em;
-  letter-spacing: 0.01em;
-}
-.note-box p:last-child {
-  margin-bottom: 0;
-}
-</style>
-
-<div class="tldr-box">
-
-<p class="tldr-label">
-
 TL;DR — just do this
-</p>
 
 ``` r
+
 # Figure 4 from Jiang and Yang (2026)
 replicateEverything::run_replication(
   doi = "10.1017/s0003055426101749",
@@ -50,9 +21,7 @@ replicateEverything::run_replication(
 )
 ```
 
-<img src="figures/jiang_fig_4.png" alt="" width="1200" style="display: block; margin: auto auto auto 0;" />
-
-</div>
+![](figures/jiang_fig_4.png)
 
 ## Why bother?
 
@@ -75,12 +44,7 @@ stronger, we think, as models get better at improvising.
 
 So this is an attempt to keep humans in the loop.
 
-<div class="note-box">
-
-<p class="note-label">
-
 Relation with existing repositories
-</p>
 
 **replicateEverything does not replace** long-term structured
 repositories such as ICPSR, OSI, and Dataverse. You can think of it as
@@ -89,7 +53,7 @@ point where `replicateEverything` simply reads from existing
 repositories directly.
 
 For preparing a deposit, the guidance in [AEA Data Editor
-guidance](https://replicate-anything.github.io/replicateEverything/articles/https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.md)
+guidance](https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html)
 and the [Data and Code Availability
 Standard](https://datacodestandard.org/) (data–code separation and
 related rules) is excellent. However, in addition we want to be sure we
@@ -97,8 +61,6 @@ have want a common, machine-readable layout that is legible to humans.
 For this, we ask for two things: data/analysis packaged into human
 consumable steps and a `replication.yml` that provides a machine
 readable roadmap.
-
-</div>
 
 Here’s a walk through of the main elements plus the bells and whistles.
 
@@ -109,6 +71,7 @@ studies with lightweight stubs; code and data live in linked study
 repos. The index is still small — but you can browse what is there:
 
 ``` r
+
 library(replicateEverything)
 head(load_index()[, c("doi", "title", "year")])
 ```
@@ -129,6 +92,7 @@ maintaining.
 Pass a DOI and a step id (`fig_1`, `tab_1`, …):
 
 ``` r
+
 library(replicateEverything)
 
 # Replicate table 1 assuming any parent steps have already been run
@@ -148,9 +112,11 @@ run_replication(
 # Running step: tab_1
 ```
 
-`list_replications()` shows what you can run from a given study:
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
+shows what you can run from a given study:
 
 ``` r
+
 list_replications("10.1017/S0003055403000534")
 # Replications: Ethnicity, Insurgency, and Civil War [10.1017/s0003055403000534]
 # id          type   engine  label
@@ -162,6 +128,7 @@ Run from top to bottom to get a list of all objects created including
 all intermediate datasets.
 
 ``` r
+
 run_replication("10.1017/S0003055403000534", what = "everything")
 ```
 
@@ -178,6 +145,7 @@ default returns raw analysis objects (models, `ggplot`s, and so on).
 You can pull the script any time:
 
 ``` r
+
 get_code("10.1017/S0003055403000534", "tab_1")
 ```
 
@@ -213,6 +181,7 @@ graph from `replication.yml` so you can start from prepared data or from
 scratch.
 
 ``` r
+
 describe_study_dag("10.1017/S0003055403000534")
 ```
 
@@ -226,14 +195,16 @@ upstream steps without duplicating code.
 You want to re-analyze a study with minimal alterations? Extension
 studies set `paper.extends` and `inherit:` steps. Inherited prep runs in
 the base repo; new analysis reads base `outputs/`. Details:
-`vignette("reanalysis-studies")`.
+[`vignette("reanalysis-studies")`](https://replicate-anything.github.io/replicateEverything/articles/reanalysis-studies.md).
 
 ### Many languages, one entry point
 
 Studies may mix R, Stata, and Python. Pick the engine with `language =`
-when both exist. See `vignette("stata-replications")`.
+when both exist. See
+[`vignette("stata-replications")`](https://replicate-anything.github.io/replicateEverything/articles/stata-replications.md).
 
 ``` r
+
 # Stata when both engines exist:
 run_replication(
   doi = "10.1257/aer.91.5.1369",
@@ -263,6 +234,7 @@ The registry rows carry `collections` tags (`APSR`, `PED`, `IPI`,
 study in a collection:
 
 ``` r
+
 audit_everything(patience = 20, collections = "APSR")
 ```
 
@@ -277,6 +249,7 @@ often an agent with the package **skills** — markdown playbooks shipped
 in `inst/ai/skills/`:
 
 ``` r
+
 ai_skills()
 # folder-replication       — generic study repo (yaml maps remapped paths)
 # dataverse-to-replicate-everything — Harvard Dataverse replication deposits
@@ -285,8 +258,9 @@ ai_skills()
 Point Cursor (or another agent) at the skill, give it your replication
 folder, and ask it to produce `replication.yml` with a `steps:` DAG,
 `outputs/` paths, and tests. A registry maintainer syncs the stub after
-`check_and_bake_study()`. The skills spell out layout, dependency
-probing, substantive tests, and validation.
+[`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md).
+The skills spell out layout, dependency probing, substantive tests, and
+validation.
 
 Practical tips without an agent:
 
@@ -294,10 +268,11 @@ Practical tips without an agent:
     pipeline (what reads what) before you yaml it.
 2.  **One script per step**; declare inputs, outputs, and parents in
     `steps:`.
-3.  **Run** `check_and_bake_study()` before opening a registry PR.
-4.  **Add substantive checks** (`truth/` + thin `tests/substantive/`, or
-    inline like Fearon & Laitin `tab_1`) — see the folder checklist
-    guide.
+3.  **Run**
+    [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
+    before opening a registry PR.
+4.  **Add substantive checks** (`truth/<step_id>.csv` + thin
+    `tests/substantive/<step_id>.R`) — see the folder checklist guide.
 
 Skill files live at
 `system.file("ai/skills", package = "replicateEverything")` after
@@ -307,15 +282,15 @@ install.
 
 | If you want to… | Read |
 |----|----|
-| Tour every main function | `vignette("meet-the-functions")` |
-| Run examples from code | `vignette("replication-example")` |
-| Build or migrate a study | `vignette("folder-replication-checklist")` |
+| Tour every main function | [`vignette("meet-the-functions")`](https://replicate-anything.github.io/replicateEverything/articles/meet-the-functions.md) |
+| Run examples from code | [`vignette("replication-example")`](https://replicate-anything.github.io/replicateEverything/articles/replication-example.md) |
+| Build or migrate a study | [`vignette("folder-replication-checklist")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md) |
 | Onboard a Harvard Dataverse deposit | skill `dataverse-to-replicate-everything` |
-| Add a reanalysis repo | `vignette("reanalysis-studies")` |
-| Use Stata (or bilingual R/Stata) | `vignette("stata-replications")` |
-| Browse and run in the browser | `vignette("shiny-app")` |
-| Audit the whole registry | `vignette("audit")` |
-| Install dependencies on a server | `vignette("maintainer-setup")` |
+| Add a reanalysis repo | [`vignette("reanalysis-studies")`](https://replicate-anything.github.io/replicateEverything/articles/reanalysis-studies.md) |
+| Use Stata (or bilingual R/Stata) | [`vignette("stata-replications")`](https://replicate-anything.github.io/replicateEverything/articles/stata-replications.md) |
+| Browse and run in the browser | [`vignette("shiny-app")`](https://replicate-anything.github.io/replicateEverything/articles/shiny-app.md) |
+| Audit the whole registry | [`vignette("audit")`](https://replicate-anything.github.io/replicateEverything/articles/audit.md) |
+| Install dependencies on a server | [`vignette("maintainer-setup")`](https://replicate-anything.github.io/replicateEverything/articles/maintainer-setup.md) |
 
 Live app:
 [shiny2.wzb.eu/ipi/replicate/](https://shiny2.wzb.eu/ipi/replicate/).

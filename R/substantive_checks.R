@@ -115,15 +115,14 @@ substantive_check_path <- function(study_root, what) {
 
 #' Resolve a step's machine-readable truth table path
 #'
-#' Lookup order:
+#' Lookup:
 #' \enumerate{
-#'   \item Explicit \code{truth:} on the step in \code{replication.yml}
-#'   \item Default \code{truth/<what>.csv}
+#'   \item If the step yaml sets \code{truth:}, that path only
+#'   \item Otherwise the default \code{truth/<what>.csv}
 #' }
 #' If the CSV is not at the default, yaml must name it. The runner does not
-#' search other folders.
-#' Truth tables are optional when expectations are embedded in the substantive
-#' script (generated Coppock tribble wrappers).
+#' search the tree and does not fall back to \code{ground_truth/} unless yaml
+#' names that file.
 #'
 #' @param study_root Study repository root.
 #' @param what Replication step id.
@@ -152,27 +151,24 @@ resolve_step_truth_path <- function(study_root, what, meta = NULL) {
       if (!identical(sid, as.character(what))) {
         next
       }
-      cand <- st$truth %||% st$truth_file %||% st$ground_truth %||% ""
+      cand <- st$truth %||% ""
       step_truth <- as.character(cand[[1]] %||% cand %||% "")
       break
     }
   }
-  candidates <- character(0)
   if (nzchar(trimws(step_truth))) {
-    p <- step_truth
-    if (!grepl("^(https?:|/|[A-Za-z]:)", p)) {
-      p <- file.path(root, p)
+    path <- step_truth
+    if (!grepl("^(https?:|/|[A-Za-z]:)", path)) {
+      path <- file.path(root, path)
     }
-    candidates <- c(candidates, p)
-  }
-  candidates <- c(
-    candidates,
-    file.path(root, "truth", paste0(what, ".csv"))
-  )
-  for (path in candidates) {
-    if (nzchar(path) && file.exists(path)) {
+    if (file.exists(path)) {
       return(normalizePath(path, winslash = "/", mustWork = FALSE))
     }
+    return("")
+  }
+  path <- file.path(root, "truth", paste0(what, ".csv"))
+  if (file.exists(path)) {
+    return(normalizePath(path, winslash = "/", mustWork = FALSE))
   }
   ""
 }
@@ -194,15 +190,15 @@ load_step_truth <- function(study_root, what, meta = NULL) {
 
 #' Choose the expected-value column for dual or single truth tables
 #'
-#' Prefers \code{value_corrected} / \code{value_published} when present;
-#' falls back to a single \code{value} column. Studies without dual truth
-#' need only \code{value} (or \code{value_published}).
+#' Canonical tables use \code{value_published}. Add \code{value_corrected} only
+#' when an erratum exists. Default mode is \code{published}. A legacy
+#' \code{value} column is accepted when \code{value_published} is absent.
 #'
 #' @param truth_df Truth table data frame.
-#' @param truth \code{"corrected"} (default) or \code{"published"}.
+#' @param truth \code{"published"} (default) or \code{"corrected"}.
 #' @return Column name (character scalar).
 #' @keywords internal
-truth_expected_column <- function(truth_df, truth = c("corrected", "published")) {
+truth_expected_column <- function(truth_df, truth = c("published", "corrected")) {
   truth <- match.arg(truth)
   if (is.null(truth_df) || !is.data.frame(truth_df)) {
     stop("truth_df must be a data frame.", call. = FALSE)
@@ -215,16 +211,136 @@ truth_expected_column <- function(truth_df, truth = c("corrected", "published"))
       !"value_corrected" %in% names(truth_df)) {
     return("value_published")
   }
-  if ("value" %in% names(truth_df)) {
-    return("value")
-  }
   if ("value_published" %in% names(truth_df)) {
     return("value_published")
   }
+  if ("value" %in% names(truth_df)) {
+    return("value")
+  }
   stop(
-    "Truth table needs value, value_published, and/or value_corrected columns.",
+    "Truth table needs a value_published column (value_corrected only when an erratum exists).",
     call. = FALSE
   )
+}
+
+#' Whether a replicated number matches a published claim
+#'
+#' Uses \code{tolerance} when finite; otherwise rounds both sides to
+#' \code{digits} when that is a non-negative integer; otherwise uses a tight
+#' numeric equality.
+#'
+#' @param got Replicated value.
+#' @param expected Published (or corrected) value.
+#' @param digits Optional printed decimal places.
+#' @param tolerance Optional absolute tolerance.
+#' @return Logical scalar.
+#' @keywords internal
+claim_matches <- function(got, expected, digits = NA, tolerance = NA) {
+  got_num <- suppressWarnings(as.numeric(got))
+  exp_num <- suppressWarnings(as.numeric(expected))
+  if (!is.finite(got_num) || !is.finite(exp_num)) {
+    return(FALSE)
+  }
+  tol <- suppressWarnings(as.numeric(tolerance))
+  dig <- suppressWarnings(as.integer(digits))
+  if (length(tol) == 1L && is.finite(tol) && tol >= 0 && abs(got_num - exp_num) <= tol) {
+    return(TRUE)
+  }
+  if (length(dig) == 1L && is.finite(dig) && dig >= 0L) {
+    fmt <- paste0("%.", dig, "f")
+    return(identical(sprintf(fmt, got_num), sprintf(fmt, exp_num)))
+  }
+  isTRUE(all.equal(got_num, exp_num, tolerance = 1e-8))
+}
+
+#' Compare extracted estimates to a truth table
+#'
+#' Stops with claim ids on mismatch. Partial tables are allowed: only the
+#' rows in \code{truth_df} are checked.
+#'
+#' @param truth_df Truth table from [load_step_truth()].
+#' @param extracted Numeric vector aligned with rows of \code{truth_df}.
+#' @param truth \code{"published"} (default) or \code{"corrected"}.
+#' @param label Short label used in the error message.
+#' @return Invisibly \code{TRUE} on success.
+#' @keywords internal
+compare_truth_claims <- function(
+  truth_df,
+  extracted,
+  truth = c("published", "corrected"),
+  label = "Published benchmark"
+) {
+  truth <- match.arg(truth)
+  if (is.null(truth_df) || !is.data.frame(truth_df)) {
+    stop("truth_df must be a data frame.", call. = FALSE)
+  }
+  if (!nrow(truth_df)) {
+    stop("Truth table has no claims to check.", call. = FALSE)
+  }
+  extracted <- suppressWarnings(as.numeric(extracted))
+  if (length(extracted) != nrow(truth_df)) {
+    stop(
+      "extracted must have one value per truth-table row (",
+      nrow(truth_df),
+      ").",
+      call. = FALSE
+    )
+  }
+  col <- truth_expected_column(truth_df, truth)
+  ids <- if ("claim_id" %in% names(truth_df)) {
+    as.character(truth_df$claim_id)
+  } else {
+    as.character(seq_len(nrow(truth_df)))
+  }
+  digits <- if ("digits" %in% names(truth_df)) truth_df$digits else rep(NA, nrow(truth_df))
+  tolerance <- if ("tolerance" %in% names(truth_df)) {
+    truth_df$tolerance
+  } else {
+    rep(NA, nrow(truth_df))
+  }
+  bad <- which(!vapply(seq_len(nrow(truth_df)), function(i) {
+    claim_matches(
+      extracted[[i]],
+      truth_df[[col]][[i]],
+      digits = digits[[i]],
+      tolerance = tolerance[[i]]
+    )
+  }, logical(1)))
+  if (!length(bad)) {
+    return(invisible(TRUE))
+  }
+  lines <- vapply(bad, function(i) {
+    sprintf(
+      " - %s: expected %s, got %s",
+      ids[[i]],
+      as.character(truth_df[[col]][[i]]),
+      format(extracted[[i]], digits = 6, scientific = FALSE)
+    )
+  }, character(1))
+  stop(label, " check failed:\n", paste(lines, collapse = "\n"), call. = FALSE)
+}
+
+#' Extract a coefficient, SE, or N from a fitted model
+#'
+#' @param model Fitted model object.
+#' @param term Coefficient name.
+#' @param statistic One of \code{coef}, \code{se}, or \code{nobs}.
+#' @return Numeric scalar.
+#' @keywords internal
+model_term_stat <- function(model, term, statistic) {
+  if (identical(as.character(statistic), "nobs")) {
+    return(as.numeric(stats::nobs(model)))
+  }
+  if (!term %in% names(stats::coef(model))) {
+    stop("Term ", shQuote(term), " not in model coefficients.", call. = FALSE)
+  }
+  if (identical(as.character(statistic), "coef")) {
+    return(unname(stats::coef(model)[[term]]))
+  }
+  if (identical(as.character(statistic), "se")) {
+    return(unname(sqrt(diag(stats::vcov(model)))[[term]]))
+  }
+  stop("Unknown model statistic: ", statistic, call. = FALSE)
 }
 
 #' Optional yaml \code{truth_mode:} for a step (\code{published} / \code{corrected})
@@ -261,13 +377,43 @@ resolve_step_truth_mode <- function(study_root, what, meta = NULL) {
   NULL
 }
 
+#' Source study helpers into a substantive-check environment
+#'
+#' Analysis helpers: yaml \code{helpers:} when set, otherwise
+#' \code{code/helpers.R} if that file exists. Shared check helpers:
+#' \code{tests/substantive/helpers.R} when present. Missing yaml paths
+#' error. The loader does not search the tree.
+#'
+#' @keywords internal
+source_substantive_check_helpers <- function(study_root, env, meta = NULL) {
+  root <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
+  if (is.null(meta)) {
+    yml <- file.path(root, "replication.yml")
+    if (file.exists(yml)) {
+      meta <- tryCatch(yaml::read_yaml(yml), error = function(e) NULL)
+    }
+  }
+  ctx <- list(local_root = root)
+  source_study_helpers(meta, ctx, env, install_deps = FALSE)
+
+  default_check_helpers <- file.path(root, "tests", "substantive", "helpers.R")
+  if (file.exists(default_check_helpers)) {
+    source_replication_functions(default_check_helpers, env, install_deps = FALSE)
+  }
+  invisible(env)
+}
+
 #' Load a study substantive-check function, if defined
 #'
 #' Looks for \code{tests/substantive/<what>.R} defining
 #' \code{substantive_check_<what>()} or \code{substantive_check()}.
 #' Injects helpers: \code{check_glm_table_benchmark()},
 #' \code{load_step_truth()}, \code{resolve_step_truth_path()},
-#' \code{truth_expected_column()}, plus \code{study_root} / \code{step_id}.
+#' \code{truth_expected_column()}, \code{claim_matches()},
+#' \code{compare_truth_claims()}, \code{model_term_stat()}, plus
+#' \code{study_root} / \code{step_id}. Also sources study helpers from
+#' yaml \code{helpers:} or \code{code/helpers.R}, and
+#' \code{tests/substantive/helpers.R} when that default file exists.
 #'
 #' @keywords internal
 load_substantive_check_fn <- function(study_root, what) {
@@ -287,6 +433,9 @@ load_substantive_check_fn <- function(study_root, what) {
     load_step_truth(env$study_root, what, meta = meta)
   }
   env$truth_expected_column <- truth_expected_column
+  env$claim_matches <- claim_matches
+  env$compare_truth_claims <- compare_truth_claims
+  env$model_term_stat <- model_term_stat
   # Studies often resolve shared helpers via REPLICATE_STUDY_ROOT / getwd().
   root_norm <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
   old_root <- Sys.getenv("REPLICATE_STUDY_ROOT", unset = NA)
@@ -300,6 +449,18 @@ load_substantive_check_fn <- function(study_root, what) {
       }
     },
     add = TRUE
+  )
+  tryCatch(
+    source_substantive_check_helpers(study_root, env),
+    error = function(e) {
+      stop(
+        "Could not source substantive helpers for ",
+        study_root,
+        ": ",
+        conditionMessage(e),
+        call. = FALSE
+      )
+    }
   )
   tryCatch(
     sys.source(path, envir = env, keep.source = FALSE),
@@ -371,7 +532,7 @@ append_substantive_check_rows <- function(
             "Recommended: tests/substantive/", rid,
             ".R defining substantive_check_", rid,
             "() — compare replicated estimates to published values ",
-            "(see Fearon & Laitin tab_1)"
+            "(see vignette folder-replication-checklist)"
           )
         )
       )
@@ -438,10 +599,10 @@ substantive_check_study_root <- function(doi, repo = NULL, folder = NULL) {
 #' Run a study substantive check on a replication result
 #'
 #' Calls \code{substantive_check_<what>(object)} (or \code{substantive_check()}).
-#' When the study function declares a \code{truth=} formal (Coppock dual-truth
-#' API), the package passes \code{truth} if supplied or if the step yaml sets
-#' \code{truth_mode:}; otherwise the one-argument call uses the study default
-#' (Coppock: corrected).
+#' When the study function declares a \code{truth=} formal, the package passes
+#' \code{truth} if supplied or if the step yaml sets \code{truth_mode:}.
+#' Otherwise the one-argument call uses the study default. Dual-truth mode is
+#' for errata; the package default is published.
 #'
 #' @param object Analysis object returned by [render_replication()].
 #' @param doi Study DOI or registry handle.
@@ -514,6 +675,6 @@ invoke_substantive_check_fn <- function(fn, object, truth = NULL) {
   if (!is.null(truth) && "truth" %in% fmls) {
     return(fn(object, truth = truth))
   }
-  # One-arg call: Coppock defaults truth via match.arg(c("corrected","published"))
+  # One-arg call: study default (dual-truth scripts may default internally)
   fn(object)
 }

@@ -42,6 +42,122 @@ declared_data_entries <- function(meta) {
   out
 }
 
+#' Repo-relative paths listed in yaml \code{dataverse.files} / \code{data_files}
+#' @keywords internal
+declared_data_paths <- function(meta) {
+  entries <- declared_data_entries(meta)
+  if (!length(entries)) {
+    return(character(0))
+  }
+  paths <- vapply(
+    entries,
+    function(e) gsub("\\\\", "/", as.character(e$path %||% "")),
+    character(1)
+  )
+  unique(paths[nzchar(paths)])
+}
+
+#' Declared remote inputs that are absent or empty under \code{study_root}
+#'
+#' GitHub clones often omit gitignored \code{original/} (and similar) even when
+#' a tracked producer sink such as \code{outputs/deposit.csv} is present.
+#' @param meta Parsed replication metadata.
+#' @param study_root Local study repository root.
+#' @return Character vector of missing relative paths (possibly empty).
+#' @keywords internal
+missing_declared_data_paths <- function(meta, study_root) {
+  paths <- declared_data_paths(meta)
+  if (!length(paths)) {
+    return(character(0))
+  }
+  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %||% ""))) {
+    return(paths)
+  }
+  study_root <- as.character(study_root[[1]])
+  missing <- vapply(paths, function(rel) {
+    dest <- file.path(study_root, rel)
+    !file.exists(dest) || !isTRUE(file.info(dest)$size > 0)
+  }, logical(1))
+  paths[missing]
+}
+
+#' Whether a step is the producer of declared remote inputs
+#'
+#' Root pipeline steps (no parents) and steps whose yaml \code{data:}/\code{inputs:}
+#' name a declared remote path both count. Coppock-style \code{deposit} steps
+#' typically omit \code{data:} and read gitignored \code{original/} from code.
+#' @keywords internal
+step_produces_declared_remote_inputs <- function(step, meta) {
+  declared <- declared_data_paths(meta)
+  if (!length(declared) || is.null(step) || !is.list(step)) {
+    return(FALSE)
+  }
+  parents <- tryCatch(step_parent_ids(step), error = function(e) character(0))
+  if (length(parents) == 0L) {
+    type <- tolower(as.character(step$type %||% ""))
+    if (!type %in% c("table", "figure", "format")) {
+      return(TRUE)
+    }
+  }
+  ins <- tryCatch(step_declared_input_paths(step), error = function(e) character(0))
+  ins <- gsub("\\\\", "/", as.character(ins))
+  any(ins %in% declared)
+}
+
+#' Whether this step should be treated as not ready because declared inputs are missing
+#' @keywords internal
+step_declared_inputs_missing <- function(step, ctx, meta = NULL) {
+  if (is.null(meta) || !is.list(meta)) {
+    return(FALSE)
+  }
+  if (!isTRUE(step_produces_declared_remote_inputs(step, meta))) {
+    return(FALSE)
+  }
+  study_root <- NULL
+  if (!is.null(ctx) && !is.null(ctx$local_root) && nzchar(as.character(ctx$local_root[[1]] %||% ""))) {
+    study_root <- as.character(ctx$local_root[[1]])
+  }
+  length(missing_declared_data_paths(meta, study_root)) > 0L
+}
+
+#' Fetch yaml-declared remote roots into the local study tree
+#'
+#' Writes into \code{study_root} (GitHub archive cache or a configured checkout).
+#' Errors are messaged and returned as \code{FALSE} so callers can re-run the
+#' producer step or fail clearly.
+#' @keywords internal
+materialize_study_declared_inputs <- function(meta, ctx = NULL, study_root = NULL) {
+  if (is.null(meta) || !is.list(meta)) {
+    return(invisible(FALSE))
+  }
+  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %||% ""))) {
+    study_root <- tryCatch(
+      ensure_study_folder_local(meta, ctx),
+      error = function(e) {
+        if (!is.null(ctx)) ctx$local_root else NULL
+      }
+    )
+  }
+  if (is.null(study_root) || !dir.exists(study_root)) {
+    return(invisible(FALSE))
+  }
+  meta <- tryCatch(
+    complete_folder_study_meta(meta, study_root),
+    error = function(e) meta
+  )
+  ok <- tryCatch(
+    {
+      materialize_declared_data(meta, study_root = study_root, ctx = ctx)
+      TRUE
+    },
+    error = function(e) {
+      message(conditionMessage(e))
+      FALSE
+    }
+  )
+  invisible(isTRUE(ok) && length(missing_declared_data_paths(meta, study_root)) == 0L)
+}
+
 #' Resolve download URL for a declared data entry
 #' @keywords internal
 declared_data_entry_url <- function(entry, server = "dataverse.harvard.edu") {
@@ -79,11 +195,17 @@ download_url_to_path <- function(url, dest, force = FALSE, timeout = 600) {
   if (!isTRUE(force) && file.exists(dest) && isTRUE(file.info(dest)$size > 0)) {
     return(invisible(dest))
   }
-  resp <- httr::GET(
-    url,
-    httr::write_disk(dest, overwrite = TRUE),
-    httr::add_headers(`User-Agent` = "replicateEverything-declared-data/1.0"),
-    httr::timeout(timeout)
+  resp <- tryCatch(
+    httr::GET(
+      url,
+      httr::write_disk(dest, overwrite = TRUE),
+      httr::add_headers(`User-Agent` = "replicateEverything-declared-data/1.0"),
+      httr::timeout(timeout)
+    ),
+    error = function(e) {
+      unlink(dest)
+      stop(conditionMessage(e), call. = FALSE)
+    }
   )
   if (httr::http_error(resp)) {
     unlink(dest)

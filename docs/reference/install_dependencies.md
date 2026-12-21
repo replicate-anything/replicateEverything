@@ -46,6 +46,14 @@ install_dependencies(
 Invisibly `TRUE` for a single study, or (when `what = "everywhere"`) a
 named list of per-DOI results (`ok` / `error`).
 
+## Details
+
+R packages in `paper.dependencies` may be bare CRAN names or maps with
+`name:` plus `github:` / `url:`. Declared non-CRAN sources require
+interactive confirmation; non-interactive sessions fail instead of
+silent-installing. Bare names that are not on CRAN must be rewritten
+with an explicit source (no GitHub guessing).
+
 ## See also
 
 [`check_study_compatibility()`](https://replicate-anything.github.io/replicateEverything/reference/check_study_compatibility.md),

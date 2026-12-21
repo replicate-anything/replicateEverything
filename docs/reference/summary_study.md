@@ -8,15 +8,16 @@ when you only want the printed overview.
 ## Usage
 
 ``` r
-summary_study(doi, repo = NULL, folder = NULL, ...)
+summary_study(doi = NULL, repo = NULL, folder = NULL, ...)
 ```
 
 ## Arguments
 
 - doi:
 
-  Character. DOI, registry handle, or `"local"` / study path (see
-  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
+  Character. DOI, registry handle, or `"local"` / `"here"` / study path
+  (see `resolve_doi_input()`). Defaults to the working-directory study
+  when omitted.
 
 - repo:
 

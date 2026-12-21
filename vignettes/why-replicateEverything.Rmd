@@ -244,7 +244,7 @@ Practical tips without an agent:
 1. **Start from the published code**, not a rewrite — discover the true pipeline (what reads what) before you yaml it.
 2. **One script per step**; declare inputs, outputs, and parents in `steps:`.
 3. **Run** `check_and_bake_study()` before opening a registry PR.
-4. **Add substantive checks** (`truth/` + thin `tests/substantive/`, or inline like Fearon & Laitin `tab_1`) — see the folder checklist guide.
+4. **Add substantive checks** (`truth/<step_id>.csv` + thin `tests/substantive/<step_id>.R`) — see the folder checklist guide.
 
 Skill files live at `system.file("ai/skills", package = "replicateEverything")` after install.
 

@@ -292,12 +292,30 @@ assert_parents_ready <- function(target_id, graph, ctx, meta, force = FALSE) {
     }
   }
   if (length(missing) > 0L) {
+    study_root <- ctx$local_root %||% NULL
+    missing_inputs <- tryCatch(
+      missing_declared_data_paths(meta, study_root),
+      error = function(e) character(0)
+    )
+    input_note <- if (length(missing_inputs) > 0L) {
+      paste0(
+        " Declared remote inputs are missing (",
+        paste(utils::head(missing_inputs, 6L), collapse = ", "),
+        if (length(missing_inputs) > 6L) ", ..." else "",
+        "). A tracked parent sink is not enough when those files are absent; ",
+        "materialize dataverse.files / data_files, or re-run the producer ",
+        "(for example deposit) before a leaf-only Live Run."
+      )
+    } else {
+      ""
+    }
     stop(
       "Parent step output(s) missing for '", target_id, "': ",
       paste(missing, collapse = ", "),
       ". Bake and commit those parent `outputs:` sinks, or run upstream ",
       "with given = \"nothing\". Live Run / given = \"parents\" does not ",
       "rebuild parents (force only recomputes the target).",
+      input_note,
       call. = FALSE
     )
   }

@@ -26,12 +26,13 @@ build_study_outputs(
 
   Local study path, GitHub address, or installed package name. Defaults
   to `"."` when the working directory contains `replication.yml` or
-  `DESCRIPTION` — the same study that `doi = "local"` resolves to for
+  `DESCRIPTION`. `"local"` and `"here"` are synonyms for that same study
+  (the one `doi = "local"` / `"here"` resolves to for
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
   /
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
   /
-  [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md).
+  [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)).
 
 - install_deps:
 
@@ -60,8 +61,7 @@ build_study_outputs(
 - only_missing:
 
   Logical. When `TRUE`, skip replications whose artifacts already exist
-  (see
-  [`artifact_available()`](https://replicate-anything.github.io/replicateEverything/reference/artifact_available.md)).
+  (see `artifact_available()`).
 
 ## Value
 

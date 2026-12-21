@@ -71,6 +71,50 @@ test_that("materialize_declared_data downloads missing declared files", {
   expect_true(length(again) >= 1L)
 })
 
+test_that("missing_declared_data_paths reports absent gitignored inputs", {
+  tmp <- tempfile("declared_missing")
+  dir.create(file.path(tmp, "original"), recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  meta <- list(
+    dataverse = list(
+      files = list(
+        list(path = "original/foo", url = "https://example.com/foo")
+      )
+    )
+  )
+  expect_equal(missing_declared_data_paths(meta, tmp), "original/foo")
+  writeLines("ok", file.path(tmp, "original", "foo"))
+  expect_equal(missing_declared_data_paths(meta, tmp), character(0))
+})
+
+test_that("step_outputs_ready is false when declared inputs are missing", {
+  tmp <- tempfile("declared_ready")
+  dir.create(file.path(tmp, "outputs"), recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  writeLines("tracked sink", file.path(tmp, "outputs", "deposit.csv"))
+  meta <- list(
+    dataverse = list(
+      files = list(
+        list(path = "original/foo", url = "https://example.com/foo")
+      )
+    ),
+    steps = list(
+      list(
+        id = "deposit",
+        type = "transform",
+        parents = list(),
+        outputs = list("outputs/deposit.csv")
+      )
+    )
+  )
+  step <- meta$steps[[1]]
+  ctx <- list(local_root = tmp, is_folder_study = TRUE)
+  expect_false(step_outputs_ready(step, ctx, meta = meta))
+  dir.create(file.path(tmp, "original"), recursive = TRUE)
+  writeLines("payload", file.path(tmp, "original", "foo"))
+  expect_true(step_outputs_ready(step, ctx, meta = meta))
+})
+
 test_that("download_url_to_path skips existing non-empty files", {
   dest <- tempfile("skip_dl", fileext = ".bin")
   writeBin(as.raw(1:4), dest)

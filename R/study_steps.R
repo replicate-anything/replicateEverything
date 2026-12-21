@@ -282,6 +282,10 @@ output_path_ready <- function(path) {
 }
 
 #' Whether all declared outputs for a step exist locally
+#'
+#' A tracked producer sink is not enough when yaml-declared remote inputs
+#' (for example gitignored \code{original/} files) are absent: the producer
+#' step is then not ready, so audit / bake / ancestor skip re-run it.
 #' @keywords internal
 step_outputs_ready <- function(step, ctx, meta = NULL) {
   rels <- step_primary_declared_output_rels(step)
@@ -290,21 +294,30 @@ step_outputs_ready <- function(step, ctx, meta = NULL) {
   if (length(file_rels) == 0L && length(dir_rels) == 0L) {
     file_rels <- rels
   }
+  outputs_ok <- TRUE
   if (length(file_rels) > 0L) {
     ready <- vapply(file_rels, function(rel) {
       !is.null(resolve_step_output_path(rel, step, ctx, meta = meta))
     }, logical(1))
     if (!all(ready)) {
-      return(FALSE)
+      outputs_ok <- FALSE
     }
   }
-  if (length(dir_rels) == 0L) {
-    return(length(file_rels) > 0L)
+  if (isTRUE(outputs_ok) && length(dir_rels) == 0L) {
+    outputs_ok <- length(file_rels) > 0L
+  } else if (isTRUE(outputs_ok)) {
+    outputs_ok <- all(vapply(dir_rels, function(rel) {
+      p <- resolve_study_file(rel, ctx, meta = meta, local_only = TRUE, step = step)
+      output_path_ready(p)
+    }, logical(1)))
   }
-  all(vapply(dir_rels, function(rel) {
-    p <- resolve_study_file(rel, ctx, meta = meta, local_only = TRUE, step = step)
-    output_path_ready(p)
-  }, logical(1)))
+  if (!isTRUE(outputs_ok)) {
+    return(FALSE)
+  }
+  if (isTRUE(step_declared_inputs_missing(step, ctx, meta = meta))) {
+    return(FALSE)
+  }
+  TRUE
 }
 
 #' Primary output path for a step (first ready or first declared)

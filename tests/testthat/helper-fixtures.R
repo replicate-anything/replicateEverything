@@ -1,3 +1,6 @@
+# Tests must not recompile the live registry HTML report.
+options(replicateEverything.skip_audit_report_render = TRUE)
+
 fixture_doi <- function() {
   "10.9999/example"
 }

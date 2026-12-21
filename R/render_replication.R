@@ -475,6 +475,24 @@ render_replication <- function(
     ctx <- paper_context(doi, repo = repo, folder = folder)
   }
 
+  # GitHub clones omit gitignored original/; fetch declared remote roots
+  # before ancestor / prep skip so a tracked deposit.csv cannot hide a
+  # missing input tree. Writes into the resolved local/cache study root.
+  if (!is_package_replication(meta)) {
+    study_root <- tryCatch(
+      ensure_study_folder_local(meta, ctx),
+      error = function(e) ctx$local_root
+    )
+    if (!is.null(study_root) && dir.exists(study_root)) {
+      meta <- tryCatch(
+        complete_folder_study_meta(meta, study_root),
+        error = function(e) meta
+      )
+      ctx$local_root <- study_root
+      materialize_study_declared_inputs(meta, ctx = ctx, study_root = study_root)
+    }
+  }
+
   if (is_package_replication(meta)) {
     pkg <- as.character(meta$paper$package[[1]])
     ensure_replication_package(pkg, meta = meta, ctx = ctx)
@@ -538,7 +556,12 @@ render_replication <- function(
       ))
     }
     out_path <- prep_output_path(rep, run_ctx, meta = meta)
-    if (!isTRUE(force) && !is.null(out_path) && file.exists(out_path)) {
+    if (
+      !isTRUE(force) &&
+        !is.null(out_path) &&
+        file.exists(out_path) &&
+        !isTRUE(step_declared_inputs_missing(rep, run_ctx, meta = meta))
+    ) {
       return(structure(
         list(
           id = what,

@@ -284,22 +284,110 @@ load_registry_audit_snapshot <- function(registry_root = NULL) {
   snap
 }
 
+#' Latest last_checked_at for a study or one job (read-only)
+#'
+#' Reads \code{audit_jobs.csv} when possible. A failed or partial CSV read
+#' returns \code{""} rather than erroring (Shiny-safe).
+#' @keywords internal
+registry_job_last_checked_at <- function(
+  doi,
+  object = NULL,
+  engine = NULL,
+  registry_root = NULL
+) {
+  jobs <- tryCatch(
+    read_registry_audit_jobs(registry_root),
+    error = function(e) empty_audit_jobs_df()
+  )
+  if (is.null(jobs) || !is.data.frame(jobs) || nrow(jobs) < 1L) {
+    return("")
+  }
+  doi_norm <- tryCatch(normalize_doi(doi), error = function(e) trimws(as.character(doi %||% "")))
+  jobs_doi <- vapply(
+    as.character(jobs$doi %||% ""),
+    function(d) tryCatch(normalize_doi(d), error = function(e) trimws(d)),
+    character(1)
+  )
+  sub <- jobs[jobs_doi == doi_norm, , drop = FALSE]
+  if (!nrow(sub)) {
+    return("")
+  }
+  if (!is.null(object) && nzchar(as.character(object[[1]] %||% ""))) {
+    want <- as.character(object[[1]])
+    hit <- sub[as.character(sub$object) == want, , drop = FALSE]
+    if (nrow(hit)) {
+      sub <- hit
+    }
+  }
+  if (!is.null(engine) && nzchar(as.character(engine[[1]] %||% "")) && nrow(sub)) {
+    eng <- tolower(trimws(as.character(engine[[1]])))
+    hit <- sub[tolower(as.character(sub$engine)) == eng, , drop = FALSE]
+    if (nrow(hit)) {
+      sub <- hit
+    }
+  }
+  stamps <- trimws(as.character(sub$last_checked_at %||% ""))
+  stamps <- stamps[nzchar(stamps) & !is.na(stamps) & stamps != "NA"]
+  if (!length(stamps)) {
+    return("")
+  }
+  max(stamps)
+}
+
+#' Format an audit timestamp as YYYY-MM-DD for UI
+#' @keywords internal
+format_audit_ui_date <- function(x) {
+  if (inherits(x, "POSIXt")) {
+    return(format(x, "%Y-%m-%d", tz = "UTC"))
+  }
+  x <- trimws(as.character(x[[1]] %||% x %||% ""))
+  if (!nzchar(x) || identical(x, "NA")) {
+    return("")
+  }
+  if (grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}", x)) {
+    return(substr(x, 1L, 10L))
+  }
+  parsed <- suppressWarnings(as.POSIXct(x, tz = "UTC"))
+  if (is.na(parsed)) {
+    return(x)
+  }
+  format(parsed, "%Y-%m-%d", tz = "UTC")
+}
+
 #' Registry audit rows for one study DOI
 #' @keywords internal
 study_registry_audit_results <- function(doi, registry_root = NULL) {
-  snap <- load_registry_audit_snapshot(registry_root)
+  last_checked <- tryCatch(
+    format_audit_ui_date(registry_job_last_checked_at(doi, registry_root = registry_root)),
+    error = function(e) ""
+  )
+  snap <- tryCatch(
+    load_registry_audit_snapshot(registry_root),
+    error = function(e) NULL
+  )
   if (is.null(snap) || is.null(snap$results) || nrow(snap$results) == 0L) {
-    return(list(
-      available = FALSE,
-      finished_at = NULL,
-      total = 0L,
-      passed = 0L,
-      failed = 0L,
-      timed_out = 0L,
-      skipped = 0L,
-      failures = NULL,
-      skips = NULL
-    ))
+    jobs_fallback <- tryCatch(
+      read_registry_audit_jobs(registry_root),
+      error = function(e) empty_audit_jobs_df()
+    )
+    if (is.null(jobs_fallback) || nrow(jobs_fallback) < 1L) {
+      return(list(
+        available = FALSE,
+        finished_at = NULL,
+        last_checked_at = last_checked,
+        total = 0L,
+        passed = 0L,
+        failed = 0L,
+        timed_out = 0L,
+        skipped = 0L,
+        failures = NULL,
+        skips = NULL
+      ))
+    }
+    snap <- list(
+      finished_at = last_checked,
+      results = audit_jobs_to_results(jobs_fallback)
+    )
   }
 
   doi_norm <- normalize_doi(doi)
@@ -307,10 +395,19 @@ study_registry_audit_results <- function(doi, registry_root = NULL) {
   results$doi_norm <- vapply(results$doi, normalize_doi, character(1))
   sub <- results[results$doi_norm == doi_norm, , drop = FALSE]
 
+  finished_ui <- tryCatch(
+    format_audit_ui_date(snap$finished_at),
+    error = function(e) ""
+  )
+  if (!nzchar(last_checked)) {
+    last_checked <- finished_ui
+  }
+
   if (nrow(sub) == 0L) {
     return(list(
       available = TRUE,
-      finished_at = format(snap$finished_at, "%Y-%m-%d", tz = "UTC"),
+      finished_at = finished_ui,
+      last_checked_at = last_checked,
       total = 0L,
       passed = 0L,
       failed = 0L,
@@ -356,7 +453,8 @@ study_registry_audit_results <- function(doi, registry_root = NULL) {
 
   list(
     available = TRUE,
-    finished_at = format(snap$finished_at, "%Y-%m-%d", tz = "UTC"),
+    finished_at = finished_ui,
+    last_checked_at = last_checked,
     total = nrow(sub),
     passed = passed,
     failed = failed,

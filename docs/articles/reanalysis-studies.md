@@ -78,6 +78,7 @@ named list with one entry per non-format step (`analysis_data`, `tab_1`,
 From a monorepo checkout with both study folders as siblings:
 
 ``` r
+
 library(replicateEverything)
 configure_local_monorepo()
 
@@ -96,6 +97,7 @@ Or pass the extension study path directly when no article DOI exists
 yet:
 
 ``` r
+
 run_replication("rep-10.1017-S0003055403000534--alt-1", "tab_1")
 ```
 
@@ -114,6 +116,7 @@ template.
 Validate before opening a PR:
 
 ``` r
+
 check_and_bake_study("rep-10.1017-S0003055403000534--alt-1")
 ```
 
@@ -122,4 +125,4 @@ check_and_bake_study("rep-10.1017-S0003055403000534--alt-1")
 - Step inheritance design notes:
   `system.file("docs/step-inheritance.md", package = "replicateEverything")`
 - Folder replication checklist:
-  `vignette("folder-replication-checklist", package = "replicateEverything")`
+  [`vignette("folder-replication-checklist", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md)

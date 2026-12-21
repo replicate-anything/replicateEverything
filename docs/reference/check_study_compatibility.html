@@ -15,7 +15,7 @@ study_system_compatibility()."><meta property="og:image" content="https://replic
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.41</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,8 +38,8 @@ study_system_compatibility()."><meta property="og:image" content="https://replic
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -63,7 +63,7 @@ study_system_compatibility()."><meta property="og:image" content="https://replic
 <code>python_dependencies:</code>, <code>stata_packages:</code>, and
 <code>stata_deps_probe:</code> from the study <code>replication.yml</code> and probes
 the local R, Python, and Stata stack. Alias for
-<code><a href="study_system_compatibility.html">study_system_compatibility()</a></code>.</p>
+<code>study_system_compatibility()</code>.</p>
     </div>
 
     <div class="section level2">
@@ -105,7 +105,9 @@ the local R, Python, and Stata stack. Alias for
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>study_system_compatibility</code> list with <code>ready</code>,
-<code>install_needed</code>, and per-engine <code>dependencies</code>.</p>
+<code>install_needed</code>, per-engine <code>dependencies</code>, and when not ready
+stable <code>message</code> / <code>error</code> fields (maintainer hint text) for
+Shiny and verification consumers.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

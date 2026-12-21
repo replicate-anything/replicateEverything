@@ -1,5 +1,35 @@
 # replicateEverything 0.7.67
 
+## Declared inputs, last-audit dates, and generated audit report
+
+* A tracked producer sink (for example `outputs/deposit.csv`) is not treated
+  as ready when yaml `dataverse.files` / `data_files` inputs are missing.
+  Audit and `render_replication()` materialize those inputs first. Live Run
+  fails clearly if materialize cannot restore them.
+* Shiny shows last-checked dates on the health bar, study audit row, and
+  exhibit rows, reading jobs/summary without rewriting the CSV.
+* After a successful registry audit store write (including partial DOI
+  audits), the package recompiles `docs/audit_everything.html` with Quarto
+  `refresh: false`. Missing Quarto warns and does not fail the audit.
+
+## Substantive checks source study helpers
+
+* [load_substantive_check_fn()] sources yaml `helpers:` or default
+  `code/helpers.R`, then default `tests/substantive/helpers.R` when that
+  file exists. No tree search.
+* R runs detach leftover `plyr` unless the current study declares it, so
+  a previous study cannot mask `dplyr::count()` in a shared audit session.
+
+## Canonical truth tables
+
+* Step truth resolves to yaml `truth:` when set, otherwise `truth/<id>.csv`.
+  No tree search and no silent `ground_truth/` fallback.
+* Canonical CSV columns: `claim_id`, locator fields, `value_published`,
+  optional `value_corrected` (errata only), `digits` / `tolerance`, `source`.
+  Default comparison mode is published.
+* Substantive scripts receive `load_step_truth()`, `compare_truth_claims()`,
+  `claim_matches()`, and `model_term_stat()`. Gold example: `rep-template`.
+
 ## Exhibit TOC lives in the registry
 
 * Per-study exhibit TOC is now

@@ -27,11 +27,9 @@ run replications.
   an entire paper with `run_replication(doi, "everything")`
 - **Registry-backed materials** — fetch data and code from GitHub
   without manual downloads
-- **Folder-backed studies** — dedicated study repositories with `code/`,
-  `data/`, and `outputs/`
-- **Package-backed studies** — standalone R packages linked from
-  lightweight registry stubs; same `steps:` yaml and build API as folder
-  studies
+- **Study repositories** — root `replication.yml` maps the DAG;
+  canonical folders are `code/`, `data/`, and `outputs/`; yaml names any
+  remapped path
 - **Artifacts** — load, validate, and save precomputed outputs (PNG,
   HTML, RDS) for fast display
 - **Display pipeline** — optional `format_*` steps turn analysis objects
@@ -44,12 +42,10 @@ run replications.
 - **Contributor tooling** — validate with
   [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md),
   then a maintainer registers with
-  [`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md)
-  /
   [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
   — no study-local registry handoff
 - **Checks** —
-  [`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
+  [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
   and
   [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md)
   cover structure, precomputed outputs, and optional published-value
@@ -116,14 +112,13 @@ vignette](https://replicate-anything.github.io/replicateEverything/articles/repl
 ## How it works
 
 The [registry](https://github.com/replicate-anything/registry) indexes
-studies via lightweight stub files in `studies/<folder>.yml`.
-**Folder-backed** studies keep code, data, and display outputs in a
-dedicated study repository; **package-backed** studies keep them in an R
-package. `replicateEverything` reads the stub, loads the full
-`replication.yml` from the study repo or package, and runs the
-registered scripts.
+studies via lightweight stub files in `studies/<folder>.yml`. Each study
+repo keeps code, data, and display outputs. `replicateEverything` reads
+the stub, loads the full `replication.yml` from the study repo, and runs
+the registered scripts. Canonical locations are `code/`, `data/`, and
+`outputs/`. If a study uses another layout, yaml names the paths.
 
-    Registry                         Study repo or package
+    Registry                         Study repo
       studies/<folder>.yml  ───────►  replication.yml
       index.csv                      data/  code/  outputs/
                   ↓
@@ -139,7 +134,7 @@ Each indexed paper has one stub file:
       10.1177_00491241211036161.yml
       10.1371_journal.pone.0278337.yml
 
-Folder-backed study repositories follow:
+Study repositories follow this canonical default:
 
     replication.yml
     data/
@@ -147,8 +142,8 @@ Folder-backed study repositories follow:
     outputs/
     tests/testthat/
 
-Package-backed study packages follow the layout in [Package-backed
-replications](#package-backed-replications) below.
+When a path differs, `replication.yml` names it. The package uses the
+default, else the yaml pointer.
 
 The `<folder>` name comes from the registry `index.csv` (for example
 `10.1177_00491241211036161` or `10.1017S0003055403000534`).
@@ -297,85 +292,35 @@ testthat::test_dir("tests/testthat")
 check_and_bake_study(".", build_artifacts = FALSE, registry_root = "../registry")
 
 # 4. Maintainer: write the stub into a local registry checkout
-sync_study_to_registry(".", registry_root = "../registry")
+register_study(".", registry_root = "../registry")
 
-# One-call alternative for a maintainer (check + sync):
-# register_study(".", registry_root = "../registry")
+# Or light-refresh after a batch of registrations:
+# refresh_registry("../registry")
 ```
 
 See
 [`vignette("folder-replication-checklist", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md)
 for the full workflow.
 
-## Package-backed replications
+## Remapped study layouts
 
-Studies maintained as standalone R packages can be linked from the
-registry. Keep a stub file `studies/<folder>.yml` that points to the
-package (no materials in the registry):
+Keep root `replication.yml`. If code is not in `code/`, data not in
+`data/`, or products not in `outputs/`, yaml must name those paths
+(`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`).
+Example:
+[rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337)
+keeps analysis files in `R/` and points yaml at `R/…` and `data/*.rda`.
 
-``` yaml
-paper:
-  doi: https://doi.org/10.1371/journal.pone.0278337
-  title: "Public support for global vaccine sharing in the COVID-19 pandemic"
-  package: rep1371journalpone0278337
-  package_folder: rep-10.1371-journal.pone.0278337
-  package_repo: replicate-anything/rep-10.1371-journal.pone.0278337
-  package_ref: main
-repo: replicate-anything/rep-10.1371-journal.pone.0278337
-```
-
-`replicateEverything` merges the full `steps:` DAG from the study
-package `replication.yml` when the registry stub omits it. Display
-artifacts live in the study package at `inst/report/artifacts/`, built
-with the same
-[`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md)
-entrypoint used for folder-backed studies.
-
-Validate, then register a package-backed study (same APIs as
-folder-backed; no study-local registry handoff):
+Validate and register with the same APIs as any other study:
 
 ``` r
 
-options(replicateEverything.registry_root = "/path/to/registry")
-
-check_and_bake_study("/path/to/rep_package", full_replication = FALSE)
-sync_study_to_registry("/path/to/rep_package")
-# or in one call: register_study("/path/to/rep_package")
+check_and_bake_study("/path/to/study")
+register_study("/path/to/study")
 ```
 
 See
-[`vignette("package-replication-checklist", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/package-replication-checklist.md)
-for requirements.
-
-**Local development (monorepo):** place the study package as a sibling
-folder next to `registry/`. Enable sibling resolution with:
-
-``` r
-
-options(replicateEverything.use_sibling_packages = TRUE)
-options(replicateEverything.replication_packages_root = "/path/to/monorepo")
-```
-
-**Published packages:** set `package_repo` (and top-level `repo`) to the
-GitHub slug. The package installs via
-[`remotes::install_github()`](https://remotes.r-lib.org/reference/install_github.html)
-when no local sibling is found.
-
-Optional overrides:
-
-- `paper.package_path` — absolute or relative path to the package root
-- `options(replicateEverything.replication_packages = list(pkgname = "/path"))`
-
-Linked study packages export only pure `make_*()` / `format_*()`
-analysis helpers named in yaml (plus any true study helpers and packaged
-data). They must **not** define or ship
-[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md),
-[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-[`load_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact.md),
-or
-[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
-— those verbs live only in **replicateEverything**, which calls them
-against the study.
+[`vignette("folder-replication-checklist", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md).
 
 ## API overview
 
@@ -388,16 +333,16 @@ against the study.
 | Replicate full paper | `run_replication(doi, "everything")` |
 | Check machine vs. declared dependencies | [`check_study_compatibility()`](https://replicate-anything.github.io/replicateEverything/reference/check_study_compatibility.md) |
 | Install dependencies (one study or `"everywhere"`) | [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md) |
-| Build study outputs (folder or package) | [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md) |
+| Build study outputs | [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md) |
 | Build outputs by DOI/scope (registry-wide with `doi = "everywhere"`) | [`build_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_outputs.md) |
 | Validate a study (+ optional bake) | [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md) |
-| Validate study layout + tests | [`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md) |
-| Sync a study into the registry (maintainer) | [`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md) |
-| Validate then sync in one call (maintainer) | [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md) |
+| Sync a study into the registry (maintainer) | [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md) |
+| Light refresh derived registry files | [`refresh_registry()`](https://replicate-anything.github.io/replicateEverything/reference/refresh_registry.md) |
 | Check precomputed outputs exist | [`validate_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/validate_outputs.md) |
 | Registry-wide output check | `validate_outputs(doi = "everywhere", what = "everything")` |
 | List bundled AI skills | [`ai_skills()`](https://replicate-anything.github.io/replicateEverything/reference/ai_skills.md), [`ai_skill()`](https://replicate-anything.github.io/replicateEverything/reference/ai_skill.md) |
-| Registry health check | [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md) |
+| Registry health check (live) | [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md) |
+| Registry health view (read-only) | [`audit_report()`](https://replicate-anything.github.io/replicateEverything/reference/audit_report.md) |
 | Shiny demo | [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md), [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md) |
 
 Set `install_deps = TRUE` on run functions to install missing CRAN
@@ -439,34 +384,29 @@ options(replicateEverything.index = read.csv("/path/to/registry/index.csv"))
 1.  **Browse the registry** —
     [`load_index()`](https://replicate-anything.github.io/replicateEverything/reference/load_index.md)
     or `search_papers("keyword")`
-2.  **Set up a study repo (or package)** — follow
-    [`vignette("folder-replication-checklist")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md)
-    or
-    [`vignette("package-replication-checklist")`](https://replicate-anything.github.io/replicateEverything/articles/package-replication-checklist.md);
+2.  **Set up a study repo** — follow
+    [`vignette("folder-replication-checklist")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md);
     write `steps:` as a DAG, tracing real author I/O
-3.  **Add your data and code** — place processed data in `data/` and
-    scripts in `code/` (or in the package’s `R/` + `data/` for
-    package-backed studies)
+3.  **Add your data and code** — default: processed data in `data/` and
+    scripts in `code/`. Otherwise name the paths in `replication.yml`.
 4.  **Bake and test locally** — `build_study_outputs(".")`, then
     `testthat::test_dir("tests/testthat")`
 5.  **Validate** — `check_and_bake_study(".")`; this checks structure,
     yaml, outputs, and tests. It never writes into the study repo or a
     registry — it only reports pass/fail
-6.  **Hand off to a maintainer** — send the study repo (or package)
-    address; a maintainer with a local
+6.  **Hand off to a maintainer** — send the study repo address; a
+    maintainer with a local
     [registry](https://github.com/replicate-anything/registry) checkout
-    runs `sync_study_to_registry(path)` (or `register_study(path)` to
-    validate + sync in one call), which writes `studies/<folder>.yml`
-    and rebuilds `index.csv` directly from your `replication.yml` — **no
+    runs `register_study(path)`, which writes `studies/<folder>.yml` and
+    rebuilds `index.csv` directly from your `replication.yml` — **no
     study-local `registry/` handoff, ever**
 
-There is exactly **one** registry entrypoint for both layouts:
-[`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md)
-/
-[`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md).
-Full study materials (`code/`, `data/`, `outputs/`, package source) are
-never copied into the registry repository — only the lightweight stub
-and `index.csv` row live there.
+There is exactly **one** registry entrypoint:
+[`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
+(plus
+[`refresh_registry()`](https://replicate-anything.github.io/replicateEverything/reference/refresh_registry.md)
+after batches). Full study materials are never copied into the registry
+repository — only the lightweight stub and `index.csv` row live there.
 
 ## Developer workflow
 
@@ -554,86 +494,33 @@ Find studies and inspect replication metadata.
   : Summarize a study by DOI / handle (constructs then summarizes)
 - [`summary(`*`<replicate_study>`*`)`](https://replicate-anything.github.io/replicateEverything/reference/summary.replicate_study.md)
   : Study overview (metadata, steps, related, gaps)
-- [`print(`*`<replicate_study>`*`)`](https://replicate-anything.github.io/replicateEverything/reference/print.replicate_study.md)
-  : Compact print for a study descriptor
 - [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
   : List available replications for a paper
-- [`paper_article_url()`](https://replicate-anything.github.io/replicateEverything/reference/paper_article_url.md)
-  : Resolve a human-facing URL for a published article
-- [`paper_source_repository()`](https://replicate-anything.github.io/replicateEverything/reference/paper_source_repository.md)
-  : Resolve paper.source_repository (with legacy aliases)
-- [`paper_source_repositories()`](https://replicate-anything.github.io/replicateEverything/reference/paper_source_repositories.md)
-  : Resolve all paper.source_repository credits
-- [`source_repository_kind()`](https://replicate-anything.github.io/replicateEverything/reference/source_repository_kind.md)
-  : Classify a source-repository credit for display icons
-- [`source_repository_href()`](https://replicate-anything.github.io/replicateEverything/reference/source_repository_href.md)
-  : Browse URL for a source-repository credit
-- [`registry_source_repository_gaps()`](https://replicate-anything.github.io/replicateEverything/reference/registry_source_repository_gaps.md)
-  : Studies in a registry missing paper.source_repository
 
 ## Contribute: build & check
 
 Bake precomputed outputs and validate a study repo before registration.
 
+- [`get_started()`](https://replicate-anything.github.io/replicateEverything/reference/get_started.md)
+  : Scaffold a local starter study
 - [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md)
   : Build display outputs for a study repository
-- [`check_folder_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-  [`check_package_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-  [`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-  : Validate a folder-backed replication study
 - [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
   : Build outputs and validate a study (contributor)
-- [`fetch_dataverse_file()`](https://replicate-anything.github.io/replicateEverything/reference/fetch_dataverse_file.md)
-  : Fetch a Dataverse file into a study-relative path (surgical pull)
-- [`materialize_declared_data()`](https://replicate-anything.github.io/replicateEverything/reference/materialize_declared_data.md)
-  : Materialize remotely declared study data into the study root
-- [`lookup_study_replication_timing()`](https://replicate-anything.github.io/replicateEverything/reference/lookup_study_replication_timing.md)
-  : Look up last known bake seconds for a step id
-- [`read_study_replication_timings()`](https://replicate-anything.github.io/replicateEverything/reference/read_study_replication_timings.md)
-  : Read study bake timings
-- [`record_study_replication_timing()`](https://replicate-anything.github.io/replicateEverything/reference/record_study_replication_timing.md)
-  : Record a successful bake / run timing for one step
 
 ## Maintainer: registry ops
 
-Register studies, sync stubs, rebuild the index, and audit the registry.
+Register studies, refresh derived registry files, and audit the
+portfolio.
 
 - [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
   : Validate then sync a study into the registry (maintainer)
-
-- [`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md)
-  : Sync a study into the registry repository (maintainer)
-
 - [`refresh_registry()`](https://replicate-anything.github.io/replicateEverything/reference/refresh_registry.md)
-  : Refresh the registry index and optionally rerun the full audit
-  (maintainer)
-
-- [`build_registry_index()`](https://replicate-anything.github.io/replicateEverything/reference/build_registry_index.md)
-  : Compile registry index.csv from study stub yaml files
-
-- [`build_shiny_studies_cache()`](https://replicate-anything.github.io/replicateEverything/reference/build_shiny_studies_cache.md)
-  : Build and write the Shiny Studies cache artifact
-
-- [`load_shiny_studies_cache()`](https://replicate-anything.github.io/replicateEverything/reference/load_shiny_studies_cache.md)
-  : Load the Shiny Studies cache (session-memoized by file mtime)
-
-- [`studies_table_data()`](https://replicate-anything.github.io/replicateEverything/reference/studies_table_data.md)
-  : Filter / sort studies from the precomputed Shiny cache
-
+  : Refresh registry derived files (maintainer; light by default)
 - [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md)
   : Audit all registry replications
-
-- [`audit_result_status()`](https://replicate-anything.github.io/replicateEverything/reference/audit_result_status.md)
-  : User-facing status label for one audit result row
-
-- [`seed_registry_audit_jobs()`](https://replicate-anything.github.io/replicateEverything/reference/seed_registry_audit_jobs.md)
-  : Seed / refresh audit jobs CSV from bake timings, artifacts, and
-  prior RDS
-
-- [`refresh_registry_audit_summary()`](https://replicate-anything.github.io/replicateEverything/reference/refresh_registry_audit_summary.md)
-  :
-
-  Rebuild `audit_summary.json` from the full audit jobs CSV
+- [`audit_report()`](https://replicate-anything.github.io/replicateEverything/reference/audit_report.md)
+  : Read-only portfolio view of registry audit health
 
 ## Maintainer: setup & diagnostics
 
@@ -701,8 +588,8 @@ include).
   studies](https://replicate-anything.github.io/replicateEverything/articles/reanalysis-studies.md):
 - [Folder replication
   checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md):
-- [Package replication
-  checklist](https://replicate-anything.github.io/replicateEverything/articles/package-replication-checklist.md):
+- [Yaml mapping for remapped study
+  layouts](https://replicate-anything.github.io/replicateEverything/articles/package-replication-checklist.md):
 
 ### Maintaining the registry
 

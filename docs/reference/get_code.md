@@ -13,7 +13,7 @@ and omitted for Stata.
 
 ``` r
 get_code(
-  doi,
+  doi = NULL,
   what,
   language = NULL,
   style = c("inline", "source"),
@@ -28,9 +28,9 @@ get_code(
 - doi:
 
   Character. DOI of the paper, registry handle, or local study path.
-  Pass `"local"` to read code from the study in the current working
-  directory — no registry lookup is needed; see
-  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md).
+  Pass `"local"` or `"here"` (or omit / `NULL`) to read code from the
+  study in the current working directory — no registry lookup is needed;
+  see `resolve_doi_input()`.
 
 - what:
 
@@ -62,7 +62,9 @@ get_code(
 
 ## Value
 
-A character vector containing the lines of the replication script(s).
+A character vector of script lines, with class `replication_code`.
+Printing uses [`cat()`](https://rdrr.io/r/base/cat.html) so the console
+shows the script, not `[1] "line"` quotes.
 
 ## Details
 
@@ -93,6 +95,8 @@ get_code("rep-template", "tab_1", mode = "run")
 
 # setwd() to a checked-out study repo (or open its RStudio project):
 setwd("path/to/rep-my-study")
+head(get_code(what = "tab_1"))
 head(get_code("local", "tab_1"))
+head(get_code("here", "tab_1"))
 } # }
 ```

@@ -168,14 +168,32 @@ prepare_study_run <- function(
   if (!is.null(study_root) && dir.exists(study_root)) {
     meta <- complete_folder_study_meta(meta, study_root)
     ctx$local_root <- study_root
-    tryCatch(
-      materialize_declared_data(meta, study_root = study_root, ctx = ctx),
+    materialized_ok <- tryCatch(
+      {
+        materialize_declared_data(meta, study_root = study_root, ctx = ctx)
+        TRUE
+      },
       error = function(e) {
         # Defer hard failure to ensure_study_data_files / the step that needs
         # the file; still surface the message for diagnosis.
         message(conditionMessage(e))
+        FALSE
       }
     )
+    missing_inputs <- missing_declared_data_paths(meta, study_root)
+    if (length(missing_inputs) > 0L && identical(normalize_given_argument(given), "parents")) {
+      stop(
+        "Declared remote inputs are missing after materialize",
+        if (!isTRUE(materialized_ok)) " (fetch failed)" else "",
+        ": ",
+        paste(utils::head(missing_inputs, 8L), collapse = ", "),
+        if (length(missing_inputs) > 8L) ", ..." else "",
+        ". A tracked parent sink is not enough for Live Run on empty inputs. ",
+        "Restore dataverse.files / data_files, or re-run the producer step ",
+        "(for example deposit) with given = \"nothing\".",
+        call. = FALSE
+      )
+    }
   }
   steps <- normalize_study_steps(meta)
   graph <- study_step_graph(steps)

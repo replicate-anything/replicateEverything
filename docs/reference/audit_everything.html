@@ -27,7 +27,7 @@ audit_everything_qmd())."><meta property="og:image" content="https://replicate-a
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.41</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,8 +50,8 @@ audit_everything_qmd())."><meta property="og:image" content="https://replicate-a
     <li><a class="dropdown-item" href="../articles/contributing-principles.html">Contributing principles</a></li>
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
-    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Folder replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Package replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
+    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -81,7 +81,7 @@ seconds (the audit cap); timeout rows record <code>timeout_seconds</code> and an
 explicit audit-cap message. For a full HTML report, render
 <code>audit_everything.qmd</code> in the
 <a href="https://github.com/replicate-anything/registry" class="external-link">registry repository</a> (see
-<code><a href="audit_everything_qmd.html">audit_everything_qmd()</a></code>).</p>
+<code>audit_everything_qmd()</code>).</p>
     </div>
 
     <div class="section level2">
@@ -124,7 +124,7 @@ when <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-install-deps">install_deps<a class="anchor" aria-label="anchor" href="#arg-install-deps"></a></dt>
-<dd><p>Logical. Passed to <code><a href="render_replication.html">render_replication()</a></code>.</p></dd>
+<dd><p>Logical. Passed to <code>render_replication()</code>.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -135,12 +135,18 @@ when <code>NULL</code>.</p></dd>
 <dd><p>Optional path to the registry repository. When set,
 upserts into <code>audit_jobs.csv</code> and rebuilds derived
 <code>audit_summary.json</code> (and <code>audit_latest.rds</code>) from the full
-CSV after the audit completes (one-DOI audits do not wipe other studies).</p></dd>
+CSV after the audit completes (one-DOI audits do not wipe other studies).
+Also rewrites each audited study's
+<code>registry/exhibit_toc/&lt;folder&gt;.json</code> when a study checkout is
+discoverable for yaml structure (Shiny blue ticks from
+<code>substantive_ok</code>).</p></dd>
 
 
 <dt id="arg-substantive">substantive<a class="anchor" aria-label="anchor" href="#arg-substantive"></a></dt>
 <dd><p>Logical. When <code>TRUE</code> (default), run published-value
-checks from <code>tests/substantive/&lt;step_id&gt;.R</code> when a study defines them.</p></dd>
+checks from <code>tests/substantive/&lt;step_id&gt;.R</code> when a study defines them
+(optional <code>truth/&lt;id&gt;.csv</code>; Coppock-style <code>truth=</code> formals
+supported without study edits).</p></dd>
 
 </dl></div>
     <div class="section level2">

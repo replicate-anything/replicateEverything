@@ -35,11 +35,13 @@ A typical workflow using the package is:
     [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md),
     and
     [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
-    (maintainer). Refresh with
-    [`refresh_registry()`](https://replicate-anything.github.io/replicateEverything/reference/refresh_registry.md);
+    (maintainer).
+
+8.  Refresh derived registry files with
+    [`refresh_registry()`](https://replicate-anything.github.io/replicateEverything/reference/refresh_registry.md),
     inspect health with
-    [`audit_report()`](https://replicate-anything.github.io/replicateEverything/reference/audit_report.md)
-    or live-audit with
+    [`audit_report()`](https://replicate-anything.github.io/replicateEverything/reference/audit_report.md),
+    or run a live audit with
     [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md).
 
 See

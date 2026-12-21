@@ -830,10 +830,12 @@ audit_run_one <- function(
 #' \code{data_unavailable:} gap) are recorded as \strong{Skipped} with a reason
 #' and are not executed. Each runnable job is halted after \code{patience}
 #' seconds (the audit cap); timeout rows record \code{timeout_seconds} and an
-#' explicit audit-cap message. For a full HTML report, render
-#' \code{audit_everything.qmd} in the
-#' [registry repository](https://github.com/replicate-anything/registry) (see
-#' [audit_everything_qmd()]).
+#' explicit audit-cap message. After a successful registry store write
+#' (full or partial), the package recompiles the user-facing HTML report
+#' with Quarto (\code{refresh: false}). The report lives at
+#' \code{docs/audit_everything.html} in the
+#' [registry repository](https://github.com/replicate-anything/registry)
+#' (see [audit_everything_qmd()]).
 #'
 #' @param patience Seconds to allow each table or figure before halting that run.
 #'   Defaults to \code{20}. Registry reports often use \code{60}.
@@ -853,7 +855,8 @@ audit_run_one <- function(
 #'   Also rewrites each audited study's
 #'   \code{registry/exhibit_toc/<folder>.json} when a study checkout is
 #'   discoverable for yaml structure (Shiny blue ticks from
-#'   \code{substantive_ok}).
+#'   \code{substantive_ok}). After the store write, recompiles
+#'   \code{docs/audit_everything.html} from saved jobs (no second live audit).
 #' @param substantive Logical. When \code{TRUE} (default), run published-value
 #'   checks from \code{tests/substantive/<step_id>.R} when a study defines them
 #'   (optional \code{truth/<id>.csv}; Coppock-style \code{truth=} formals
@@ -959,6 +962,22 @@ audit_everything <- function(
     if (isTRUE(verbose)) {
       message(sprintf("[%d/%d] %s", i, nrow(index), title))
     }
+
+    # Fetch declared remote inputs (gitignored original/ etc.) before jobs.
+    # Prefer the GitHub archive cache when the goal is a clone-faithful audit;
+    # sibling monorepo folders can hide missing original/ (see registry docs).
+    tryCatch(
+      {
+        meta_i <- get_replication_meta(doi, repo = repo, folder = folder)
+        ctx_i <- paper_context(doi, repo = repo, folder = folder)
+        materialize_study_declared_inputs(meta_i, ctx = ctx_i)
+      },
+      error = function(e) {
+        if (isTRUE(verbose)) {
+          message("  declared-data materialize: ", conditionMessage(e))
+        }
+      }
+    )
 
     reps <- tryCatch(
       list_replications(doi, repo = repo, folder = folder, include = "all"),
@@ -1409,7 +1428,13 @@ write_registry_audit_record <- function(audit, registry_root = NULL) {
 load_registry_audit_summary <- function(registry_root = NULL) {
   path <- registry_audit_summary_path(registry_root)
   if (nzchar(path) && file.exists(path)) {
-    return(jsonlite::fromJSON(path))
+    parsed <- tryCatch(
+      jsonlite::fromJSON(path),
+      error = function(e) NULL
+    )
+    if (!is.null(parsed)) {
+      return(parsed)
+    }
   }
 
   url <- paste0(
@@ -1423,17 +1448,9 @@ load_registry_audit_summary <- function(registry_root = NULL) {
   )
 }
 
-#' Path to the registry Quarto audit report
-#'
-#' Returns \code{audit_everything.qmd} from a local registry checkout. Looks in
-#' \code{registry_root}, \code{getOption("replicateEverything.registry_root")},
-#' \code{auto_detect_registry_root()}, or a sibling \code{registry/} folder in a
-#' monorepo.
-#'
-#' @param registry_root Optional path to the registry repository root.
-#' @return Character path, or \code{""} if not found.
+#' Candidate registry roots for audit report / qmd lookup
 #' @keywords internal
-audit_everything_qmd <- function(registry_root = NULL) {
+audit_registry_root_candidates <- function(registry_root = NULL) {
   candidates <- character(0)
   if (!is.null(registry_root) && nzchar(registry_root)) {
     candidates <- c(candidates, registry_root)
@@ -1450,12 +1467,168 @@ audit_everything_qmd <- function(registry_root = NULL) {
   if (!is.null(monorepo) && nzchar(monorepo)) {
     candidates <- c(candidates, file.path(monorepo, "registry"))
   }
+  unique(candidates[nzchar(candidates)])
+}
 
-  for (root in unique(candidates[nzchar(candidates)])) {
+#' Path to the registry Quarto audit report
+#'
+#' Returns \code{audit_everything.qmd} from a local registry checkout. Looks in
+#' \code{registry_root}, \code{getOption("replicateEverything.registry_root")},
+#' \code{auto_detect_registry_root()}, or a sibling \code{registry/} folder in a
+#' monorepo.
+#'
+#' @param registry_root Optional path to the registry repository root.
+#' @return Character path, or \code{""} if not found.
+#' @keywords internal
+audit_everything_qmd <- function(registry_root = NULL) {
+  # An explicit root must not fall through to a sibling live registry
+  # (tests and tempfile stores would otherwise recompile the real report).
+  roots <- if (!is.null(registry_root) && nzchar(as.character(registry_root[[1]] %||% ""))) {
+    as.character(registry_root[[1]])
+  } else {
+    audit_registry_root_candidates(NULL)
+  }
+  for (root in roots) {
     path <- file.path(root, "audit_everything.qmd")
     if (file.exists(path)) {
       return(normalizePath(path, winslash = "/", mustWork = FALSE))
     }
+    path_docs <- file.path(root, "docs", "audit_everything.qmd")
+    if (file.exists(path_docs)) {
+      return(normalizePath(path_docs, winslash = "/", mustWork = FALSE))
+    }
   }
   ""
+}
+
+#' User-facing registry audit HTML path
+#'
+#' Canonical location is \code{docs/audit_everything.html}. Falls back to the
+#' legacy \code{audit_everything.html} at the registry root when the docs copy
+#' is absent.
+#' @keywords internal
+registry_audit_report_html_path <- function(registry_root = NULL) {
+  roots <- if (!is.null(registry_root) && nzchar(as.character(registry_root[[1]] %||% ""))) {
+    as.character(registry_root[[1]])
+  } else {
+    audit_registry_root_candidates(NULL)
+  }
+  for (root in roots) {
+    docs_html <- file.path(root, "docs", "audit_everything.html")
+    if (file.exists(docs_html)) {
+      return(normalizePath(docs_html, winslash = "/", mustWork = FALSE))
+    }
+    legacy <- file.path(root, "audit_everything.html")
+    if (file.exists(legacy)) {
+      return(normalizePath(legacy, winslash = "/", mustWork = FALSE))
+    }
+    if (dir.exists(root)) {
+      return(normalizePath(docs_html, winslash = "/", mustWork = FALSE))
+    }
+  }
+  ""
+}
+
+#' Recompile the user-facing registry audit HTML from saved jobs / RDS
+#'
+#' Uses Quarto with \code{refresh: false} so this never starts a live audit.
+#' Missing Quarto is a warning; the audit write itself still succeeds.
+#'
+#' @param registry_root Registry repository root.
+#' @param verbose Print progress.
+#' @return Invisibly, the HTML path or \code{""}.
+#' @keywords internal
+render_registry_audit_report <- function(registry_root = NULL, verbose = FALSE) {
+  hook <- getOption("replicateEverything.audit_report_render_hook", NULL)
+  if (is.function(hook)) {
+    return(invisible(hook(registry_root = registry_root, verbose = verbose)))
+  }
+  if (isTRUE(getOption("replicateEverything.skip_audit_report_render", FALSE))) {
+    return(invisible(""))
+  }
+
+  qmd <- audit_everything_qmd(registry_root)
+  if (!nzchar(qmd) || !file.exists(qmd)) {
+    return(invisible(""))
+  }
+  root <- dirname(qmd)
+  if (identical(basename(root), "docs")) {
+    root <- dirname(root)
+  }
+  docs_dir <- file.path(root, "docs")
+  dir.create(docs_dir, recursive = TRUE, showWarnings = FALSE)
+
+  quarto_bin <- Sys.which("quarto")
+  if (!nzchar(quarto_bin) && requireNamespace("quarto", quietly = TRUE)) {
+    rendered <- tryCatch(
+      {
+        quarto::quarto_render(
+          input = qmd,
+          execute_params = list(refresh = FALSE),
+          quiet = TRUE
+        )
+        TRUE
+      },
+      error = function(e) {
+        warning(
+          "Could not recompile the registry audit report (Quarto): ",
+          conditionMessage(e),
+          call. = FALSE
+        )
+        FALSE
+      }
+    )
+    if (isTRUE(rendered)) {
+      produced <- file.path(root, "audit_everything.html")
+      dest <- file.path(docs_dir, "audit_everything.html")
+      if (file.exists(produced) && !identical(
+        normalizePath(produced, winslash = "/", mustWork = FALSE),
+        normalizePath(dest, winslash = "/", mustWork = FALSE)
+      )) {
+        file.copy(produced, dest, overwrite = TRUE)
+      }
+      return(invisible(registry_audit_report_html_path(root)))
+    }
+    return(invisible(""))
+  }
+
+  if (!nzchar(quarto_bin)) {
+    warning(
+      "Quarto is not installed; registry audit HTML was not recompiled. ",
+      "Install Quarto and re-run an audit write, or render with ",
+      "`quarto render audit_everything.qmd -P refresh:false`.",
+      call. = FALSE
+    )
+    return(invisible(""))
+  }
+
+  old_wd <- getwd()
+  on.exit(setwd(old_wd), add = TRUE)
+  setwd(root)
+  out <- tryCatch(
+    system2(
+      quarto_bin,
+      c(
+        "render", "audit_everything.qmd",
+        "--output-dir", "docs",
+        "-P", "refresh:false"
+      ),
+      stdout = TRUE,
+      stderr = TRUE
+    ),
+    error = function(e) e
+  )
+  status <- attr(out, "status")
+  if (inherits(out, "error") || (!is.null(status) && !identical(as.integer(status), 0L))) {
+    warning(
+      "Could not recompile the registry audit report with Quarto. ",
+      "The audit store write still succeeded.",
+      call. = FALSE
+    )
+    return(invisible(""))
+  }
+  if (isTRUE(verbose)) {
+    message("Recompiled registry audit report: ", file.path(docs_dir, "audit_everything.html"))
+  }
+  invisible(registry_audit_report_html_path(root))
 }

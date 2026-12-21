@@ -2,16 +2,14 @@
 
 Light path (`audit = FALSE`, default):
 
-1. Rebuild `index.csv` from `studies/*.yml` stubs
-2. Rebuild `shiny_studies.json` (via internal `build_registry_index()`)
-3. Seed `audit_jobs.csv` gaps from bake timings / artifacts / prior RDS
-   (no live engines)
-4. Rebuild `audit_summary.json` / `audit_latest.rds` (Shiny health bar)
+1.  Rebuild `index.csv` from `studies/*.yml` stubs
 
-Heavy path: set `audit = TRUE` for a full live
-[`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md),
-or pass a character vector of DOIs/handles to audit only those studies. Live
-audit always runs after the light path and refreshes the derived summary.
+2.  Rebuild `shiny_studies.json` (via internal `build_registry_index()`)
+
+3.  Seed `audit_jobs.csv` gaps from bake timings / artifacts / prior RDS
+    (no live engines)
+
+4.  Rebuild `audit_summary.json` / `audit_latest.rds` (Shiny health bar)
 
 ## Usage
 
@@ -35,8 +33,8 @@ refresh_registry(
 
 - audit:
 
-  `FALSE` (default) for light refresh only; `TRUE` for a full live audit; or a
-  character vector of DOIs/handles for a subset audit.
+  `FALSE` (default) for light refresh only; `TRUE` for a full live
+  audit; or a character vector of DOIs/handles for a subset audit.
 
 - patience:
 
@@ -59,12 +57,21 @@ refresh_registry(
 
 - seed:
 
-  If `TRUE` (default), fill audit CSV gaps before rebuilding the summary. Set
-  `FALSE` to rebuild the summary from the existing CSV only.
+  If `TRUE` (default), fill audit CSV gaps before rebuilding the
+  summary. Set `FALSE` to rebuild the summary from the existing CSV
+  only.
 
 ## Value
 
 Invisibly, a list with `index`, optional `seed`, and optional `audit`.
+
+## Details
+
+Heavy path: set `audit = TRUE` for a full live
+[`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md),
+or pass a character vector of DOIs/handles to audit only those studies.
+Live audit always runs after the light path and refreshes the derived
+summary.
 
 ## Examples
 

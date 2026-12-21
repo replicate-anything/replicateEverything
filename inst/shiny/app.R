@@ -8,6 +8,9 @@ library(htmltools)
 
 REGISTRY_INDEX_URL <- "https://raw.githubusercontent.com/replicate-anything/registry/main/index.csv"
 REGISTRY_GITHUB <- "https://github.com/replicate-anything/registry"
+# GitHub Pages publishes registry/docs/ at the site root.
+REGISTRY_DOCS_URL <- "https://replicate-anything.github.io/registry/"
+REGISTRY_AUDIT_REPORT <- paste0(REGISTRY_DOCS_URL, "audit_everything.html")
 ORG_GITHUB <- "https://github.com/orgs/replicate-anything/repositories"
 PKGDOCS_URL <- "https://replicate-anything.github.io/replicateEverything/index.html"
 WHY_VIGNETTE_URL <- "https://replicate-anything.github.io/replicateEverything/articles/why-replicateEverything.html"
@@ -1807,6 +1810,7 @@ study_audit_ui <- function(audit, compact = FALSE) {
     reg_ok <- (reg$failed %||% 0L) == 0L
     n_skip <- as.integer(reg$skipped %||% 0L)
     reg_class <- if (reg_ok) "study-audit-ok" else "study-audit-fail"
+    checked <- trimws(as.character(reg$last_checked_at %||% reg$finished_at %||% ""))
     tagList(
       tags$p(
         class = "study-audit-row mb-1",
@@ -1814,7 +1818,7 @@ study_audit_ui <- function(audit, compact = FALSE) {
           class = paste("study-audit-status", reg_class),
           sprintf(
             "Registry audit%s: %d / %d passed%s",
-            if (nzchar(reg$finished_at %||% "")) paste0(" (", reg$finished_at, ")") else "",
+            if (nzchar(checked)) paste0(" (last checked ", checked, ")") else "",
             reg$passed %||% 0L,
             reg$total %||% 0L,
             if (n_skip > 0L) sprintf(" (%d skipped)", n_skip) else ""
@@ -2150,7 +2154,10 @@ registry_health_bar_ui <- function(summary) {
   }
   # Normalize widths to 100% of classified rows (usually == total).
   denom <- max(sum(segs), total)
-  finished <- summary$finished_at %||% ""
+  finished <- tryCatch(
+    replicate_fn("format_audit_ui_date", summary$finished_at %||% ""),
+    error = function(e) as.character(summary$finished_at %||% "")
+  )
   seg_meta <- list(
     replicating = list(class = "registry-health-ok", label = "replicating"),
     timed_out = list(class = "registry-health-timeout", label = "timed out"),
@@ -2205,7 +2212,20 @@ registry_health_bar_ui <- function(summary) {
         ),
         do.call(tagList, bar_nodes[!vapply(bar_nodes, is.null, logical(1))])
       ),
-      tags$span(class = "registry-health-label", label_bits)
+      tags$span(class = "registry-health-label", label_bits),
+      if (nzchar(finished)) {
+        tags$span(
+          class = "registry-health-date text-muted",
+          paste0("Last audit ", finished)
+        )
+      },
+      tags$a(
+        class = "registry-health-report",
+        href = REGISTRY_AUDIT_REPORT,
+        target = "_blank",
+        rel = "noopener noreferrer",
+        "Audit report"
+      )
     ),
     tags$div(
       class = "registry-health-legend text-muted",
@@ -3647,7 +3667,7 @@ exhibit_audit_runtime_mark <- function(audit, engine = NULL) {
 #'
 #' Status follows the currently selected engine's TOC/audit entry (not an
 #' AND across bilingual siblings).
-exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL) {
+exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL, doi = NULL) {
   if (is.null(engine) || !nzchar(as.character(engine %||% ""))) {
     engine <- tryCatch(entry_engine(entry), error = function(e) NULL)
   }
@@ -3664,9 +3684,24 @@ exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL) {
       )
     }
   )
+  last_checked <- ""
+  if (!is.null(doi) && nzchar(as.character(doi[[1]] %||% ""))) {
+    last_checked <- tryCatch(
+      {
+        stamp <- replicate_fn(
+          "registry_job_last_checked_at",
+          doi = doi,
+          object = entry$id %||% entry$object %||% NULL,
+          engine = engine
+        )
+        replicate_fn("format_audit_ui_date", stamp)
+      },
+      error = function(e) ""
+    )
+  }
   tags$span(
     class = "exhibit-audit-cluster",
-    title = NULL,
+    title = if (nzchar(last_checked)) paste0("Last checked ", last_checked) else NULL,
     exhibit_audit_bool_mark(
       audit$build_ok,
       title_true = exhibit_audit_title("Build audit passed", engine),
@@ -3681,7 +3716,14 @@ exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL) {
       title_na = exhibit_audit_title("Ground-truth verification N/A", engine),
       pass_class = "exhibit-audit-verified"
     ),
-    exhibit_audit_runtime_mark(audit, engine = engine)
+    exhibit_audit_runtime_mark(audit, engine = engine),
+    if (nzchar(last_checked)) {
+      tags$span(
+        class = "exhibit-audit-checked",
+        title = paste0("Last checked ", last_checked),
+        last_checked
+      )
+    }
   )
 }
 
@@ -7923,6 +7965,17 @@ ui <- tagList(
       color: #495057;
       white-space: nowrap;
     }
+    .registry-health-date,
+    .registry-health-report {
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .exhibit-audit-checked {
+      font-size: 0.65rem;
+      color: #6c757d;
+      margin-left: 0.2rem;
+      white-space: nowrap;
+    }
     .registry-health-legend {
       display: flex;
       flex-wrap: wrap;
@@ -8127,6 +8180,7 @@ ui <- tagList(
         tags$li(tags$a(href = LIVE_DEMO_URL, "Live demo (this app)", target = "_blank")),
         tags$li(tags$a(href = PKGDOCS_URL, "Package documentation", target = "_blank")),
         tags$li(tags$a(href = REGISTRY_GITHUB, "Replication registry", target = "_blank")),
+        tags$li(tags$a(href = REGISTRY_AUDIT_REPORT, "Registry audit report", target = "_blank")),
         tags$li(tags$a(href = ORG_GITHUB, "Study repositories", target = "_blank"))
       ),
       tags$hr(),
@@ -9687,7 +9741,7 @@ server <- function(input, output, session) {
           } else if (req_eng %in% c("mathematica", "wolfram", "wolframscript")) {
             tags$span(class = "engine-badge", title = "Mathematica", engine_icon_mathematica())
           },
-          exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang),
+          exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang, doi = state$doi),
           if (use_strikethrough) {
             tags$span(
               class = "blocked-reason-badge",
@@ -9726,7 +9780,7 @@ server <- function(input, output, session) {
       tags$div(
         class = "replication-actions",
         engine_picks,
-        exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang),
+        exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang, doi = state$doi),
         display_btn(unavailable = !isTRUE(displayable)),
         if (shiny_live_run_enabled()) {
           run_title <- "Run live replication"

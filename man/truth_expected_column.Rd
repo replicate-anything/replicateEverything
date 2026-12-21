@@ -4,19 +4,19 @@
 \alias{truth_expected_column}
 \title{Choose the expected-value column for dual or single truth tables}
 \usage{
-truth_expected_column(truth_df, truth = c("corrected", "published"))
+truth_expected_column(truth_df, truth = c("published", "corrected"))
 }
 \arguments{
 \item{truth_df}{Truth table data frame.}
 
-\item{truth}{\code{"corrected"} (default) or \code{"published"}.}
+\item{truth}{\code{"published"} (default) or \code{"corrected"}.}
 }
 \value{
 Column name (character scalar).
 }
 \description{
-Prefers \code{value_corrected} / \code{value_published} when present;
-falls back to a single \code{value} column. Studies without dual truth
-need only \code{value} (or \code{value_published}).
+Canonical tables use \code{value_published}. Add \code{value_corrected} only
+when an erratum exists. Default mode is \code{published}. A legacy
+\code{value} column is accepted when \code{value_published} is absent.
 }
 \keyword{internal}
