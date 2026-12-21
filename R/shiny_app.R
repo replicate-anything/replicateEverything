@@ -207,31 +207,14 @@ format_shiny_live_run_engine_labels <- function(engines) {
 
 #' Footer note when Live Run is engine-restricted
 #'
-#' Shown when global Live Run is on but
-#' [shiny_live_run_disable_engines()] is non-empty. Returns \code{NULL}
-#' when the policy is inactive (full Live Run or global display-only).
-#' The grey top banner ([shiny_live_run_disabled_banner_text()]) names
-#' the same engines.
+#' The engine-disable notice is shown in the grey top banner
+#' ([shiny_live_run_disabled_banner_text()]). This helper returns
+#' \code{NULL} so the footer does not repeat that sentence.
 #'
-#' @return Character scalar or \code{NULL}.
+#' @return Always \code{NULL}.
 #' @keywords internal
 shiny_live_run_engines_footer_note <- function() {
-  if (!shiny_live_run_enabled()) {
-    return(NULL)
-  }
-  disabled <- shiny_live_run_disable_engines()
-  if (!length(disabled)) {
-    return(NULL)
-  }
-  labels <- format_shiny_live_run_engine_labels(disabled)
-  if (!nzchar(labels)) {
-    return(NULL)
-  }
-  paste0(
-    "Live Run on this server is deactivated for ",
-    labels,
-    " steps."
-  )
+  NULL
 }
 
 #' Engines whose Live Run is currently off
@@ -256,10 +239,11 @@ shiny_live_run_banner_disabled_engines <- function() {
 
 #' Grey banner text naming engines with Live Run disabled
 #'
-#' Returns \code{NULL} when Live Run is fully enabled. Otherwise a short
-#' grey-banner string such as \code{"Live disabled for Stata and Python"}
+#' Returns \code{NULL} when Live Run is fully enabled. Otherwise a
+#' grey-banner string such as
+#' \code{"Live Run on this server is deactivated for Stata and Python steps."}
 #' or, when global Live Run is off,
-#' \code{"Live disabled for R, Stata, Python, and Mathematica"}.
+#' \code{"Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps."}.
 #' Display of baked artifacts is unaffected.
 #'
 #' @return Character scalar or \code{NULL}.
@@ -273,7 +257,11 @@ shiny_live_run_disabled_banner_text <- function() {
   if (!nzchar(labels)) {
     return(NULL)
   }
-  paste0("Live disabled for ", labels)
+  paste0(
+    "Live Run on this server is deactivated for ",
+    labels,
+    " steps."
+  )
 }
 
 #' Serialize a character vector for deploy-options.R

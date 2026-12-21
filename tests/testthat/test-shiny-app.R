@@ -111,13 +111,10 @@ test_that("shiny_live_run_disable_engines and for_engine gate Stata/Python", {
       "Stata steps",
       fixed = TRUE
     )
-    expect_equal(
-      shiny_live_run_engines_footer_note(),
-      "Live Run on this server is deactivated for Stata and Python steps."
-    )
+    expect_null(shiny_live_run_engines_footer_note())
     expect_equal(
       shiny_live_run_disabled_banner_text(),
-      "Live disabled for Stata and Python"
+      "Live Run on this server is deactivated for Stata and Python steps."
     )
   })
 
@@ -136,7 +133,7 @@ test_that("shiny_live_run_disable_engines and for_engine gate Stata/Python", {
     expect_null(shiny_live_run_engines_footer_note())
     expect_equal(
       shiny_live_run_disabled_banner_text(),
-      "Live disabled for R, Stata, Python, and Mathematica"
+      "Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps."
     )
   })
 })
@@ -147,6 +144,12 @@ test_that("bundled Shiny names disabled Live Run engines in the grey banner", {
   app_lines <- readLines(file.path(src, "app.R"), warn = FALSE)
   expect_false(any(grepl("Display-only deployment", app_lines, fixed = TRUE)))
   expect_true(any(grepl("shiny_live_run_disabled_banner_text", app_lines, fixed = TRUE)))
+  expect_true(any(grepl(
+    "Live Run on this server is deactivated for ",
+    app_lines,
+    fixed = TRUE
+  )))
+  expect_false(any(grepl("Live disabled for ", app_lines, fixed = TRUE)))
   expect_true(any(grepl(
     'REGISTRY_DOCS_URL <- "https://replicate-anything.github.io/registry/"',
     app_lines,

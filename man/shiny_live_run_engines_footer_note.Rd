@@ -7,13 +7,11 @@
 shiny_live_run_engines_footer_note()
 }
 \value{
-Character scalar or \code{NULL}.
+Always \code{NULL}.
 }
 \description{
-Shown when global Live Run is on but
-\code{\link[=shiny_live_run_disable_engines]{shiny_live_run_disable_engines()}} is non-empty. Returns \code{NULL}
-when the policy is inactive (full Live Run or global display-only).
-The grey top banner (\code{\link[=shiny_live_run_disabled_banner_text]{shiny_live_run_disabled_banner_text()}}) names
-the same engines.
+The engine-disable notice is shown in the grey top banner
+(\code{\link[=shiny_live_run_disabled_banner_text]{shiny_live_run_disabled_banner_text()}}). This helper returns
+\code{NULL} so the footer does not repeat that sentence.
 }
 \keyword{internal}

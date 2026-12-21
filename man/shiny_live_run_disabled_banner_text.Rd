@@ -10,10 +10,11 @@ shiny_live_run_disabled_banner_text()
 Character scalar or \code{NULL}.
 }
 \description{
-Returns \code{NULL} when Live Run is fully enabled. Otherwise a short
-grey-banner string such as \code{"Live disabled for Stata and Python"}
+Returns \code{NULL} when Live Run is fully enabled. Otherwise a
+grey-banner string such as
+\code{"Live Run on this server is deactivated for Stata and Python steps."}
 or, when global Live Run is off,
-\code{"Live disabled for R, Stata, Python, and Mathematica"}.
+\code{"Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps."}.
 Display of baked artifacts is unaffected.
 }
 \keyword{internal}

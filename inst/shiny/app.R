@@ -571,43 +571,7 @@ shiny_live_run_engine_disabled_message <- function(engine = NULL) {
 }
 
 shiny_live_run_engines_footer_note <- function() {
-  fn <- shiny_live_run_pkg_fn("shiny_live_run_engines_footer_note")
-  if (is.function(fn)) {
-    note <- fn()
-    if (is.null(note) || !nzchar(as.character(note)[[1]] %||% "")) {
-      return(NULL)
-    }
-    return(as.character(note)[[1]])
-  }
-  if (!shiny_live_run_enabled()) {
-    return(NULL)
-  }
-  disabled <- shiny_live_run_disable_engines()
-  if (!length(disabled)) {
-    return(NULL)
-  }
-  labels <- vapply(disabled, function(eng) {
-    switch(
-      shiny_normalize_live_run_engine(eng),
-      stata = "Stata",
-      python = "Python",
-      r = "R",
-      mathematica = "Mathematica",
-      shiny_normalize_live_run_engine(eng)
-    )
-  }, character(1))
-  labels <- unique(labels[nzchar(labels)])
-  if (!length(labels)) {
-    return(NULL)
-  }
-  joined <- if (length(labels) == 1L) {
-    labels[[1]]
-  } else if (length(labels) == 2L) {
-    paste(labels, collapse = " and ")
-  } else {
-    paste0(paste(labels[-length(labels)], collapse = ", "), ", and ", labels[[length(labels)]])
-  }
-  paste0("Live Run on this server is deactivated for ", joined, " steps.")
+  NULL
 }
 
 shiny_live_run_engines_footer_note_ui <- function() {
@@ -664,14 +628,6 @@ shiny_live_run_banner_disabled_engines <- function() {
 }
 
 shiny_live_run_disabled_banner_text <- function() {
-  fn <- shiny_live_run_pkg_fn("shiny_live_run_disabled_banner_text")
-  if (is.function(fn)) {
-    text <- fn()
-    if (is.null(text) || !nzchar(as.character(text)[[1]] %||% "")) {
-      return(NULL)
-    }
-    return(as.character(text)[[1]])
-  }
   engines <- shiny_live_run_banner_disabled_engines()
   if (!length(engines)) {
     return(NULL)
@@ -680,7 +636,7 @@ shiny_live_run_disabled_banner_text <- function() {
   if (!nzchar(labels)) {
     return(NULL)
   }
-  paste0("Live disabled for ", labels)
+  paste0("Live Run on this server is deactivated for ", labels, " steps.")
 }
 
 using_local_replicate_everything <- function() {
@@ -1048,7 +1004,6 @@ app_build_footer_ui <- function() {
         # Reactive slot: a health-bar rendering failure shows a discreet
         # maintainer note here instead of a red Shiny error banner up top.
         uiOutput("app_footer_health_note", inline = TRUE),
-        shiny_live_run_engines_footer_note_ui(),
         shiny_app_stale_footer_note_ui()
       )
     )

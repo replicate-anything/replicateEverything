@@ -26,6 +26,77 @@ with_maintainer_install_opts <- function(code) {
   force(code)
 }
 
+#' Engines that [install_dependencies()] currently installs
+#' @keywords internal
+install_dependency_engines <- function() {
+  c("r", "python", "stata")
+}
+
+#' Engine names accepted by the [install_dependencies()] filter
+#'
+#' Includes \code{"julia"} so a requested Julia install can be skipped with a
+#' message rather than treated as an unknown name.
+#' @keywords internal
+accepted_install_dependency_engines <- function() {
+  c(install_dependency_engines(), "julia")
+}
+
+#' Normalize the [install_dependencies()] engine filter
+#'
+#' \code{NULL}, empty input, and \code{"all"} mean every engine this installer
+#' currently handles (\code{r}, \code{python}, \code{stata}). Tokens are
+#' case-insensitive. A single string or a character vector is allowed.
+#' Unknown names error.
+#'
+#' @param engines Character vector, \code{"all"}, or \code{NULL}.
+#' @return Character vector of accepted engine names.
+#' @keywords internal
+normalize_install_dependency_engines <- function(engines = NULL) {
+  all_engines <- install_dependency_engines()
+  accepted <- accepted_install_dependency_engines()
+  if (is.null(engines) || length(engines) == 0L) {
+    return(all_engines)
+  }
+  toks <- unique(tolower(trimws(as.character(engines))))
+  toks <- toks[!is.na(toks) & nzchar(toks)]
+  if (length(toks) == 0L) {
+    return(all_engines)
+  }
+  if ("all" %in% toks) {
+    extra <- setdiff(toks, "all")
+    if (length(extra) > 0L) {
+      stop(
+        "install_dependencies() engines = \"all\" cannot be combined with other engines (",
+        paste(extra, collapse = ", "),
+        ").",
+        call. = FALSE
+      )
+    }
+    return(all_engines)
+  }
+  invalid <- setdiff(toks, accepted)
+  if (length(invalid) > 0L) {
+    stop(
+      "Unknown engine(s) for install_dependencies(): ",
+      paste(invalid, collapse = ", "),
+      ". Use \"r\", \"python\", \"stata\", \"julia\", or \"all\".",
+      call. = FALSE
+    )
+  }
+  toks
+}
+
+#' Message when a requested engine has no installer yet
+#' @keywords internal
+note_unsupported_install_engines <- function(engines) {
+  if ("julia" %in% engines) {
+    message(
+      "install_dependencies() does not install Julia packages yet; skipping julia."
+    )
+  }
+  invisible(NULL)
+}
+
 #' Install R packages declared for a study (CRAN and explicit non-CRAN)
 #'
 #' Bare names install from CRAN. Maps with \code{github:} / \code{url:} ask for
@@ -81,8 +152,10 @@ install_study_stata_packages <- function(study_root, meta) {
 #'
 #' @param meta Parsed replication metadata with \code{paper.package}.
 #' @param ctx Paper context.
+#' @param engines Optional engine filter passed from [install_dependencies()].
 #' @keywords internal
-install_package_dependencies <- function(meta, ctx) {
+install_package_dependencies <- function(meta, ctx, engines = NULL) {
+  engines <- normalize_install_dependency_engines(engines)
   pkg <- as.character(meta$paper$package[[1]] %||% "")
   if (!nzchar(pkg)) {
     stop("Package-backed study is missing paper.package.", call. = FALSE)
@@ -92,11 +165,18 @@ install_package_dependencies <- function(meta, ctx) {
   pkg_root <- package_source_root(pkg)
 
   with_maintainer_install_opts({
-    install_study_r_packages(full_meta)
-    if (!is.null(pkg_root) && dir.exists(pkg_root)) {
-      install_study_python_packages(full_meta, ctx, study_root = pkg_root)
-      install_study_stata_packages(pkg_root, full_meta)
+    if ("r" %in% engines) {
+      install_study_r_packages(full_meta)
     }
+    if (!is.null(pkg_root) && dir.exists(pkg_root)) {
+      if ("python" %in% engines) {
+        install_study_python_packages(full_meta, ctx, study_root = pkg_root)
+      }
+      if ("stata" %in% engines) {
+        install_study_stata_packages(pkg_root, full_meta)
+      }
+    }
+    note_unsupported_install_engines(engines)
   })
   invisible(TRUE)
 }
@@ -119,6 +199,7 @@ install_package_dependencies <- function(meta, ctx) {
 #' @param from_registry_index Logical. When \code{TRUE} (set by the registry
 #'   scope of [install_dependencies()]), never treat blank input or a sibling
 #'   folder name in \code{getwd()} as the local study.
+#' @param engines Optional engine filter passed from [install_dependencies()].
 #' @return Invisibly \code{TRUE} on success.
 #' @seealso [install_dependencies()], [check_study_compatibility()],
 #'   [build_study_outputs()]
@@ -128,8 +209,10 @@ install_study_dependencies <- function(
   registry_root = NULL,
   repo = NULL,
   folder = NULL,
-  from_registry_index = FALSE
+  from_registry_index = FALSE,
+  engines = NULL
 ) {
+  engines <- normalize_install_dependency_engines(engines)
   old_root <- getOption("replicateEverything.registry_root", NULL)
   if (!is.null(registry_root) && nzchar(registry_root)) {
     on.exit(
@@ -183,7 +266,7 @@ install_study_dependencies <- function(
     if (identical(kind, "package")) {
       with_maintainer_install_opts({
         message("Installing dependencies for ", doi, " (package ", meta$paper$package[[1]], ") ...")
-        install_package_dependencies(meta, ctx)
+        install_package_dependencies(meta, ctx, engines = engines)
       })
       message("Dependency install finished for ", doi)
       return(invisible(TRUE))
@@ -204,9 +287,16 @@ install_study_dependencies <- function(
 
   with_maintainer_install_opts({
     message("Installing dependencies for ", doi, " ...")
-    install_study_r_packages(meta)
-    install_study_python_packages(meta, ctx, study_root = study_root)
-    install_study_stata_packages(study_root, meta)
+    if ("r" %in% engines) {
+      install_study_r_packages(meta)
+    }
+    if ("python" %in% engines) {
+      install_study_python_packages(meta, ctx, study_root = study_root)
+    }
+    if ("stata" %in% engines) {
+      install_study_stata_packages(study_root, meta)
+    }
+    note_unsupported_install_engines(engines)
   })
 
   message("Dependency install finished for ", doi)
@@ -277,13 +367,16 @@ registry_install_error_message <- function(
 #'
 #' @param registry_root Optional registry checkout path.
 #' @param verbose Logical. Print progress lines.
+#' @param engines Optional engine filter passed from [install_dependencies()].
 #' @return Invisibly, a named list of per-DOI results (\code{ok} / \code{error}).
 #' @seealso [install_dependencies()], [check_study_compatibility()]
 #' @keywords internal
 install_registry_dependencies <- function(
   registry_root = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  engines = NULL
 ) {
+  engines <- normalize_install_dependency_engines(engines)
   old_root <- getOption("replicateEverything.registry_root", NULL)
   if (!is.null(registry_root) && nzchar(registry_root)) {
     on.exit(
@@ -320,7 +413,8 @@ install_registry_dependencies <- function(
           registry_root = registry_root,
           repo = repo,
           folder = folder,
-          from_registry_index = TRUE
+          from_registry_index = TRUE,
+          engines = engines
         )
         list(ok = TRUE)
       },
@@ -378,6 +472,14 @@ install_registry_dependencies <- function(
 #'   \code{what = "everywhere"}.
 #' @param verbose Logical. Print progress lines. Only used when
 #'   \code{what = "everywhere"}.
+#' @param engines Optional character vector of engines to install.
+#'   Accepts \code{"r"}, \code{"python"}, \code{"stata"}, and
+#'   \code{"julia"} (case-insensitive). A single string or a vector such as
+#'   \code{c("r", "stata", "python", "julia")} is allowed.
+#'   \code{NULL} or \code{"all"} (the default) installs every engine this
+#'   function currently handles: R, Python, and Stata.
+#'   \code{"julia"} is accepted but skipped with a message because Julia
+#'   packages are not installed yet. Unknown names error.
 #' @return Invisibly \code{TRUE} for a single study, or (when
 #'   \code{what = "everywhere"}) a named list of per-DOI results
 #'   (\code{ok} / \code{error}).
@@ -393,6 +495,12 @@ install_registry_dependencies <- function(
 #' install_dependencies("path/to/study-repo")
 #' options(replicateEverything.registry_root = "../registry")
 #' install_dependencies("everywhere")
+#' install_dependencies("everywhere", engines = "r")
+#' install_dependencies("10.1017/S0003055403000534", engines = c("r", "python"))
+#' install_dependencies(
+#'   "everywhere",
+#'   engines = c("r", "stata", "python", "julia")
+#' )
 #' }
 #'
 #' @export
@@ -401,19 +509,23 @@ install_dependencies <- function(
   registry_root = NULL,
   repo = NULL,
   folder = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  engines = NULL
 ) {
+  engines <- normalize_install_dependency_engines(engines)
   if (identical(what, "everywhere")) {
     return(install_registry_dependencies(
       registry_root = registry_root,
-      verbose = verbose
+      verbose = verbose,
+      engines = engines
     ))
   }
   install_study_dependencies(
     what,
     registry_root = registry_root,
     repo = repo,
-    folder = folder
+    folder = folder,
+    engines = engines
   )
 }
 

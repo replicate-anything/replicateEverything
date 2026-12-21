@@ -102,7 +102,7 @@ save_local_shiny("/srv/shiny/replicate", live_run = FALSE)
 
 This writes `deploy-options.R` with `options(replicate_shiny.live_run = FALSE)`.
 The app hides Run buttons and shows a grey banner that names the disabled
-engines (`Live disabled for R, Stata, Python, and Mathematica`). Display of
+engines (`Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps.`). Display of
 baked artifacts still works. Use `live_run = TRUE` (the default) when the
 server should execute replications on demand.
 
@@ -117,7 +117,7 @@ save_local_shiny(
 )
 ```
 
-The grey banner then reads `Live disabled for Stata and Python`. R steps
+The grey banner then reads `Live Run on this server is deactivated for Stata and Python steps.` R steps
 keep a normal Run control.
 
 For local development, set `options(replicate_shiny.live_run = TRUE)` in

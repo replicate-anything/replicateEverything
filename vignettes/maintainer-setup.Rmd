@@ -67,6 +67,14 @@ install_dependencies("everywhere")
 
 Covers every registry study. Failures are collected per DOI; other studies continue.
 
+On a host with R but not Stata or Python (typical WZB deploy), install only R packages:
+
+```{r}
+install_dependencies("everywhere", engines = "r")
+```
+
+Pass a vector to install a subset of engines, for example `engines = c("r", "python")`. `"julia"` is accepted and skipped with a message until a Julia installer exists.
+
 ## Point R at Python and Stata permanently
 
 Session `options()` are not the right place for production servers. Set environment variables in **`~/.Renviron`** and restart R:
@@ -173,6 +181,7 @@ Or from the registry repo: `Rscript scripts/validate_outputs.R`.
 | Probe this machine | `check_study_compatibility(doi)` |
 | Install one study (all kinds, all languages) | `install_dependencies(doi)` |
 | Install entire registry | `install_dependencies("everywhere")` |
+| Install selected engines (R-only server) | `install_dependencies("everywhere", engines = "r")` |
 | Build study outputs | `build_study_outputs(location, install_deps = TRUE)` |
 | Validate study | `check_and_bake_study(location)` |
 | Check precomputed outputs | `validate_outputs(location)` or `validate_outputs(doi, what = "everything")` |

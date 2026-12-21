@@ -51,14 +51,16 @@ test_that("install_registry_dependencies does not treat blank index doi as local
     registry_root = NULL,
     repo = NULL,
     folder = NULL,
-    from_registry_index = FALSE
+    from_registry_index = FALSE,
+    engines = NULL
   ) {
     install_calls[[length(install_calls) + 1L]] <<- list(
       location = location,
       registry_root = registry_root,
       repo = repo,
       folder = folder,
-      from_registry_index = from_registry_index
+      from_registry_index = from_registry_index,
+      engines = engines
     )
     invisible(TRUE)
   }
@@ -181,6 +183,124 @@ test_that("assert_study_ready scopes engines so missing Stata does not block R",
       engines = "r"
     )
   )
+})
+
+fixture_example_study_root <- function() {
+  normalizePath(
+    file.path(testthat::test_path(".."), "fixtures", "rep-10.9999-example"),
+    winslash = "/",
+    mustWork = FALSE
+  )
+}
+
+mock_install_engine_helpers <- function(calls_env) {
+  local_mocked_bindings(
+    paper_context = function(...) list(),
+    install_study_r_packages = function(...) {
+      calls_env$calls <- c(calls_env$calls, "r")
+      invisible(TRUE)
+    },
+    install_study_python_packages = function(...) {
+      calls_env$calls <- c(calls_env$calls, "python")
+      invisible(TRUE)
+    },
+    install_study_stata_packages = function(...) {
+      calls_env$calls <- c(calls_env$calls, "stata")
+      invisible(TRUE)
+    },
+    .package = "replicateEverything",
+    .env = parent.frame()
+  )
+}
+
+test_that("normalize_install_dependency_engines accepts vectors and julia", {
+  expect_equal(
+    replicateEverything:::normalize_install_dependency_engines(NULL),
+    c("r", "python", "stata")
+  )
+  expect_equal(
+    replicateEverything:::normalize_install_dependency_engines("all"),
+    c("r", "python", "stata")
+  )
+  expect_equal(
+    replicateEverything:::normalize_install_dependency_engines("R"),
+    "r"
+  )
+  expect_equal(
+    replicateEverything:::normalize_install_dependency_engines(
+      c("R", "Stata", "Python", "Julia")
+    ),
+    c("r", "stata", "python", "julia")
+  )
+  expect_error(
+    replicateEverything:::normalize_install_dependency_engines("matlab"),
+    "Unknown engine"
+  )
+})
+
+test_that("install_dependencies engines = 'r' skips python and stata helpers", {
+  skip_if_not(dir.exists(fixture_example_study_root()), "example fixture missing")
+  calls_env <- new.env(parent = emptyenv())
+  calls_env$calls <- character(0)
+  mock_install_engine_helpers(calls_env)
+  suppressMessages(
+    install_dependencies(fixture_example_study_root(), engines = "r")
+  )
+  expect_equal(calls_env$calls, "r")
+})
+
+test_that("install_dependencies default still attempts all current engines", {
+  skip_if_not(dir.exists(fixture_example_study_root()), "example fixture missing")
+  calls_env <- new.env(parent = emptyenv())
+  calls_env$calls <- character(0)
+  mock_install_engine_helpers(calls_env)
+  suppressMessages(install_dependencies(fixture_example_study_root()))
+  expect_equal(calls_env$calls, c("r", "python", "stata"))
+})
+
+test_that("install_dependencies accepts a multi-engine vector", {
+  skip_if_not(dir.exists(fixture_example_study_root()), "example fixture missing")
+  calls_env <- new.env(parent = emptyenv())
+  calls_env$calls <- character(0)
+  mock_install_engine_helpers(calls_env)
+  expect_message(
+    install_dependencies(
+      fixture_example_study_root(),
+      engines = c("r", "stata", "python", "julia")
+    ),
+    "skipping julia"
+  )
+  expect_equal(calls_env$calls, c("r", "python", "stata"))
+})
+
+test_that("install_dependencies errors on an invalid engine name", {
+  expect_error(
+    install_dependencies(".", engines = "matlab"),
+    "Unknown engine"
+  )
+})
+
+test_that("install_dependencies everywhere passes engines through", {
+  idx <- data.frame(
+    folder = "10.9999_example",
+    handle = "fixture-paper",
+    doi = "10.9999/example",
+    repo = "replicate-anything/rep-10.9999-example",
+    stringsAsFactors = FALSE
+  )
+  seen <- NULL
+  local_mocked_bindings(
+    load_index = function() idx,
+    install_study_dependencies = function(..., engines = NULL) {
+      seen <<- engines
+      invisible(TRUE)
+    },
+    .package = "replicateEverything"
+  )
+  suppressMessages(
+    install_dependencies("everywhere", engines = "r", verbose = FALSE)
+  )
+  expect_equal(seen, "r")
 })
 
 test_that("find_stata_executable respects STATA env var", {

@@ -4,12 +4,14 @@
 \alias{install_package_dependencies}
 \title{Install dependencies for a package-backed study}
 \usage{
-install_package_dependencies(meta, ctx)
+install_package_dependencies(meta, ctx, engines = NULL)
 }
 \arguments{
 \item{meta}{Parsed replication metadata with \code{paper.package}.}
 
 \item{ctx}{Paper context.}
+
+\item{engines}{Optional engine filter passed from \code{\link[=install_dependencies]{install_dependencies()}}.}
 }
 \description{
 Loads or installs the study package, then installs declared R, Python, and

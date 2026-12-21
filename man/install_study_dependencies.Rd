@@ -9,7 +9,8 @@ install_study_dependencies(
   registry_root = NULL,
   repo = NULL,
   folder = NULL,
-  from_registry_index = FALSE
+  from_registry_index = FALSE,
+  engines = NULL
 )
 }
 \arguments{
@@ -22,6 +23,8 @@ install_study_dependencies(
 \item{from_registry_index}{Logical. When \code{TRUE} (set by the registry
 scope of \code{\link[=install_dependencies]{install_dependencies()}}), never treat blank input or a sibling
 folder name in \code{getwd()} as the local study.}
+
+\item{engines}{Optional engine filter passed from \code{\link[=install_dependencies]{install_dependencies()}}.}
 }
 \value{
 Invisibly \code{TRUE} on success.

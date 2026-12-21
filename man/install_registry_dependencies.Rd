@@ -4,12 +4,18 @@
 \alias{install_registry_dependencies}
 \title{Install dependencies for every study in the registry index}
 \usage{
-install_registry_dependencies(registry_root = NULL, verbose = TRUE)
+install_registry_dependencies(
+  registry_root = NULL,
+  verbose = TRUE,
+  engines = NULL
+)
 }
 \arguments{
 \item{registry_root}{Optional registry checkout path.}
 
 \item{verbose}{Logical. Print progress lines.}
+
+\item{engines}{Optional engine filter passed from \code{\link[=install_dependencies]{install_dependencies()}}.}
 }
 \value{
 Invisibly, a named list of per-DOI results (\code{ok} / \code{error}).

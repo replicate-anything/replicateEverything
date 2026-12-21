@@ -9,7 +9,8 @@ install_dependencies(
   registry_root = NULL,
   repo = NULL,
   folder = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  engines = NULL
 )
 }
 \arguments{
@@ -25,6 +26,15 @@ registry index.}
 
 \item{verbose}{Logical. Print progress lines. Only used when
 \code{what = "everywhere"}.}
+
+\item{engines}{Optional character vector of engines to install.
+Accepts \code{"r"}, \code{"python"}, \code{"stata"}, and
+\code{"julia"} (case-insensitive). A single string or a vector such as
+\code{c("r", "stata", "python", "julia")} is allowed.
+\code{NULL} or \code{"all"} (the default) installs every engine this
+function currently handles: R, Python, and Stata.
+\code{"julia"} is accepted but skipped with a message because Julia
+packages are not installed yet. Unknown names error.}
 }
 \value{
 Invisibly \code{TRUE} for a single study, or (when
@@ -53,6 +63,12 @@ install_dependencies("rep-template")
 install_dependencies("path/to/study-repo")
 options(replicateEverything.registry_root = "../registry")
 install_dependencies("everywhere")
+install_dependencies("everywhere", engines = "r")
+install_dependencies("10.1017/S0003055403000534", engines = c("r", "python"))
+install_dependencies(
+  "everywhere",
+  engines = c("r", "stata", "python", "julia")
+)
 }
 
 }

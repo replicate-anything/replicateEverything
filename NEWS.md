@@ -1,5 +1,16 @@
 # replicateEverything 0.7.67
 
+## Engine filter for install_dependencies()
+
+* [install_dependencies()] accepts `engines`, a character vector such as
+  `c("r", "stata", "python", "julia")`. A single string still works.
+  Default, `NULL`, and `"all"` keep the current behavior: install declared
+  R, Python, and Stata dependencies.
+* `"julia"` is accepted and skipped with a message; the installer does not
+  yet install Julia packages. Unknown engine names error.
+* `engines = "r"` installs only declared R packages, including the existing
+  GitHub/URL confirmation rules.
+
 ## Bibliography stores BibTeX `author` only
 
 * Study yaml and registry stubs keep a single `paper.author` field in BibTeX
@@ -12,9 +23,10 @@
 ## Shiny grey banner names disabled Live Run engines
 
 * The grey top banner now lists the engines whose Live Run is off, e.g.
-  **"Live disabled for Stata and Python"** when R remains runnable, or
-  **"Live disabled for R, Stata, Python, and Mathematica"** when the
-  deployment is fully display-only. The old generic
+  **"Live Run on this server is deactivated for Stata and Python steps."**
+  when R remains runnable, or
+  **"Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps."**
+  when the deployment is fully display-only. The old generic
   **"Display-only deployment — Live Run disabled."** string is gone.
   Display of baked artifacts is unchanged.
 
@@ -176,7 +188,7 @@
   [shiny_live_run_engine_disabled_message()], [shiny_live_run_engines_footer_note()].
 * [save_local_shiny()] / [write_shiny_deploy_options()] accept
   `live_run_disable_engines = c("stata", "python")`. WZB deploy snippet:
-  `live_run = TRUE` plus that disable list. Footer when active:
+  `live_run = TRUE` plus that disable list. Grey top banner when active:
   **"Live Run on this server is deactivated for Stata and Python steps."**
 * Stata/Python steps show a **disabled** Run button (tooltip explains why);
   R steps keep a normal Run control. [shiny_run_action()] enforces the same gate.
