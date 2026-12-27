@@ -290,7 +290,7 @@ test_that("parse_shiny_deep_link_from_search accepts folder-style underscore DOI
 })
 
 test_that("parse_shiny_deep_link_from_search ignores path prefixes and what", {
-  # Host mounts under /ipi/replicate/; only the search string is parsed.
+  # Host mounts under /replicate/; only the search string is parsed.
   link <- parse_shiny_deep_link_from_search(
     "?doi=10.1371%2Fjournal.pone.0278337&what=fig_1"
   )

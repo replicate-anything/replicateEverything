@@ -23,10 +23,10 @@ build_study_outputs(
 
 - location:
 
-  Local study path, GitHub address, or installed package name. Defaults
-  to `"."` when the working directory contains `replication.yml` or
-  `DESCRIPTION`. `"local"` and `"here"` are synonyms for that same study
-  (the one `doi = "local"` / `"here"` resolves to for
+  Local study path or GitHub address. Defaults to `"."` when the working
+  directory contains `replication.yml` or `inst/replication.yml`.
+  `"local"` and `"here"` are synonyms for that same study (the one
+  `doi = "local"` / `"here"` resolves to for
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
   /
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
@@ -45,13 +45,12 @@ build_study_outputs(
 
 - registry_root:
 
-  Optional registry checkout path for monorepo dev (folder studies
-  only).
+  Optional registry checkout path for monorepo dev.
 
 - output_dir:
 
-  Optional output directory (package studies only). Defaults to the
-  package report outputs directory.
+  Ignored; retained for call-site compatibility. Outputs are written
+  under the study `outputs/` directory.
 
 - force_prep:
 
@@ -60,8 +59,7 @@ build_study_outputs(
 - only_missing:
 
   Logical. When `TRUE`, skip replications whose artifacts already exist
-  (see
-  [`artifact_available()`](https://replicate-anything.github.io/replicateEverything/reference/artifact_available.md)).
+  (see `artifact_available()`).
 
 ## Value
 

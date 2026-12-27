@@ -2,29 +2,56 @@
 
 ## replicateEverything 0.7.68
 
+### One YAML execution pathway
+
+- Study execution is YAML-driven. Root `replication.yml` is the
+  contract. Defaults are `code/`, `data/`, `outputs/`, `truth/`, and
+  `tests/`. YAML may remap those paths. Package-shaped repos remain
+  valid layouts when YAML declares file paths (`DESCRIPTION`, `R/`,
+  `inst/replication.yml`).
+- Study-as-package execution is gone: no namespace `make_*` calls, no
+  `ensure_replication_package()`, no study `load_all` / `install_local`,
+  and no `inst/report/` execution mode. `paper.package` is ignored for
+  dispatch.
+- Every step must declare a file `code:` path. Bare function names such
+  as `make_table_2` fail with a migration message. There is no silent
+  rewrite onto a second runner.
+- Tests that list the public PLOS ONE study use a local checkout when
+  present, and otherwise skip listing until the GitHub `replication.yml`
+  maps file `code:` paths. Package-backed study execution stays removed.
+- Display and Code are passive. Artifact Display does not source study
+  formatters or execute study code. Missing artifacts fail closed.
+- Ordinary
+  [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
+  / declared `dependencies:` stays. `remotes` / `devtools` remain
+  optional for maintainer installs and local development loads of
+  `replicateEverything` itself.
+
 ### Security, robustness, and cache tightenings
 
 - Display,
   [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-  and Live Run no longer install or upgrade study packages from GitHub.
+  and Live Run do not install or upgrade packages from GitHub.
   Maintainers opt in with
   [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
-  or `build_study_outputs(install_deps = TRUE)`. Study-package GitHub
-  installs use `upgrade = "never"`.
+  or `build_study_outputs(install_deps = TRUE)`.
 - Shiny auto-update of `replicateEverything` defaults to OFF. Public
   [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
   defaults to `live_run = FALSE`. Local
   [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
   still enables Live Run unless the caller sets otherwise.
-  [`run_live_display()`](https://replicate-anything.github.io/replicateEverything/reference/run_live_display.md)
-  and
-  [`shiny_run_action()`](https://replicate-anything.github.io/replicateEverything/reference/shiny_run_action.md)
-  refuse Live Run when the flag is off.
+  `run_live_display()` and `shiny_run_action()` refuse Live Run when the
+  flag is off.
 - Hosted / non-local study resolution rejects yaml paths that escape the
   study root. Unzip rejects `..` and absolute archive entries. One HTTPS
   allowlisted downloader is used for registry and declared remote
-  inputs.
+  inputs. Bundled Shiny no longer falls back to
+  [`download.file()`](https://rdrr.io/r/utils/download.file.html) or raw
+  `httr::GET()`. YAML `dataverse.server` cannot widen the host
+  allowlist; administrators add hosts with
+  `options(replicateEverything.download_allow_hosts)`. Download size is
+  enforced during transfer, not only after the file is written.
 - Artifact HTML shown in Shiny is sanitized. Study engines do not
   inherit GitHub PATs, SSH agent material, or registry write tokens.
 - Forced transform recomputes replace declared `.rds`/`.csv` outputs
@@ -55,12 +82,10 @@
 - `dplyr` is declared in Suggests. Networked Dataverse tests skip on
   CRAN.
 - `tools` and `grDevices` are in Imports. Optional `htmltools` and
-  `dataverse` are in Suggests;
-  [`build_dataverse_manifest_from_dataset()`](https://replicate-anything.github.io/replicateEverything/reference/build_dataverse_manifest_from_dataset.md)
+  `dataverse` are in Suggests; `build_dataverse_manifest_from_dataset()`
   stops with a clear message when `dataverse` is not installed.
-- Stata SMCL display escapes HTML via
-  [`html_escape_text()`](https://replicate-anything.github.io/replicateEverything/reference/html_escape_text.md)
-  when `htmltools` is absent.
+- Stata SMCL display escapes HTML via `html_escape_text()` when
+  `htmltools` is absent.
 - The internal NA-aware coalescing operator is now `%|na|%`, so it
   cannot clash with base R `%||%` (NULL-only, present from R 4.4).
   `Depends` stays `R (>= 4.1.0)`. Internal documentation uses Rd name
@@ -69,6 +94,9 @@
   `replicateEverything.study_folders_root` when resolving local study
   roots for registry exhibit TOC rebuilds (avoids wrong checkout when
   session options leak).
+- Shiny no longer shows the study-level “partial replication” modal
+  solely because registry audit runs timed out; timeout styling and
+  per-step long-run indicators are unchanged.
 - Shiny study select loads the registry exhibit TOC (or local TOC) and
   leaves Output empty until Display. Display loads baked artifacts from
   TOC `outputs:` when those files exist, without Live Run. The Code
@@ -118,10 +146,8 @@
 
 - A tracked producer sink (for example `outputs/deposit.csv`) is not
   treated as ready when yaml `dataverse.files` / `data_files` inputs are
-  missing. Audit and
-  [`render_replication()`](https://replicate-anything.github.io/replicateEverything/reference/render_replication.md)
-  materialize those inputs first. Live Run fails clearly if materialize
-  cannot restore them.
+  missing. Audit and `render_replication()` materialize those inputs
+  first. Live Run fails clearly if materialize cannot restore them.
 - Shiny shows last-checked dates on the health bar, study audit row, and
   exhibit rows, reading jobs/summary without rewriting the CSV.
 - After a successful registry audit store write (including partial DOI
@@ -135,9 +161,8 @@
   `code/helpers.R`, then default `tests/substantive/helpers.R` when that
   file exists. No tree search.
 - R runs detach leftover `plyr` unless the current study declares it, so
-  a previous study cannot mask
-  [`dplyr::count()`](https://dplyr.tidyverse.org/reference/count.html)
-  in a shared audit session.
+  a previous study cannot mask `dplyr::count()` in a shared audit
+  session.
 
 ### Canonical truth tables
 
@@ -147,12 +172,8 @@
 - Canonical CSV columns: `claim_id`, locator fields, `value_published`,
   optional `value_corrected` (errata only), `digits` / `tolerance`,
   `source`. Default comparison mode is published.
-- Substantive scripts receive
-  [`load_step_truth()`](https://replicate-anything.github.io/replicateEverything/reference/load_step_truth.md),
-  [`compare_truth_claims()`](https://replicate-anything.github.io/replicateEverything/reference/compare_truth_claims.md),
-  [`claim_matches()`](https://replicate-anything.github.io/replicateEverything/reference/claim_matches.md),
-  and
-  [`model_term_stat()`](https://replicate-anything.github.io/replicateEverything/reference/model_term_stat.md).
+- Substantive scripts receive `load_step_truth()`,
+  `compare_truth_claims()`, `claim_matches()`, and `model_term_stat()`.
   Gold example: `rep-template`.
 
 ### Exhibit TOC lives in the registry
@@ -305,9 +326,8 @@
   packages. Non-CRAN packages must declare an explicit source map with
   `name:` plus `github: owner/repo` (optional `@ref`) or `url:`.
   \[install_dependencies()\] installs declared GitHub/URL sources only
-  after interactive confirmation
-  ([`remotes::install_github`](https://remotes.r-lib.org/reference/install_github.html)
-  / `install_url`). Non-interactive sessions do not silent-install; they
+  after interactive confirmation (`remotes::install_github` /
+  `install_url`). Non-interactive sessions do not silent-install; they
   stop with a message naming the package and declared source.
 - Bare package names that are **not** on CRAN and lack `github:`/`url:`
   stop with a contributor-facing error showing the yaml shape to add.
@@ -359,9 +379,8 @@
 
 - `"local"` and `"here"` are synonyms everywhere a path / DOI / location
   argument accepts them (case-insensitive, whitespace-trimmed): cwd /
-  \[getwd()\] study folder. Shared helpers:
-  [`is_local_study_token()`](https://replicate-anything.github.io/replicateEverything/reference/is_local_study_token.md),
-  [`resolve_local_or_here()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_local_or_here.md).
+  \[getwd()\] study folder. Shared helpers: `is_local_study_token()`,
+  `resolve_local_or_here()`.
 - \[get_started()\] accepts `path = "local"` as well as `"here"`.
 - When `doi` / `meta` is omitted (`NULL`), blank, `"local"`, or `"here"`
   and a `replication.yml` is discoverable from the working directory,
@@ -646,8 +665,8 @@
 ### Shiny: restore Studies menu after API unexport
 
 - Studies dropdown / bibliography used
-  [`replicateEverything::load_shiny_studies_cache()`](https://replicate-anything.github.io/replicateEverything/reference/load_shiny_studies_cache.md)
-  and `::studies_table_data()`; after 0.7.41 made those internal, `::`
+  `replicateEverything::load_shiny_studies_cache()` and
+  `::studies_table_data()`; after 0.7.41 made those internal, `::`
   failed and the app’s `tryCatch` returned an empty menu. Call via
   `replicate_fn()` (namespace lookup) instead — same pattern as other
   Shiny helpers.
@@ -830,20 +849,18 @@
 
 ### Fix: Excel `outputs:` paths resolve for Display (Hahn Table 1 / 2)
 
-- **Bug:**
-  [`study_artifact_rel_candidates()`](https://replicate-anything.github.io/replicateEverything/reference/study_artifact_rel_candidates.md)
-  only treated `html|png|rds|svg` as displayable, so table steps whose
-  sole `outputs:` entry was an `.xlsx` (Hahn `tab_1` / `tab_2`) fell
-  through to non-existent `outputs/<id>.html` and Shiny Display reported
-  a missing object even when the workbook was on disk. The 0.7.30 Excel
+- **Bug:** `study_artifact_rel_candidates()` only treated
+  `html|png|rds|svg` as displayable, so table steps whose sole
+  `outputs:` entry was an `.xlsx` (Hahn `tab_1` / `tab_2`) fell through
+  to non-existent `outputs/<id>.html` and Shiny Display reported a
+  missing object even when the workbook was on disk. The 0.7.30 Excel
   preview UI never ran because lookup never found the file.
 - **Fix:** treat `.xlsx` / `.xlsm` / `.xls` as displayable sinks in
   candidate resolution and Display-sink checks; `read_artifact_file()` /
   remote fetch keep the workbook path (like PNG); Shiny `as_table_ui()`
   previews a character path to an Excel file via the existing `readxl`
   preview (not only Stata result lists); folder
-  [`table_artifact_file_ok()`](https://replicate-anything.github.io/replicateEverything/reference/table_artifact_file_ok.md)
-  accepts Excel sinks.
+  `table_artifact_file_ok()` accepts Excel sinks.
 
 ## replicateEverything 0.7.30
 
@@ -881,17 +898,16 @@
   drops the names attribute when one argument is an unnamed scalar, so
   every subsequent `segs[["replicating"]]` (etc.) lookup threw
   `Error in [[: subscript out of bounds`. Reproduced end-to-end with
-  [`devtools::load_all()`](https://devtools.r-lib.org/reference/load_all.html)
-  against the local `registry/audit_summary.json`.
+  `devtools::load_all()` against the local
+  `registry/audit_summary.json`.
 - **Fix:** clamp negatives in place
   (`segs[is.na(segs) | segs < 0L] <- 0L`) instead of
   [`pmax()`](https://rdrr.io/r/base/Extremes.html), which preserves
   names. Also hardened bucket lookups in `registry_health_bar_ui()`
-  against version-skewed/legacy
-  [`audit_progress_counts()`](https://replicate-anything.github.io/replicateEverything/reference/audit_progress_counts.md)
-  output missing one or more of the newer buckets (falls back to `0`
-  per-bucket instead of erroring), so an older or partial audit summary
-  degrades gracefully instead of crashing.
+  against version-skewed/legacy `audit_progress_counts()` output missing
+  one or more of the newer buckets (falls back to `0` per-bucket instead
+  of erroring), so an older or partial audit summary degrades gracefully
+  instead of crashing.
 - **Fail-soft UX:** a health-bar rendering failure (this bug or any
   future one) no longer surfaces as a big red Shiny error banner at the
   top of the app. The bar is silently omitted and a small
@@ -951,19 +967,14 @@
 ### Fix: broken `@description` link in roxygen docs
 
 - `replication_errors.R`: the doc block documenting
-  [`replication_error_message()`](https://replicate-anything.github.io/replicateEverything/reference/replication_error_message.md)
-  was misattached to
-  [`strip_ansi_escapes()`](https://replicate-anything.github.io/replicateEverything/reference/strip_ansi_escapes.md)
-  (defined between the roxygen comment and the intended function),
-  leaving `replication_error_message` undocumented and breaking the
-  `[replication_error_message()]` markdown link used elsewhere in the
-  same file
-  ([`missing_replication_steps_message()`](https://replicate-anything.github.io/replicateEverything/reference/missing_replication_steps_message.md)).
+  `replication_error_message()` was misattached to
+  `strip_ansi_escapes()` (defined between the roxygen comment and the
+  intended function), leaving `replication_error_message` undocumented
+  and breaking the `[replication_error_message()]` markdown link used
+  elsewhere in the same file (`missing_replication_steps_message()`).
   Moved the doc block to the correct function and gave
-  [`strip_ansi_escapes()`](https://replicate-anything.github.io/replicateEverything/reference/strip_ansi_escapes.md)
-  its own short doc comment;
-  [`devtools::document()`](https://devtools.r-lib.org/reference/document.html)
-  now builds without that link warning.
+  `strip_ansi_escapes()` its own short doc comment;
+  `devtools::document()` now builds without that link warning.
 
 ## replicateEverything 0.7.28
 
@@ -995,12 +1006,10 @@
   freshly onboarded stub before author metadata is filled in) crashed
   the Shiny app with `Error in [[: subscript out of bounds`. The Studies
   dropdown (`nice_doi_choices()`) and bibliography ordering
-  (`studies_for_bibliography()`,
-  [`build_shiny_studies_cache()`](https://replicate-anything.github.io/replicateEverything/reference/build_shiny_studies_cache.md))
-  sorted rows by first-author surname using
-  `strsplit(authors, ",")[[1]][[1]]`; an empty `authors` string splits
-  to `character(0)`, and indexing it with `[[1]]` errors instead of
-  returning `NA`/`""`.
+  (`studies_for_bibliography()`, `build_shiny_studies_cache()`) sorted
+  rows by first-author surname using `strsplit(authors, ",")[[1]][[1]]`;
+  an empty `authors` string splits to `character(0)`, and indexing it
+  with `[[1]]` errors instead of returning `NA`/`""`.
 - **Fix:** guard each of the three call sites with a
   [`length()`](https://rdrr.io/r/base/length.html) check before
   indexing, so blank authors sort as “Unknown” instead of crashing.
@@ -1113,9 +1122,8 @@
 
 ### Stata / Shiny (carry from uncommitted bake session)
 
-- **[`save_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/save_artifact.md)**
-  for `stata_output` uses the real output file extension
-  (xlsx/csv/dta/…) instead of hardcoding `.smcl`.
+- **`save_artifact()`** for `stata_output` uses the real output file
+  extension (xlsx/csv/dta/…) instead of hardcoding `.smcl`.
 - **Shiny engine badges:** blocked `requires_engine: mathematica` steps
   show Mathematica only (no stray Stata badge); Mathematica recognized
   as a display/language token for alternate-engine groups.
@@ -1283,23 +1291,18 @@
 
 ### Extension studies: cold-host inherited steps use parent URLs
 
-- **Bug fix:**
-  [`step_run_context()`](https://replicate-anything.github.io/replicateEverything/reference/step_run_context.md)
-  always sets parent `base_url` / `materials_repo` for inherited steps,
-  even when the parent study is not checked out locally (Shiny / cold
-  hosts). Previously those fields were only rewritten when a local
-  parent `local_root` existed, so Code/Run still fetched
-  `.../--alt-1/.../analysis_data.R`.
+- **Bug fix:** `step_run_context()` always sets parent `base_url` /
+  `materials_repo` for inherited steps, even when the parent study is
+  not checked out locally (Shiny / cold hosts). Previously those fields
+  were only rewritten when a local parent `local_root` existed, so
+  Code/Run still fetched `.../--alt-1/.../analysis_data.R`.
 - **Bug fix:** `materials_repo_override` narrows folder candidates / map
   keys to the parent slug so materialize does not fall back to the
   extension checkout.
-- **Bug fix:**
-  [`extended_base_paper_context()`](https://replicate-anything.github.io/replicateEverything/reference/extended_base_paper_context.md)
-  always pins `base_url` to `extends.repo` / `extends.ref` (not only
-  `materials_repo`).
-- **Bug fix:**
-  [`study_repo_ref()`](https://replicate-anything.github.io/replicateEverything/reference/study_repo_ref.md)
-  honors `ctx$materials_ref` for parent refs.
+- **Bug fix:** `extended_base_paper_context()` always pins `base_url` to
+  `extends.repo` / `extends.ref` (not only `materials_repo`).
+- **Bug fix:** `study_repo_ref()` honors `ctx$materials_ref` for parent
+  refs.
 
 ### Extension studies: Display resolves inherited sinks from the parent
 
@@ -1307,21 +1310,16 @@
   `analysis_data` on `--alt-1`) because `step_display_output_exists` /
   `artifact_lookup_candidates` / `get_artifact_path` / `load_artifact`
   probed the *extension* `outputs/` and URLs. They now use
-  [`step_run_context()`](https://replicate-anything.github.io/replicateEverything/reference/step_run_context.md)
-  so Display enablement and resolution match Run/Code (parent local root
-  or parent raw GitHub URL).
-- **Bug fix:**
-  [`load_prep_step_display()`](https://replicate-anything.github.io/replicateEverything/reference/load_prep_step_display.md)
-  applies the same parent context and falls back to a remote parent sink
-  when the file is not local.
+  `step_run_context()` so Display enablement and resolution match
+  Run/Code (parent local root or parent raw GitHub URL).
+- **Bug fix:** `load_prep_step_display()` applies the same parent
+  context and falls back to a remote parent sink when the file is not
+  local.
 - **Bug fix:** remote `.rds`/`.csv`/`.dta` artifacts download via
-  [`load_artifact_file_path()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact_file_path.md)
-  (previously only html/png remote worked).
-- **Bug fix:**
-  [`check_display_sink_rows()`](https://replicate-anything.github.io/replicateEverything/reference/check_display_sink_rows.md)
-  no longer fails extensions for missing child copies of inherited prep
-  sinks; it checks the parent study root when available, otherwise
-  passes as inherited.
+  `load_artifact_file_path()` (previously only html/png remote worked).
+- **Bug fix:** `check_display_sink_rows()` no longer fails extensions
+  for missing child copies of inherited prep sinks; it checks the parent
+  study root when available, otherwise passes as inherited.
 
 ## replicateEverything 0.7.17
 
@@ -1329,20 +1327,16 @@
 
 - **Bug fix:**
   [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
-  / Code-tab readers now use
-  [`step_code_context()`](https://replicate-anything.github.io/replicateEverything/reference/step_code_context.md)
-  so inherited steps (e.g. `analysis_data` on alt-1) fetch from the base
-  study repo instead of looking for `code/steps/...` under the extension
-  slug.
-- **Bug fix:** remote path joins use
-  [`registry_url()`](https://replicate-anything.github.io/replicateEverything/reference/registry_url.md)
-  everywhere (`get_code`, `resolve_registry_file`,
-  `load_replication_data`, code-link readers) so `base_url` values that
-  already end in `/` no longer produce `.../main//code/...` URLs.
-- **Bug fix:**
-  [`study_repo_slug()`](https://replicate-anything.github.io/replicateEverything/reference/study_repo_slug.md)
-  prefers `ctx$materials_repo` when set, so materializing an inherited
-  step downloads the base checkout, not the extension.
+  / Code-tab readers now use `step_code_context()` so inherited steps
+  (e.g. `analysis_data` on alt-1) fetch from the base study repo instead
+  of looking for `code/steps/...` under the extension slug.
+- **Bug fix:** remote path joins use `registry_url()` everywhere
+  (`get_code`, `resolve_registry_file`, `load_replication_data`,
+  code-link readers) so `base_url` values that already end in `/` no
+  longer produce `.../main//code/...` URLs.
+- **Bug fix:** `study_repo_slug()` prefers `ctx$materials_repo` when
+  set, so materializing an inherited step downloads the base checkout,
+  not the extension.
 - **Bug fix:** extension `tab_1` runs that need parent `outputs/*.rds`
   fall back to `.extends_context$base_url` when the base study is not
   local (Shiny / fresh machines).
@@ -1395,22 +1389,20 @@
 - **Shiny gap icons:** padlock / compass click selects the step and
   opens **Code** (Display stays available when a sink or gap message is
   displayable).
-- **Validation:**
-  [`check_display_sink_rows()`](https://replicate-anything.github.io/replicateEverything/reference/check_display_sink_rows.md)
-  in folder/package `check_replication` — claimed non-gap steps must
-  have Display wiring (baked table/figure sinks, or Dataverse access
-  summary fields).
+- **Validation:** `check_display_sink_rows()` in folder/package
+  `check_replication` — claimed non-gap steps must have Display wiring
+  (baked table/figure sinks, or Dataverse access summary fields).
 
 ## replicateEverything 0.7.13
 
 ### Shiny Studies performance (registry-baked cache)
 
-- **[`build_registry_index()`](https://replicate-anything.github.io/replicateEverything/reference/build_registry_index.md)**
-  now also writes **`shiny_studies.json`**: citation, collections,
-  languages/engines, notes flags (data unavailable / missing engine),
-  related upstream/downstream (titles + urls), article and study urls.
-  Helpers: \[build_shiny_studies_cache()\],
-  \[load_shiny_studies_cache()\], \[studies_table_data()\].
+- **`build_registry_index()`** now also writes **`shiny_studies.json`**:
+  citation, collections, languages/engines, notes flags (data
+  unavailable / missing engine), related upstream/downstream (titles +
+  urls), article and study urls. Helpers:
+  \[build_shiny_studies_cache()\], \[load_shiny_studies_cache()\],
+  \[studies_table_data()\].
 - **Shiny Studies tab** reads only that cache (session-memoized by
   mtime); no live study-yaml fetch on the list. Full yaml /
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
@@ -1460,11 +1452,9 @@
   **`summary(get_study(doi))`** / **`summary_study(doi)`** print title,
   DOI, citation, collections, languages, maintainer, step counts,
   upstream / downstream related studies, gap tags, and repo link.
-- **Registry index:**
-  [`build_registry_index()`](https://replicate-anything.github.io/replicateEverything/reference/build_registry_index.md)
-  writes `related_upstream` and `related_downstream`. Upstream comes
-  from stub `paper.related` / `paper.extends`; downstream is the reverse
-  map across the registry.
+- **Registry index:** `build_registry_index()` writes `related_upstream`
+  and `related_downstream`. Upstream comes from stub `paper.related` /
+  `paper.extends`; downstream is the reverse map across the registry.
 - **Shiny Studies list:** new **Related** column (↑ teal upstream / ↓
   blue downstream icons with hover labels). Notes stays padlock/compass.
 - Registry stubs now preserve `paper.related` and `paper.extends` on
@@ -1518,12 +1508,11 @@
 
 ### LaTeX tabular (texdoc) → HTML
 
-- **Internal helper:**
-  [`latex_tabular_to_html()`](https://replicate-anything.github.io/replicateEverything/reference/latex_tabular_to_html.md)
-  converts author `\begin{tabular}...\end{tabular}` fragments (Stata
-  `texdoc` / booktabs) into HTML tables for Shiny Display —
-  `\multicolumn`, `\hline`, `\textit` / `\textbf` supported; no LaTeX or
-  pandoc required. Study format steps can call it via
+- **Internal helper:** `latex_tabular_to_html()` converts author
+  `\begin{tabular}...\end{tabular}` fragments (Stata `texdoc` /
+  booktabs) into HTML tables for Shiny Display — `\multicolumn`,
+  `\hline`, `\textit` / `\textbf` supported; no LaTeX or pandoc
+  required. Study format steps can call it via
   `replicateEverything:::latex_tabular_to_html()`.
 
 ### Shiny startup: auto-update check for replicateEverything
@@ -1531,8 +1520,7 @@
 - **Shiny:** On app start, compare the installed package `RemoteSha`
   (fallback: bundled `BUNDLE_SHA`) to the latest GitHub commit on
   `replicate-anything/replicateEverything@main`. When behind and
-  auto-update is enabled, install via
-  [`remotes::install_github()`](https://remotes.r-lib.org/reference/install_github.html),
+  auto-update is enabled, install via `remotes::install_github()`,
   refresh the deploy bundle when possible, and show an info banner
   asking for a browser refresh (Shiny workers may still need a restart).
   Network failures fail soft with a warning banner.
@@ -1577,8 +1565,7 @@
 
 - **New:** \[fetch_dataverse_file()\] — exported surgical download by
   file id / URL (`api/access/datafile/<id>?format=original`). Prefer
-  over full-dataset zips and study-local
-  [`httr::GET`](https://httr.r-lib.org/reference/GET.html) helpers.
+  over full-dataset zips and study-local `httr::GET` helpers.
 - **New:** `engine: dataverse` on transform steps runs
   \[run_dataverse_access_step()\] (file id + `outputs:` → disk) without
   inventing study download code.
@@ -1626,23 +1613,20 @@
 
 ### Stata batch preamble hardened against interactive prompts
 
-- **Bug fix / hardening:**
-  [`stata_runner_lines()`](https://replicate-anything.github.io/replicateEverything/reference/stata_runner_lines.md)
-  now also emits `pause off`, `set linesize 255`, and re-asserts
-  `set more off` / `pause off` immediately before running the study
-  script under `capture noisily nobreak do`. This blocks `--more--`
-  paging, live `pause` prompts, and Break-key `r(1)` continue dialogs
-  during Windows `/e` batch runs. (`varabbrev off` is intentionally not
-  forced: many deposits rely on default abbreviation matching.)
-- **Windows (real Continue/Break fix):**
-  [`stata_batch_args()`](https://replicate-anything.github.io/replicateEverything/reference/stata_batch_args.md)
-  now passes `/e /i /q` (not bare `/e`). Stata’s `/i` suppresses the
-  batch taskbar icon (\[GSW\] B.5). Without it, clicking that icon opens
-  “cancel the batch job?”, injects `--Break--` / r(1), and cascades
-  “Would you like the batch job to continue?” dialogs as nested do-files
-  unwind — `set more off` cannot stop that.
-  [`run_stata_system2()`](https://replicate-anything.github.io/replicateEverything/reference/run_stata_system2.md)
-  keeps `processx` `windows_hide = TRUE` and no longer falls back to a
+- **Bug fix / hardening:** `stata_runner_lines()` now also emits
+  `pause off`, `set linesize 255`, and re-asserts `set more off` /
+  `pause off` immediately before running the study script under
+  `capture noisily nobreak do`. This blocks `--more--` paging, live
+  `pause` prompts, and Break-key `r(1)` continue dialogs during Windows
+  `/e` batch runs. (`varabbrev off` is intentionally not forced: many
+  deposits rely on default abbreviation matching.)
+- **Windows (real Continue/Break fix):** `stata_batch_args()` now passes
+  `/e /i /q` (not bare `/e`). Stata’s `/i` suppresses the batch taskbar
+  icon (\[GSW\] B.5). Without it, clicking that icon opens “cancel the
+  batch job?”, injects `--Break--` / r(1), and cascades “Would you like
+  the batch job to continue?” dialogs as nested do-files unwind —
+  `set more off` cannot stop that. `run_stata_system2()` keeps
+  `processx` `windows_hide = TRUE` and no longer falls back to a
   *visible* processx child if hide setup fails.
 
 ### Clear messaging for steps that cannot be created (`incomplete:` / `blocked_reason:`)
@@ -1676,28 +1660,26 @@
 
 ### Stata batch runs are now fully non-interactive (no more “would you like the batch job to continue?” dialogs)
 
-- **Bug fix:**
-  [`run_stata_do()`](https://replicate-anything.github.io/replicateEverything/reference/run_stata_do.md)’s
-  generated batch runner now wraps the actual step do-file in
-  `capture noisily do "..."` instead of a bare `do "..."`. On Windows,
-  an uncaught runtime error anywhere in a study’s do-file - or in any
-  do-file it calls, however deeply nested - previously left the batch
-  Stata process (`/e do ...`) in an “interrupted” state that pops a
-  modal “.do has been interrupted. Would you like the batch job to
-  continue?” dialog, hanging unattended/CI runs until someone clicks
-  through it by hand (confirmed on Stata 10-19; happens with both `/e`
-  and `/b` - `/e` only suppresses the separate “job finished, click OK”
-  dialog on success). `capture` absorbs an error at the level it is
-  applied regardless of nesting depth, so wrapping only this one,
-  package-generated call protects every Stata study; individual study
-  runners do not need their own `capture`. `noisily` keeps the error
-  visible in the log so `stata_log_error()` still detects and reports
-  the failure exactly as before - only the do-file- aborting side effect
-  (and the dialog it can trigger) is suppressed. The same fix was
-  applied to the maintainer-only SSC install scripts generated by
-  [`stata_deps_install_lines_from_packages()`](https://replicate-anything.github.io/replicateEverything/reference/stata_deps_install_lines_from_packages.md)
-  (a network hiccup during `ssc install` had the same failure mode). New
-  [`stata_runner_lines()`](https://replicate-anything.github.io/replicateEverything/reference/stata_runner_lines.md)
+- **Bug fix:** `run_stata_do()`’s generated batch runner now wraps the
+  actual step do-file in `capture noisily do "..."` instead of a bare
+  `do "..."`. On Windows, an uncaught runtime error anywhere in a
+  study’s do-file - or in any do-file it calls, however deeply nested -
+  previously left the batch Stata process (`/e do ...`) in an
+  “interrupted” state that pops a modal “.do has been interrupted. Would
+  you like the batch job to continue?” dialog, hanging unattended/CI
+  runs until someone clicks through it by hand (confirmed on Stata
+  10-19; happens with both `/e` and `/b` - `/e` only suppresses the
+  separate “job finished, click OK” dialog on success). `capture`
+  absorbs an error at the level it is applied regardless of nesting
+  depth, so wrapping only this one, package-generated call protects
+  every Stata study; individual study runners do not need their own
+  `capture`. `noisily` keeps the error visible in the log so
+  `stata_log_error()` still detects and reports the failure exactly as
+  before - only the do-file- aborting side effect (and the dialog it can
+  trigger) is suppressed. The same fix was applied to the
+  maintainer-only SSC install scripts generated by
+  `stata_deps_install_lines_from_packages()` (a network hiccup during
+  `ssc install` had the same failure mode). New `stata_runner_lines()`
   helper factored out for direct unit testing.
 
 ## replicateEverything 0.7.4
@@ -1747,12 +1729,9 @@
   scope pattern: pass a study DOI/handle/path (default `"."`) to install
   for one study, or `what = "everywhere"` to install for every study in
   the registry index.
-- Removed the
-  [`install_study_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_study_dependencies.md)
-  and
-  [`install_registry_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_registry_dependencies.md)
-  exports (net API shrink: 29 → 28 exported functions). Both still exist
-  as unexported internals that
+- Removed the `install_study_dependencies()` and
+  `install_registry_dependencies()` exports (net API shrink: 29 → 28
+  exported functions). Both still exist as unexported internals that
   [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
   dispatches to — no behavior change, only the public entry point moved.
   No legacy alias was kept.
@@ -1764,28 +1743,22 @@
 - Reviewed and confirmed (no change needed) three other export-surface
   questions raised in the same audit:
   - [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md)
-    /
-    [`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-    /
+    / `check_replication()` /
     [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
     remain three distinct, justified verbs (bake only; validate only;
     compose both for one-shot contributor onboarding).
-    [`check_folder_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-    /
-    [`check_package_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-    are `@describeIn check_replication` internals merged into
+    `check_folder_replication()` / `check_package_replication()` are
+    `@describeIn check_replication` internals merged into
     `check_replication`’s single Rd topic — never separate exports or
     reference-index entries.
   - [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
-    (check + sync in one call) and
-    [`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md)
-    (sync primitive) are kept as a deliberate primitive +
-    one-shot-composer pair, the same pattern as
+    (check + sync in one call) and `sync_study_to_registry()` (sync
+    primitive) are kept as a deliberate primitive + one-shot-composer
+    pair, the same pattern as
     [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
     over
     [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md) +
-    [`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-    — not duplication.
+    `check_replication()` — not duplication.
   - [`build_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_outputs.md)
     (DOI/registry-scoped maintainer dispatcher, mirrors
     [`validate_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/validate_outputs.md))
@@ -1808,10 +1781,9 @@
   [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md)
   and
   [`validate_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/validate_outputs.md)
-  vs
-  [`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-  are deliberately distinct (registry/DOI-scoped dispatch vs
-  local-checkout operations), not aliases.
+  vs `check_replication()` are deliberately distinct
+  (registry/DOI-scoped dispatch vs local-checkout operations), not
+  aliases.
 - Fixed a stale `_pkgdown.yml` reference to the removed
   `prepare_study_for_registry()` (now
   [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md))
@@ -1835,11 +1807,8 @@
 - Removed the last legacy-named internal aliases left over from the
   `papers/` → `studies/` registry rename (`registry_paper_yaml_path()`,
   `registry_paper_yaml_url()`); call sites and tests now use
-  [`registry_study_yaml_path()`](https://replicate-anything.github.io/replicateEverything/reference/registry_study_yaml_path.md)
-  /
-  [`registry_study_yaml_url()`](https://replicate-anything.github.io/replicateEverything/reference/registry_study_yaml_url.md)
-  directly. No user-facing change (both were `@keywords internal`,
-  unexported).
+  `registry_study_yaml_path()` / `registry_study_yaml_url()` directly.
+  No user-facing change (both were `@keywords internal`, unexported).
 - Fixed two `test-package-replication.R` assertions that still checked
   the legacy `replications:` field on a live GitHub fixture; they now
   check `steps:` to match the 0.7 hard-cut.
@@ -1853,9 +1822,7 @@
   `maintainer-setup` vignettes around the 0.7 contract: `steps:` as a
   DAG,
   [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
-  as the sole contributor entrypoint, and
-  [`sync_study_to_registry()`](https://replicate-anything.github.io/replicateEverything/reference/sync_study_to_registry.md)
-  /
+  as the sole contributor entrypoint, and `sync_study_to_registry()` /
   [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
   as the sole maintainer entrypoint (no study-local `registry/` or
   `inst/registry/` handoff, ever).
@@ -1902,9 +1869,7 @@
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
   /
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
-  /
-  [`load_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact.md)
-  /
+  / `load_artifact()` /
   [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
   (not merely “don’t export” them); export only yaml-named `make_*` /
   `format_*` and true study helpers.
@@ -1923,9 +1888,7 @@
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
   /
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
-  /
-  [`load_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact.md)
-  /
+  / `load_artifact()` /
   [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
   live only in replicateEverything and must not appear in study repos or
   study packages.
@@ -1933,13 +1896,11 @@
 ### Package-backed studies
 
 - Package runners no longer require study packages to export those
-  verbs.
-  [`run_package_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_package_replication.md)
-  calls study `make_*` / `format_*` from yaml (legacy wrappers still
-  work if present).
-- [`check_package_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-  fails if a study package still exports the legacy verbs; recommends
-  `build_report()` and checks `make_*` / `format_*`.
+  verbs. `run_package_replication()` calls study `make_*` / `format_*`
+  from yaml (legacy wrappers still work if present).
+- `check_package_replication()` fails if a study package still exports
+  the legacy verbs; recommends `build_report()` and checks `make_*` /
+  `format_*`.
 
 ## replicateEverything 0.6.16
 
@@ -1953,9 +1914,7 @@
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
   /
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md)
-  /
-  [`load_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact.md)
-  /
+  / `load_artifact()` /
   [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
   — those verbs live in replicateEverything; study packages supply yaml
   plus `make_*` / `format_*` (and bake artifacts).
@@ -1965,9 +1924,8 @@
 ### Shiny Code tab / get_code guidance
 
 - Code-tab display annotations no longer append R `make_*` /
-  [`haven::read_dta`](https://haven.tidyverse.org/reference/read_dta.html)
-  footers to Stata or Python scripts. Those commented yaml-implied
-  recipes are R-only (defs without a top-level call).
+  `haven::read_dta` footers to Stata or Python scripts. Those commented
+  yaml-implied recipes are R-only (defs without a top-level call).
 - \[get_code_run_advice()\] (shared by \[get_code()\] tips and Code tab
   step 3) drops “Prefer run_replication” — that path does not use the
   displayed script. Guidance now states the study-root working directory
@@ -2143,10 +2101,8 @@
   once workers reload reliably.
 - **Defaults** —
   [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
-  and
-  [`write_shiny_deploy_options()`](https://replicate-anything.github.io/replicateEverything/reference/write_shiny_deploy_options.md)
-  now set `feedback_enabled = FALSE`; CSV logging requires an explicit
-  opt-in.
+  and `write_shiny_deploy_options()` now set `feedback_enabled = FALSE`;
+  CSV logging requires an explicit opt-in.
 - See `inst/shiny/FEEDBACK_TODO.md` for re-enable steps.
 
 ## replicateEverything 0.6.2
@@ -2191,17 +2147,14 @@
   outputs exist on disk without running live replications.
 - **Code links** — `R/code_links.R` resolves `code:` file references in
   replication scripts; Shiny code viewer renders clickable links;
-  \[check_replication()\] runs
-  **[`check_code_links()`](https://replicate-anything.github.io/replicateEverything/reference/check_code_links.md)**
-  and reports broken links.
+  \[check_replication()\] runs **`check_code_links()`** and reports
+  broken links.
 - **Author display** — `R/author_display.R` parses comma-separated
-  author lists and formats study labels
-  ([`format_author_label()`](https://replicate-anything.github.io/replicateEverything/reference/format_author_label.md),
-  [`format_authors_summary()`](https://replicate-anything.github.io/replicateEverything/reference/format_authors_summary.md))
-  for Shiny dropdowns and details.
+  author lists and formats study labels (`format_author_label()`,
+  `format_authors_summary()`) for Shiny dropdowns and details.
 - **Dataverse prep display** — prep steps that fetch a deposit show a
   structured summary in Shiny when no HTML artifact exists
-  ([`load_prep_step_display()`](https://replicate-anything.github.io/replicateEverything/reference/load_prep_step_display.md)).
+  (`load_prep_step_display()`).
 - **Server path fixes** — code-link resolution tolerates materialized
   study caches and Shiny reactive state; paths outside the study root
   are flagged instead of breaking the viewer.
@@ -2336,8 +2289,7 @@
   `reghdfe` / GitHub conflict handling). Custom `stata_dependencies:` /
   `stata_deps_probe:` `.do` files are optional for rare cases only.
 - Shiny dependency-error UI no longer calls internal
-  [`replication_error_message()`](https://replicate-anything.github.io/replicateEverything/reference/replication_error_message.md)
-  as a global function.
+  `replication_error_message()` as a global function.
 
 ### New functions
 
@@ -2368,10 +2320,8 @@
   when installed. When satisfied (as on a typical dev machine), the
   install script is skipped and Shiny shows “Stata dependencies OK —
   skipped install”. Install runs only when the probe fails. Progress
-  lines are reported via
-  [`replicate_progress()`](https://replicate-anything.github.io/replicateEverything/reference/replicate_progress.md)
-  / `options(replicateEverything.progress)` for Shiny’s “Working:”
-  banner.
+  lines are reported via `replicate_progress()` /
+  `options(replicateEverything.progress)` for Shiny’s “Working:” banner.
 - Stata batch runs honour `timeout` when the suggested **processx**
   package is installed; overdue runs are killed so Shiny can recover
   instead of freezing indefinitely. Tune with
@@ -2395,21 +2345,19 @@
   study dependency installation entirely when you manage Stata packages
   yourself.
 - Cached GitHub study checkouts now refresh when the remote commit
-  changes.
-  [`materialize_folder_study_from_github()`](https://replicate-anything.github.io/replicateEverything/reference/materialize_folder_study_from_github.md)
-  records the downloaded commit SHA and compares it against the current
-  remote SHA (via the GitHub API); a stale cache (e.g. one built before
-  new data files were committed) is re-downloaded automatically. When
-  the remote SHA cannot be determined (offline or rate-limited) the
-  existing cache is kept. This fixes live Stata/Python runs failing with
-  “file not found” for data that exists in the repo but was missing from
-  an out-of-date server cache. The remote check is on-demand (only when
-  a study is actually run/fetched from GitHub) and is skipped for a
-  short, per-session window after a study is confirmed fresh, so
-  repeated resolutions within one run make at most one API call per
-  study; tune with
-  `options(replicateEverything.study_cache_ttl = <seconds>)` (default
-  300; 0 to always check).
+  changes. `materialize_folder_study_from_github()` records the
+  downloaded commit SHA and compares it against the current remote SHA
+  (via the GitHub API); a stale cache (e.g. one built before new data
+  files were committed) is re-downloaded automatically. When the remote
+  SHA cannot be determined (offline or rate-limited) the existing cache
+  is kept. This fixes live Stata/Python runs failing with “file not
+  found” for data that exists in the repo but was missing from an
+  out-of-date server cache. The remote check is on-demand (only when a
+  study is actually run/fetched from GitHub) and is skipped for a short,
+  per-session window after a study is confirmed fresh, so repeated
+  resolutions within one run make at most one API call per study; tune
+  with `options(replicateEverything.study_cache_ttl = <seconds>)`
+  (default 300; 0 to always check).
 - Python replications now run from the resolved study folder (the local
   sibling or the materialized GitHub clone) instead of falling back to
   the R working directory. On a Shiny server this fixes
@@ -2471,9 +2419,8 @@
 - [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md)
   — run replications and write `outputs/` + `manifest.json` from a study
   repo (formerly `build_study_artifacts()`).
-- [`check_folder_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)
-  — pre-merge checklist (layout, yaml, code/data paths, artifacts,
-  tests).
+- `check_folder_replication()` — pre-merge checklist (layout, yaml,
+  code/data paths, artifacts, tests).
 - `prepare_folder_paper()` — build artifacts, validate, write
   `registry/replication.yml` + `registry/index.csv` in study repo.
 - `sync_folder_paper()` — copy prepared stub files into a registry
@@ -2498,16 +2445,13 @@
   and run computational replications by DOI.
 - Run a single figure or table with
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
-  /
-  [`render_replication()`](https://replicate-anything.github.io/replicateEverything/reference/render_replication.md),
-  or reproduce an entire paper with `replicate_paper()`.
-- Load, validate, and save precomputed artifacts
-  ([`load_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact.md),
-  [`save_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/save_artifact.md),
+  / `render_replication()`, or reproduce an entire paper with
+  `replicate_paper()`.
+- Load, validate, and save precomputed artifacts (`load_artifact()`,
+  `save_artifact()`,
   [`validate_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/validate_outputs.md)).
 - Optional display pipeline via registered `format_*` functions
-  ([`format_for_display()`](https://replicate-anything.github.io/replicateEverything/reference/format_for_display.md),
-  [`render_for_display()`](https://replicate-anything.github.io/replicateEverything/reference/render_for_display.md)).
+  (`format_for_display()`, `render_for_display()`).
 - Package-backed replications: install and call standalone study
   packages from the registry or a local monorepo.
 - Contributor tooling: `create_replication_template()` scaffolds a new

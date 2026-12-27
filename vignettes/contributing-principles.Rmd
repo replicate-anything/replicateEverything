@@ -21,23 +21,23 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 </style>
 ```
 
-**replicateEverything does not replace** long-term structured repositories such as ICPSR and Dataverse. It is an **access point**. We are not there yet, but an aim is for it to read those repositories directly.
+**replicateEverything does not replace** long-term structured repositories such as ICPSR and Dataverse. It is an **access point**. An aim is for it to read those repositories directly.
 
-For preparing a deposit, follow the [AEA Data Editor guidance](https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html) and the [Data and Code Availability Standard](https://datacodestandard.org/) (data–code separation and related rules). Beyond those, we ask for two things: a `replication.yml` file, and data/analysis packaged into **consumable steps**. Field-level detail stays in the checklist linked below.
+For preparing a deposit, follow the [AEA Data Editor guidance](https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html) and the [Data and Code Availability Standard](https://datacodestandard.org/) (data–code separation and related rules). Beyond those standards, we ask for two things: a `replication.yml` file, and data and analysis packaged into **consumable steps**. Field-level detail stays in the checklist linked below.
 
-Heart of contributing a study under **Contributing replications**. Gold shape: [`rep-template`](https://github.com/replicate-anything/rep-template) — its README leads with `run_replication("local", "tab_1")`. Detail lives in the [folder replication checklist](folder-replication-checklist.html) — use this page as the order of work and the principles gate. There is one study path: root `replication.yml`.
+This page sets the order of work for contributing a study. Field-level detail is in the [folder replication checklist](folder-replication-checklist.html). The template study [`rep-template`](https://github.com/replicate-anything/rep-template) is a small working example. Its README opens with `run_replication("local", "tab_1")`. Each study has a `replication.yml` at the study root.
 
 ## Walkthrough: four steps
 
-### 1. First write the yaml (wiring)
+### 1. First write the yaml
 
 Create `replication.yml` before filling the repo with materials. Declare paper metadata (`paper.author` in BibTeX `Family, Given` form), `maintainer:`, `collections:`, `languages:`, and a unified `steps:` DAG that points at originals (URLs, Dataverse file ids, `engine: dataverse`) rather than shipping binaries.
 
-Field-level contract and examples: [Folder replication checklist](folder-replication-checklist.html). Stata engines: [Stata replications](stata-replications.html). Canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`; yaml names any remapped path. Non-CRAN R packages must declare `github:` or `url:` — do not invent a source.
+Field-level fields and examples are in the [Folder replication checklist](folder-replication-checklist.html). Stata engines are covered in [Stata replications](stata-replications.html). Default folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a file lives elsewhere, the yaml gives its path. Non-CRAN R packages must declare `github:` or `url:`. Do not invent a source.
 
 ### 2. Then make `code/` and `data/` (if any)
 
-Add step scripts under `code/` (thin runners; pure `make_*` / `format_*`). Add `data/` only when files must live in-repo. If scripts or data live elsewhere, point yaml at those paths. Prefer package fetch helpers over study-local download scripts — see **Wire, do not ship** below.
+Add step scripts under `code/` (thin runners that define `make_*` / `format_*` only). Add `data/` only when files must live in the repository. If scripts or data live elsewhere, point yaml at those paths. Prefer package fetch helpers over study-local download scripts. See **Wire, do not ship** below.
 
 ### 3. Then bake (creates `outputs/`)
 
@@ -50,29 +50,29 @@ describe_study_dag("local")
 check_and_bake_study(".", build_artifacts = TRUE)
 ```
 
-That validates the yaml DAG and writes display products under `outputs/` (plus `manifest.json`). Do not invent a parallel bake path in the study.
+That call validates the yaml DAG and writes display products under `outputs/`, plus `manifest.json`. Do not add a second bake procedure in the study.
 
-Optional but valued: published-value checks under `truth/` + `tests/substantive/` (partial coverage OK). A missing check on a table or figure fails closed unless yaml sets `substantive_check: skip`. See [Folder replication checklist — Substantive checks](folder-replication-checklist.html#substantive-published-value-checks).
+Published-value checks under `truth/` and `tests/substantive/` are optional. Partial coverage is acceptable. A missing check on a table or figure fails unless yaml sets `substantive_check: skip`. See [Folder replication checklist — Substantive checks](folder-replication-checklist.html#substantive-published-value-checks).
 
 ### 4. Then share
 
-Push a **public** study repo so Shiny can fetch root `replication.yml`. Contributor stops at a green bake; a registry **maintainer** syncs the stub — no study-local `registry/` folder. See the [folder replication checklist](folder-replication-checklist.html) for `register_study()` / `refresh_registry()`.
+Push a **public** study repo so Shiny can fetch the root `replication.yml`. The contributor stops after a successful bake. A registry **maintainer** syncs the stub. There is no study-local `registry/` folder. See the [folder replication checklist](folder-replication-checklist.html) for `register_study()` and `refresh_registry()`.
 
 ---
 
 ## Principles checklist
 
-Tick as you go. Details that belong in the folder, Stata, or Dataverse articles are linked rather than repeated. Package-style trees (for example PLOS ONE `rep-10.1371-journal.pone.0278337`) stay on this same path: yaml maps `R/` and other remapped files.
+Use the lists below as a checklist. Details that belong in the folder, Stata, or Dataverse articles are linked rather than repeated. A study may keep files outside the default folders. For example, the vaccine-solidarity repository `rep-10.1371-journal.pone.0278337` keeps analysis files in `R/`. Yaml names those files.
 
 ### Wire, do not ship
 
-Keep study repos **light**. Yaml points at originals; do not ship wholesale deposits or invent download helpers.
+Keep study repos **light**. Yaml points at originals. Do not ship wholesale deposits or invent download helpers.
 
 ```{=html}
 <ul class="task-list">
 <li><input type="checkbox" id="w1"><label for="w1">Prefer <strong>yaml wiring</strong> (declared URLs / file ids / <code>engine: dataverse</code>) over shipping raw deposits</label></li>
 <li><input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code>engine: dataverse</code>, declared <code>dataverse.files</code>, <code>run_replication()</code>) over study-local <code>httr::GET</code> / <code>download.file</code> / unzip utilities</label></li>
-<li><input type="checkbox" id="w3"><label for="w3">Thin runners and pure <code>make_*</code> / <code>format_*</code> only — do not reimplement package verbs in the study</label></li>
+<li><input type="checkbox" id="w3"><label for="w3">Thin runners that define <code>make_*</code> / <code>format_*</code> only. Do not reimplement package functions in the study</label></li>
 <li><input type="checkbox" id="w4"><label for="w4">Do not copy wholesale archives into the study when a deposit API can serve the files you need</label></li>
 </ul>
 ```
@@ -104,21 +104,21 @@ Discover deposits with the R `dataverse` package (`get_dataset()`) when on Datav
 
 ### Incomplete / unavailable steps
 
-Some steps cannot be produced in every environment. Declare them in yaml; do not pretend they succeed in audit.
+Some steps cannot be produced in every environment. Declare them in yaml. Do not mark them as successful in the audit.
 
 | Situation | Yaml | Effect |
 |-----------|------|--------|
 | Missing Mathematica / MATLAB / similar | `incomplete: true` + `requires_engine:` + `blocked_reason:` | Shiny greys Display/Run; “not available” vs “not reproducible”; study partial-replication popup; audit **skips** |
 | Proprietary / restricted data | `incomplete: true` + `data_unavailable: proprietary` + `blocked_reason:` | Distinct icon + popup; DAG mark; audit **skips** (unavailable ≠ success/failure) |
 
-Search the deposit for precomputed gold before marking unavailable. Put a step in the DAG only if it is a **replication claim** (Display / audit); proprietary prep or other blocked stages off that path belong in README / study popup — not as orphan Unavailable nodes. Detail: folder checklist and package skills (`folder_replication.md`, `openicpsr_to_replicateEverything.md`).
+Search the deposit for precomputed published values before marking a step unavailable. Put a step in the DAG only if it is a **replication claim** (Display or audit). Proprietary prep or other blocked stages off that path belong in the README or study popup, not as orphan Unavailable nodes. Detail is in the folder checklist and the package skills (`folder_replication.md`, `openicpsr_to_replicateEverything.md`).
 
 If data lives **elsewhere** (author site, OSF, journal supplement):
 
 ```{=html}
 <ul class="task-list">
 <li><input type="checkbox" id="e1"><label for="e1">Make files <strong>directly accessible</strong> (stable HTTPS URL to the file itself)</label></li>
-<li><input type="checkbox" id="e2"><label for="e2">Do not rely on “download the zip and dig inside” as the only path — document a direct file URL once you have it</label></li>
+<li><input type="checkbox" id="e2"><label for="e2">Do not rely on “download the zip and dig inside” as the only access method. Document a direct file URL once you have it</label></li>
 </ul>
 ```
 
@@ -146,7 +146,7 @@ Shiny and registry enrichment fetch the study’s root `replication.yml` over HT
 </ul>
 ```
 
-Yaml DAG rules (`steps:`, `outputs:`, `parents:`, format children): see [Folder replication checklist](folder-replication-checklist.html) — do not re-learn them here.
+Yaml DAG rules (`steps:`, `outputs:`, `parents:`, format children) are in the [Folder replication checklist](folder-replication-checklist.html).
 
 ---
 

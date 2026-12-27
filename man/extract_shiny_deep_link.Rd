@@ -13,7 +13,7 @@ extract_shiny_deep_link(query_list)
 List with \code{doi} (study key: DOI or handle), or \code{NULL}.
 }
 \description{
-Query contract (path prefix such as \code{/ipi/replicate/} is irrelevant;
+Query contract (path prefix such as \code{/replicate/} is irrelevant;
 only the search string matters):
 \itemize{
 \item \code{doi} -- study DOI or URL-safe registry handle/folder, or

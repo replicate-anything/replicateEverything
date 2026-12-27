@@ -35,7 +35,6 @@ steps; format children run only when format = TRUE).'><meta property="og:image" 
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -81,7 +80,7 @@ steps; format children run only when <code>format = TRUE</code>).</p>
 
 <dl><dt id="arg-doi">doi<a class="anchor" aria-label="anchor" href="#arg-doi"></a></dt>
 <dd><p>Character. DOI, registry handle, or local study path (see
-<code><a href="resolve_doi_input.html">resolve_doi_input()</a></code>). Pass <code>"local"</code> or <code>"here"</code> (or omit /
+<code>resolve_doi_input()</code>). Pass <code>"local"</code> or <code>"here"</code> (or omit /
 <code>NULL</code>) to run against the study in the current working directory –
 no registry lookup is needed.</p></dd>
 
@@ -108,7 +107,7 @@ upstream DAG). May also be a character vector of step ids.</p></dd>
 <dt id="arg-force">force<a class="anchor" aria-label="anchor" href="#arg-force"></a></dt>
 <dd><p>Logical. Re-run steps even when declared <code>outputs/</code> already
 exist. Defaults to <code>TRUE</code>: <code>run_replication()</code> is a live Run (unlike
-Display / <code><a href="load_artifact.html">load_artifact()</a></code>, which use precomputed files). Set
+Display / <code>load_artifact()</code>, which use precomputed files). Set
 <code>force = FALSE</code> to reuse existing upstream outputs when present; the
 target step still recomputes.</p></dd>
 
@@ -149,19 +148,53 @@ registered <code>format_*</code> step when <code>replication.yml</code> defines 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># Raw R figure: returns the analysis object, not the display graphic.</span></span></span>
+<span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, <span class="st">"fig_1"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Formatted figure: applies format_fig_1, the same display step used by Shiny.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, <span class="st">"fig_1"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Formatted table from a bilingual study: R is used when language is omitted.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1017/S0003055403000534"</span>, <span class="st">"tab_1"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Same table on the original Stata engine.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1017/S0003055403000534"</span>, <span class="st">"tab_1"</span>, language <span class="op">=</span> <span class="st">"stata"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Stata-only table: language is inferred when the step has one engine.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1017/S0003055422000284"</span>, <span class="st">"tab_1"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Stata table with display formatting; the format helper may still be R.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1257/aer.91.5.1369"</span>, <span class="st">"tab_1"</span>, language <span class="op">=</span> <span class="st">"stata"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Python figure: select the Python step in a mixed-engine study.</span></span></span>
+<span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1017/S0003055426101749"</span>, <span class="st">"fig_2"</span>, language <span class="op">=</span> <span class="st">"python"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Registry handle rather than a DOI: the gold template study.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"rep-template"</span>, <span class="st">"tab_1"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Format when a format_* step exists; otherwise return the raw object.</span></span></span>
+<span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"rep-template"</span>, <span class="st">"tab_1"</span>, format <span class="op">=</span> <span class="st">"if_available"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Reuse existing parent outputs when present; the target step still recomputes.</span></span></span>
+<span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"rep-template"</span>, <span class="st">"tab_1"</span>, force <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Rebuild the full upstream DAG for this leaf instead of assuming parents exist.</span></span></span>
+<span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"rep-template"</span>, <span class="st">"tab_1"</span>, given <span class="op">=</span> <span class="st">"nothing"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Run every non-format step in the study DAG; returns a named list.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, <span class="st">"everything"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># setwd() to a checked-out study repo (or open its RStudio project) and</span></span></span>
-<span class="r-in"><span><span class="co"># run a step against it directly -- no DOI or registry lookup required.</span></span></span>
+<span class="r-in"><span><span class="co"># Same whole-study run, with display formatting applied where a format step exists.</span></span></span>
+<span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"rep-template"</span>, <span class="st">"everything"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Local study after setwd(): omit doi to run the current folder, no registry lookup.</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd</a></span><span class="op">(</span><span class="st">"path/to/rep-my-study"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span>what <span class="op">=</span> <span class="st">"tab_1"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Same local run with the explicit "local" token.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"local"</span>, <span class="st">"tab_1"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># "here" is a synonym for the current study folder; format the figure for display.</span></span></span>
 <span class="r-in"><span><span class="fu">run_replication</span><span class="op">(</span><span class="st">"here"</span>, <span class="st">"fig_1"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>

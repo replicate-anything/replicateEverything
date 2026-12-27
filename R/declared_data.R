@@ -283,6 +283,7 @@ materialize_declared_data <- function(
 
   dv <- meta$dataverse %|na|% list()
   server <- as.character(dv$server %|na|% "dataverse.harvard.edu")
+  assert_declared_download_server(server)
   resolved <- character(0)
   for (entry in entries) {
     rel <- gsub("\\\\", "/", as.character(entry$path %|na|% ""))
@@ -303,7 +304,7 @@ materialize_declared_data <- function(
       next
     }
     message("Fetching declared data: ", rel)
-    download_url_to_path(url, dest, force = TRUE, extra_hosts = server)
+    download_url_to_path(url, dest, force = TRUE)
     resolved <- c(resolved, normalizePath(dest, winslash = "/", mustWork = FALSE))
   }
   invisible(resolved)

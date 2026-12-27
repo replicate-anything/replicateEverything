@@ -61,18 +61,18 @@ to the engine of the step being run.
 
 ## Execution semantics
 
-| `given` | Behaviour |
+| `given` | Behavior |
 |----|----|
 | `"parents"` | Requires `analysis_data` outputs in the **base** repo (`outputs/analysis_data.rds`) |
 | `"nothing"` | Runs inherited `analysis_data` in the base checkout, then the extension analysis locally |
 
-Inherited steps execute in the base study root; extension steps run in
-the extension root but may read base `outputs/`.
+Inherited steps execute in the base study root. Extension steps run in
+the extension root. They may read base `outputs/`.
 
 `run_replication(handle, "everything", given = "nothing")` returns a
 named list with one entry per non-format step (`analysis_data`, `tab_1`,
-…). Use `format = FALSE` (default) for raw model objects;
-`format = TRUE` for display HTML.
+and the rest). Use `format = FALSE` (the default) for raw model objects.
+Use `format = TRUE` for display HTML.
 
 ## Running locally
 

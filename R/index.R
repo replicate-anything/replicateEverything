@@ -46,7 +46,11 @@ load_index <- function() {
   }
 
   index_url <- "https://raw.githubusercontent.com/replicate-anything/registry/main/index.csv"
-  ensure_index_handles(utils::read.csv(index_url, stringsAsFactors = FALSE))
+  txt <- safe_download_text(index_url, timeout = 20)
+  if (is.null(txt) || !nzchar(txt)) {
+    stop("Could not download registry index.csv from ", index_url, call. = FALSE)
+  }
+  ensure_index_handles(utils::read.csv(text = txt, stringsAsFactors = FALSE))
 }
 
 #' Read one field from a single-row registry index slice

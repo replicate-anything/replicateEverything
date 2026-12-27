@@ -9,7 +9,7 @@ replication materials (metadata, processed data, and analysis code), and
 reproduces figures and tables from published studies in a standardized
 workflow. The package also bundles a **Shiny demo app** for browsing
 studies and running replications interactively — try the [online
-portal](https://shiny2.wzb.eu/ipi/replicate/).
+portal](https://shiny.wzb.eu/replicate/).
 
 **Start here:** [Why
 replicateEverything?](https://replicate-anything.github.io/replicateEverything/articles/why-replicateEverything.html)
@@ -20,21 +20,21 @@ run replications.
 
 - **Discovery** — search the registry, look up papers by DOI, and
   inspect available replications
-- **A DAG, not a file list** — `replication.yml` declares a `steps:`
-  graph (`parents:` / `outputs:`); yaml is the sole authority for
-  execution order, nothing is inferred
+- **Study pipeline** — `replication.yml` declares a `steps:` graph
+  (`parents:` / `outputs:`). Yaml sets execution order. The package does
+  not infer that order from the file tree.
 - **One-line replication** — run a single figure or table, or reproduce
   an entire paper with `run_replication(doi, "everything")`
 - **Registry-backed materials** — fetch data and code from GitHub
   without manual downloads
-- **Study repositories** — root `replication.yml` maps the DAG;
-  canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and
-  `tests/`; yaml names any remapped path
+- **Study repositories** — each study has `replication.yml` at the root.
+  Default folders are `code/`, `data/`, `outputs/`, `truth/`, and
+  `tests/`. If a file lives elsewhere, the yaml gives its path.
 - **Artifacts** — load, validate, and save precomputed outputs (PNG,
   HTML, RDS) for fast display
 - **Display pipeline** — optional `format_*` steps turn analysis objects
   into HTML tables and ggplot figures
-- **Shiny demo** — [live app](https://shiny2.wzb.eu/ipi/replicate/);
+- **Shiny demo** — [live app](https://shiny.wzb.eu/replicate/);
   [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
   locally; public
   [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
@@ -60,7 +60,7 @@ The project is under active development. Feedback is welcome — contact
 [Macartan Humphreys](mailto:macartan.humphreys@wzb.eu), post an issue on
 [git](https://github.com/replicate-anything/replicateEverything/issues),
 or use the feedback form on the [shiny
-app](https://shiny2.wzb.eu/ipi/replicate/).
+app](https://shiny.wzb.eu/replicate/).
 
 **Versioning (pre-1.0):** Stay on `0.x.y` until a deliberate 1.0
 decision. Prefer **patch** bumps (`0.7.y`) for most fixes and small
@@ -115,9 +115,10 @@ The [registry](https://github.com/replicate-anything/registry) indexes
 studies via lightweight stub files in `studies/<folder>.yml`. Each study
 repo keeps code, data, and display outputs. `replicateEverything` reads
 the stub, loads the full `replication.yml` from the study repo, and runs
-the registered scripts. Canonical locations are `code/`, `data/`,
+the registered scripts. Default folders are `code/`, `data/`,
 `outputs/`, `truth/`, and `tests/`. If a study uses another layout, yaml
-names the paths.
+names the paths. The package reads those paths and does not scan the
+rest of the tree.
 
     Registry                         Study repo
       studies/<folder>.yml  ───────►  replication.yml
@@ -135,7 +136,7 @@ Each indexed paper has one stub file:
       10.1177_00491241211036161.yml
       10.1371_journal.pone.0278337.yml
 
-Study repositories follow this canonical default:
+Study repositories use this default layout:
 
     replication.yml
     data/
@@ -145,17 +146,18 @@ Study repositories follow this canonical default:
     tests/
 
 When a path differs, `replication.yml` names it. The package uses the
-default, else the yaml pointer.
+default location. If yaml names another path, the package uses that
+path. It does not scan the rest of the tree.
 
 The `<folder>` name comes from the registry `index.csv` (for example
 `10.1177_00491241211036161` or `10.1017S0003055403000534`).
 
 ### Example `replication.yml`
 
-`replication.yml` is a **DAG**: each entry is a node with `id`, `type`,
-`code`, its data/inputs, its `outputs`, and (for anything downstream of
-another step) `parents`. Yaml is the sole authority for what runs and in
-what order — nothing about the pipeline is inferred or guessed.
+`replication.yml` is a **DAG**. Each entry is a node with `id`, `type`,
+`code`, its data or inputs, its `outputs`, and (for anything downstream
+of another step) `parents`. Yaml sets what runs and in what order. The
+package does not infer the pipeline from the file tree.
 
 ``` yaml
 paper:
@@ -249,11 +251,11 @@ data from yaml `data:` / `inputs:`, calls `make_*`, and applies
 `get_code(doi, what, mode = "run")` (appends the yaml-implied call) or
 prefer `run_replication(doi, what)` directly.
 
-## Folder-backed replications
+## Study repositories
 
-Studies maintained as a **simple Git repository** (canonical `code/`,
-`data/`, `outputs/`, `truth/`, `tests/`) can be linked from the
-registry. Keep a stub in `studies/<folder>.yml` only:
+A study is a Git repository with `replication.yml` at the root. Default
+folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. The
+registry keeps a stub in `studies/<folder>.yml`:
 
 ``` yaml
 paper:
@@ -305,12 +307,12 @@ for the full workflow.
 
 ## Remapped study layouts
 
-Keep root `replication.yml`. If code is not in `code/`, data not in
-`data/`, or products not in `outputs/`, yaml must name those paths
-(`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`).
-Example:
+Keep `replication.yml` at the study root. If code is not in `code/`,
+data are not in `data/`, or products are not in `outputs/`, yaml must
+name those paths (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`,
+`truth:`). For example,
 [rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337)
-keeps analysis files in `R/` and points yaml at `R/…` and `data/*.rda`.
+keeps analysis files in `R/` and points yaml at `R/` and `data/*.rda`.
 
 Validate and register with the same APIs as any other study:
 
@@ -435,8 +437,8 @@ Documentation site:
 
 ## Shiny demo app
 
-Try the [live demo](https://shiny2.wzb.eu/ipi/replicate/) at WZB, or run
-the bundled app from an installed package:
+Try the [live demo](https://shiny.wzb.eu/replicate/) at WZB, or run the
+bundled app from an installed package:
 
 ``` r
 
@@ -596,8 +598,6 @@ include).
   studies](https://replicate-anything.github.io/replicateEverything/articles/reanalysis-studies.md):
 - [Folder replication
   checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md):
-- [Yaml mapping for remapped study
-  layouts](https://replicate-anything.github.io/replicateEverything/articles/package-replication-checklist.md):
 
 ### Maintaining the registry
 

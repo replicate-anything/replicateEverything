@@ -344,14 +344,14 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <p>See
 <code>vignette(&quot;why-replicateEverything&quot;, package = &quot;replicateEverything&quot;)</code>
 for motivation and a tour of the consumer API.</p>
-<div id="one-study-path" class="section level2">
-<h2>One study path</h2>
-<p>A study is a repository whose root <code>replication.yml</code> is
-the contract. The registry holds only a stub
-(<code>studies/&lt;folder&gt;.yml</code>) pointing at that repo.</p>
+<div id="study-layout" class="section level2">
+<h2>Study layout</h2>
+<p>Each study has a <code>replication.yml</code> at the study root. The
+registry holds only a stub (<code>studies/&lt;folder&gt;.yml</code>)
+that points at that repo.</p>
 </div>
-<div id="study-repo-layout-canonical-default" class="section level2">
-<h2>Study repo layout (canonical default)</h2>
+<div id="study-repo-layout" class="section level2">
+<h2>Study repo layout</h2>
 <pre><code>rep-&lt;doi-slug&gt;/
   replication.yml
   README.md
@@ -367,21 +367,24 @@ the contract. The registry holds only a stub
       test-&lt;id&gt;.R
     substantive/          # thin executors for published-value checks
       &lt;step_id&gt;.R</code></pre>
-<p>If a file is not at the default location, <strong>yaml must name the
-path</strong> (<code>code:</code>, <code>data:</code> /
-<code>inputs:</code>, <code>outputs:</code>, <code>helpers:</code>,
-<code>truth:</code>). The package uses the default location, else the
-yaml pointer. It does not search the tree.</p>
-<p>Examples of remapped layouts that stay valid when yaml points at
-them: code under <code>R/</code> or <code>maintained/</code>, a
-generated <code>replicate_everything/steps.R</code>, display files
-outside <code>outputs/</code>. Package-style trees (for example <a href="https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337">rep-10.1371-journal.pone.0278337</a>)
-use this same mapping.</p>
+<p>Default folders are <code>code/</code>, <code>data/</code>,
+<code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. If
+a file lives elsewhere, yaml must name the path (<code>code:</code>,
+<code>data:</code> / <code>inputs:</code>, <code>outputs:</code>,
+<code>helpers:</code>, <code>truth:</code>). The package uses the
+default location. If yaml names another path, the package uses that
+path. It does not scan the rest of the tree.</p>
+<p>Remapped layouts remain valid when yaml names the files. Examples
+include code under <code>R/</code> or <code>maintained/</code>, a
+generated <code>replicate_everything/steps.R</code>, and display files
+outside <code>outputs/</code>. The vaccine-solidarity repository (<a href="https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337">rep-10.1371-journal.pone.0278337</a>)
+uses this mapping.</p>
 <p>There is <strong>no study-local <code>registry/</code>
 folder</strong>. A maintainer with a local registry checkout writes
 <code>studies/&lt;folder&gt;.yml</code> directly from this repo’s root
-<code>replication.yml</code> via <code>register_study()</code> (step 4)
-— nothing is generated or committed here.</p>
+<code>replication.yml</code> via <code>register_study()</code> (step 4).
+Nothing is generated or committed in the study repo for that
+handoff.</p>
 </div>
 <div id="required-replication.yml-fields" class="section level2">
 <h2>Required <code>replication.yml</code> fields</h2>
@@ -437,10 +440,10 @@ sources).</li>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r</span></span>
 <span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> stata</span></span></code></pre></div>
 <p><strong>Steps (required)</strong></p>
-<p>Declare a single <strong><code>steps:</code></strong> DAG — yaml is
-the authority for execution order. Legacy <code>prep:</code> /
-<code>replications:</code> blocks are a hard error; there is no
-compatibility shim.</p>
+<p>Declare a single <strong><code>steps:</code></strong> DAG. Yaml sets
+the execution order. <code>prep:</code> and <code>replications:</code>
+blocks are a hard error. The package does not accept those older
+blocks.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> prep_data</span></span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> transform</span></span>
@@ -470,11 +473,12 @@ compatibility shim.</p>
 <span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">outputs/tab_1.html</span><span class="kw">]</span></span></code></pre></div>
 <p>Format steps (<code>type: format</code>) run when
 <code>run_replication(..., format = TRUE)</code>. Omit
-<code>label:</code> on format children (unused in Display).</p>
+<code>label:</code> on format children. Display does not use that
+field.</p>
 <div id="blocked-incomplete-steps" class="section level3">
 <h3>Blocked / incomplete steps</h3>
 <p>When a step cannot be produced here (missing Mathematica, proprietary
-data, etc.):</p>
+data, and similar gaps):</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_restricted</span></span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="at">  </span><span class="fu">incomplete</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
@@ -486,20 +490,20 @@ data, etc.):</p>
 structured <code>requires_engine:</code> /
 <code>data_unavailable:</code> so Shiny can show the right icon and
 partial-replication popup. Put a step in <code>steps:</code> only if it
-is a <strong>replication claim</strong>; blocked prep off the claim path
-stays in README / popup — not as orphan Unavailable nodes. Recover DAGs
-at <strong>wrapper granularity</strong> from author README tables —
+is a <strong>replication claim</strong>. Blocked prep off the claim path
+stays in the README or popup, not as orphan Unavailable nodes. Recover
+DAGs at <strong>wrapper granularity</strong> from author README tables,
 especially OpenICPSR AER packages. See <a href="contributing-principles.html">Contributing principles</a>.</p>
 </div>
-<div id="data-patterns-short" class="section level3">
-<h3>Data patterns (short)</h3>
+<div id="data-patterns" class="section level3">
+<h3>Data patterns</h3>
 <ul>
-<li><strong>Pattern B (default):</strong> surgical Dataverse file-id
-access → <code>outputs/</code>.</li>
-<li><strong>Pattern A:</strong> materialize → <code>data/</code> only
-when fetch is not a claimed step.</li>
-<li><strong>OpenICPSR:</strong> usually commit needed inputs only (no
-public file API); keep the full unzip under monorepo
+<li><strong>Pattern B (default).</strong> Use surgical Dataverse file-id
+access and write fetched files to <code>outputs/</code>.</li>
+<li><strong>Pattern A.</strong> Materialize files into
+<code>data/</code> only when the fetch is not a claimed step.</li>
+<li><strong>OpenICPSR.</strong> Usually commit only the needed inputs,
+because there is no public file API. Keep the full unzip under monorepo
 <code>original_studies/</code>.</li>
 </ul>
 </div>
@@ -598,12 +602,13 @@ reflects a merge-ready study.</p>
 <div id="substantive-published-value-checks" class="section level3">
 <h3>Substantive (published-value) checks</h3>
 <p>Smoke tests confirm that <code>run_replication()</code> returns an
-object. <strong>Substantive checks</strong> go further: they compare
+object. <strong>Substantive checks</strong> go further. They compare
 replicated estimates to <strong>numbers the paper prints</strong>
-(coefficients, means, sample sizes, etc.). Partial coverage is fine —
-you do not need every cell of every table.</p>
-<p>Copy <code>rep-template</code>: one CSV of expectations, one thin
-script that compares.</p>
+(coefficients, means, sample sizes, and similar quantities). Partial
+coverage is acceptable. You do not need every cell of every table.</p>
+<p>Copy the pattern in <code>rep-template</code>. That study has one CSV
+of expectations and one thin script that compares replicated values to
+those expectations.</p>
 <table>
 <colgroup>
 <col width="53%" />
@@ -643,24 +648,24 @@ timing)</td>
 <span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">  # ...</span></span>
 <span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">  # truth: claims/tab_1.csv     # only if the CSV is not truth/tab_1.csv</span></span>
 <span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">  # truth_mode: published       # default; use corrected only with an erratum</span></span></code></pre></div>
-<p><strong>Lookup:</strong> default <code>truth/&lt;id&gt;.csv</code>.
-If the CSV lives elsewhere, set step <code>truth:</code> in yaml. The
-package does not search the tree and does not fall back to
-<code>ground_truth/</code>. Audit discovers the check by
-<code>tests/substantive/&lt;id&gt;.R</code>.</p>
-<p>Missing substantive checks <strong>fail closed</strong> for table and
-figure steps unless yaml sets <code>substantive_check: skip</code>.
-Coppock-style layouts that ship
-<code>tests/substantive/ground_truth.R</code> keep missing figure checks
-unchecked rather than failing the step.</p>
+<p><strong>Lookup.</strong> The default truth file is
+<code>truth/&lt;id&gt;.csv</code>. If the CSV lives elsewhere, set step
+<code>truth:</code> in yaml. The package does not scan the rest of the
+tree and does not fall back to <code>ground_truth/</code>. The audit
+finds the check at <code>tests/substantive/&lt;id&gt;.R</code>.</p>
+<p>A missing substantive check fails the table or figure step unless
+yaml sets <code>substantive_check: skip</code>. Coppock-style layouts
+that ship <code>tests/substantive/ground_truth.R</code> leave a missing
+figure check unchecked rather than failing the step.</p>
 <div id="csv-columns" class="section level4">
 <h4>CSV columns</h4>
-<p>Required: <code>claim_id</code>, <code>value_published</code>,
-<code>source</code>. Add locator columns as the table needs
-(<code>term</code>, <code>statistic</code>, <code>sample</code>,
-<code>variable</code>, …). Add <code>digits</code> and/or
-<code>tolerance</code> so printed rounding is explicit. Add
-<code>value_corrected</code> only when an erratum exists.</p>
+<p>Required columns are <code>claim_id</code>,
+<code>value_published</code>, and <code>source</code>. Add locator
+columns as the table needs (<code>term</code>, <code>statistic</code>,
+<code>sample</code>, <code>variable</code>, and similar). Add
+<code>digits</code> and/or <code>tolerance</code> so printed rounding is
+explicit. Add <code>value_corrected</code> only when an erratum
+exists.</p>
 <pre class="csv"><code>claim_id,term,statistic,value_published,digits,tolerance,source
 t1_x_coef,X,coef,0.50,2,0.00001,Template Table 1
 t1_x_se,X,se,0.3535534,7,0.00001,Template Table 1</code></pre>
@@ -681,7 +686,7 @@ t1_x_se,X,se,0.3535534,7,0.00001,Template Table 1</code></pre>
 <code>truth_expected_column()</code>,
 <code>resolve_step_truth_path()</code>, and
 <code>check_glm_table_benchmark()</code>. Study-specific extraction
-stays in the study repo. Gold files:
+stays in the study repo. Example files are
 <code>rep-template/truth/tab_1.csv</code> and
 <code>rep-template/tests/substantive/tab_1.R</code>.</p>
 </div>
@@ -714,25 +719,26 @@ Default comparison mode is <strong>published</strong>. Set yaml
 <h4>Audit → Shiny flow</h4>
 <div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">audit_everything</span>(<span class="at">dois =</span> <span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>, <span class="at">substantive =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 <ol style="list-style-type: decimal">
-<li>Runs each exhibit; when <code>tests/substantive/&lt;id&gt;.R</code>
-exists, compares to truth</li>
-<li>Upserts <code>registry/audit_jobs.csv</code>
-(<code>substantive_ok</code> on checked steps)</li>
-<li>Rewrites <code>registry/exhibit_toc/&lt;folder&gt;.json</code> from
-yaml structure + jobs store (blue / green / timing). Same stem as
-<code>studies/&lt;folder&gt;.yml</code>
+<li>The audit runs each exhibit. When
+<code>tests/substantive/&lt;id&gt;.R</code> exists, it compares the
+result to truth.</li>
+<li>It upserts <code>registry/audit_jobs.csv</code>
+(<code>substantive_ok</code> on checked steps).</li>
+<li>It rewrites <code>registry/exhibit_toc/&lt;folder&gt;.json</code>
+from yaml structure and the jobs store (blue, green, and timing). The
+stem matches <code>studies/&lt;folder&gt;.yml</code>
 (<code>doi_to_registry_folder(doi)</code>).</li>
-<li>Shiny reads the <strong>registry</strong> TOC — no live re-audit in
-the UI; yaml on-the-fly if the TOC is missing</li>
+<li>Shiny reads the <strong>registry</strong> TOC. The UI does not run a
+live re-audit. If the TOC is missing, Shiny builds the exhibit list from
+yaml.</li>
 </ol>
 <p>Studies do <strong>not</strong> commit exhibit TOC under
 <code>outputs/</code>. Rebuilds happen on audit (and bake when a
 registry root is configured).</p>
-<p>Also: [check_and_bake_study()] with
-<code>full_replication = TRUE</code> runs defined checks during
-contributor bake. Call the same <code>substantive_check_*</code> from
-<code>tests/testthat/</code> for local
-<code>testthat::test_dir()</code>.</p>
+<p>[check_and_bake_study()] with <code>full_replication = TRUE</code>
+runs defined checks during the contributor bake. Call the same
+<code>substantive_check_*</code> from <code>tests/testthat/</code> for
+local <code>testthat::test_dir()</code>.</p>
 </div>
 </div>
 <div id="maintainer-shortcut" class="section level3">
@@ -759,9 +765,12 @@ contributor bake. Call the same <code>substantive_check_*</code> from
 <p>Keep <code>replication.yml</code> at the study root. Point
 <code>code:</code>, <code>data:</code>, <code>outputs:</code>,
 <code>helpers:</code>, and <code>truth:</code> at the files the study
-actually uses. Then run the same checks:
-<code>check_and_bake_study(&quot;.&quot;)</code>. The template README leads with
+uses. Then run the same checks: <code>check_and_bake_study(&quot;.&quot;)</code>.
+The template README opens with
 <code>run_replication(&quot;local&quot;, &quot;tab_1&quot;)</code>.</p>
+<p>A study that keeps analysis files in <code>R/</code> and
+<code>data/*.rda</code> names those files in
+<code>replication.yml</code>. That study uses this checklist.</p>
 </div>
 
 

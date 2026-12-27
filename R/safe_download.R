@@ -30,27 +30,65 @@ default_download_allow_hosts <- function() {
 
 #' Hosts allowed for outbound fetches
 #'
-#' Includes GitHub, the configured registry repo host, declared Dataverse /
-#' ICPSR hosts, and \code{options(replicateEverything.download_allow_hosts)}.
+#' Includes GitHub, Harvard Dataverse, ICPSR, and
+#' \code{options(replicateEverything.download_allow_hosts)}.
 #'
-#' @param extra_hosts Optional extra hostnames (e.g. yaml \code{dataverse.server}).
+#' Study YAML cannot widen this list. A declared \code{dataverse.server} is
+#' used only to build the request URL; the host must already be on the
+#' default allowlist or the administrator option. \code{extra_hosts} is
+#' retained for call compatibility and is ignored.
+#'
+#' @param extra_hosts Ignored. Kept so existing callers do not break.
 #' @return Character vector of lowercase hostnames.
 #' @keywords internal
 download_allow_hosts <- function(extra_hosts = NULL) {
   extra <- as.character(unlist(
-    c(
-      extra_hosts,
-      getOption("replicateEverything.download_allow_hosts", NULL)
-    ),
+    getOption("replicateEverything.download_allow_hosts", NULL),
     use.names = FALSE
   ))
-  registry_repo <- getOption(
-    "replicateEverything.registry_repo",
-    "replicate-anything/registry"
-  )
   hosts <- c(default_download_allow_hosts(), extra)
   hosts <- unique(tolower(trimws(hosts)))
   hosts[nzchar(hosts)]
+}
+
+#' Whether a hostname is already on the download allowlist
+#' @keywords internal
+download_host_allowed <- function(host) {
+  host <- tolower(trimws(as.character(host[[1]] %|na|% "")))
+  if (!nzchar(host) || isTRUE(host_is_private_or_metadata(host))) {
+    return(FALSE)
+  }
+  allow <- download_allow_hosts()
+  if (host %in% allow) {
+    return(TRUE)
+  }
+  any(vapply(allow, function(h) {
+    endsWith(host, paste0(".", h))
+  }, logical(1)))
+}
+
+#' Require a declared Dataverse / download host to be allowlisted
+#'
+#' YAML \code{dataverse.server} does not approve a new host. Administrators
+#' add hosts with \code{options(replicateEverything.download_allow_hosts)}.
+#'
+#' @param server Hostname from yaml or a caller default.
+#' @return Invisibly, the normalized hostname.
+#' @keywords internal
+assert_declared_download_server <- function(server) {
+  host <- tolower(trimws(as.character(server[[1]] %|na|% "")))
+  host <- sub("^https://", "", host)
+  host <- sub("/.*$", "", host)
+  if (!nzchar(host) || !isTRUE(download_host_allowed(host))) {
+    stop(
+      "Download host is not allowlisted: ", host, ". ",
+      "YAML dataverse.server cannot widen the allowlist. ",
+      "Administrators may add hosts with ",
+      "options(replicateEverything.download_allow_hosts = ...).",
+      call. = FALSE
+    )
+  }
+  invisible(host)
 }
 
 #' Parse a URL into scheme, host, and path
@@ -118,7 +156,7 @@ host_is_private_or_metadata <- function(host) {
 #' Reject a URL that is not safe to fetch
 #'
 #' @param url Candidate URL.
-#' @param extra_hosts Optional extra allowlisted hosts.
+#' @param extra_hosts Ignored. YAML cannot widen the allowlist.
 #' @return Invisibly \code{url}, or stops.
 #' @keywords internal
 assert_download_url_allowed <- function(url, extra_hosts = NULL) {
@@ -132,22 +170,41 @@ assert_download_url_allowed <- function(url, extra_hosts = NULL) {
   if (isTRUE(host_is_private_or_metadata(parsed$host))) {
     stop("Refusing download from a private or metadata address: ", url, call. = FALSE)
   }
-  allow <- download_allow_hosts(extra_hosts)
-  host_ok <- parsed$host %in% allow
-  if (!host_ok) {
-    host_ok <- any(vapply(allow, function(h) {
-      endsWith(parsed$host, paste0(".", h))
-    }, logical(1)))
-  }
-  if (!isTRUE(host_ok)) {
+  if (!isTRUE(download_host_allowed(parsed$host))) {
     stop(
       "Download host is not allowlisted: ", parsed$host, ". ",
-      "Allowed hosts are GitHub, the configured registry, and declared ",
-      "Dataverse/ICPSR servers.",
+      "Allowed hosts are GitHub, Harvard Dataverse, ICPSR, and ",
+      "options(replicateEverything.download_allow_hosts). ",
+      "Study YAML cannot approve additional hosts.",
       call. = FALSE
     )
   }
   invisible(url)
+}
+
+#' Whether an HTTP error message is a download-size abort
+#' @keywords internal
+download_error_is_size_limit <- function(msg) {
+  grepl(
+    "file size|maxfilesize|maximum file size|too large|exceeded.*size|size limit",
+    as.character(msg[[1]] %|na|% ""),
+    ignore.case = TRUE
+  )
+}
+
+#' Content-Length header as bytes, or NA
+#' @keywords internal
+response_content_length <- function(resp) {
+  hdrs <- tryCatch(httr::headers(resp), error = function(e) NULL)
+  if (is.null(hdrs)) {
+    return(NA_real_)
+  }
+  raw <- hdrs[["content-length"]] %|na|% hdrs[["Content-Length"]] %|na|% NA
+  val <- suppressWarnings(as.numeric(raw[[1]]))
+  if (length(val) != 1L || is.na(val) || val < 0) {
+    return(NA_real_)
+  }
+  val
 }
 
 #' Maximum download size in bytes
@@ -182,18 +239,42 @@ safe_http_get <- function(
   if (!is.null(accept) && nzchar(as.character(accept[[1]]))) {
     headers$Accept <- as.character(accept[[1]])
   }
+  max_bytes <- download_max_bytes()
   for (i in seq_len(as.integer(max_redirects) + 1L)) {
     args <- list(
       url = current,
       httr::timeout(timeout),
-      httr::config(followlocation = 0L),
+      httr::config(
+        followlocation = 0L,
+        maxfilesize = max_bytes,
+        maxfilesize_large = max_bytes
+      ),
       do.call(httr::add_headers, headers)
     )
     if (!is.null(dest)) {
       args <- c(args, list(httr::write_disk(dest, overwrite = TRUE)))
     }
-    resp <- do.call(httr::GET, args)
+    resp <- tryCatch(
+      do.call(httr::GET, args),
+      error = function(e) {
+        if (!is.null(dest)) {
+          unlink(dest)
+        }
+        msg <- conditionMessage(e)
+        if (isTRUE(download_error_is_size_limit(msg))) {
+          stop("Download exceeded size limit: ", current, call. = FALSE)
+        }
+        stop(e)
+      }
+    )
     code <- httr::status_code(resp)
+    cl <- response_content_length(resp)
+    if (!is.na(cl) && cl > max_bytes) {
+      if (!is.null(dest)) {
+        unlink(dest)
+      }
+      stop("Download exceeded size limit: ", current, call. = FALSE)
+    }
     if (code >= 300L && code < 400L) {
       loc <- httr::headers(resp)[["location"]]
       if (is.null(loc) || !nzchar(loc)) {
@@ -211,13 +292,13 @@ safe_http_get <- function(
     }
     if (!is.null(dest) && file.exists(dest)) {
       sz <- file.info(dest)$size
-      if (isTRUE(sz > download_max_bytes())) {
+      if (isTRUE(sz > max_bytes)) {
         unlink(dest)
         stop("Download exceeded size limit: ", url, call. = FALSE)
       }
     } else if (is.null(dest)) {
       raw <- httr::content(resp, as = "raw")
-      if (length(raw) > download_max_bytes()) {
+      if (length(raw) > max_bytes) {
         stop("Download exceeded size limit: ", url, call. = FALSE)
       }
     }
@@ -296,7 +377,11 @@ safe_http_head <- function(url, timeout = 8, extra_hosts = NULL) {
     url,
     httr::user_agent("replicateEverything"),
     httr::timeout(timeout),
-    httr::config(followlocation = 0L)
+    httr::config(
+      followlocation = 0L,
+      maxfilesize = download_max_bytes(),
+      maxfilesize_large = download_max_bytes()
+    )
   )
 }
 

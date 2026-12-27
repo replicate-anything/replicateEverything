@@ -21,8 +21,6 @@
   studies](https://replicate-anything.github.io/replicateEverything/articles/reanalysis-studies.md):
 - [Folder replication
   checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md):
-- [Yaml mapping for remapped study
-  layouts](https://replicate-anything.github.io/replicateEverything/articles/package-replication-checklist.md):
 
 ### Maintaining the registry
 

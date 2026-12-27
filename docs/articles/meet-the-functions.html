@@ -52,7 +52,6 @@
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -91,8 +90,8 @@ it, and register it so others can replicate your work.</p>
 <p>Start with the overview:
 <code><a href="../articles/why-replicateEverything.html">vignette("why-replicateEverything", package = "replicateEverything")</a></code>.</p>
 <p>This vignette walks through the main exported functions on each side.
-For the contributor checklist see the folder replication article; for
-Stata-specific behaviour see <em>Stata replications</em>.</p>
+For the contributor checklist see the folder replication article. For
+Stata-specific behavior see <em>Stata replications</em>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/replicate-anything/replicateEverything" class="external-link">replicateEverything</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -195,7 +194,7 @@ display-ready HTML or a formatted plot.</p>
 The function runs every logical replication group (R by default where
 both engines exist) and executes each shared ancestor once. When
 <code>language</code> is omitted, <code><a href="../reference/run_replication.html">run_replication()</a></code> /
-<code><a href="../reference/render_replication.html">render_replication()</a></code> infer the step engine, so a bilingual
+<code>render_replication()</code> infer the step engine, so a bilingual
 R table does not require Stata.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/run_replication.html">run_replication</a></span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, <span class="st">"everything"</span><span class="op">)</span></span></code></pre></div>
@@ -234,7 +233,7 @@ into a directory for Shiny Server (it never overwrites an existing
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span><span class="op">)</span></span></code></pre></div>
 <p>See
 <code><a href="../articles/shiny-app.html">vignette("shiny-app", package = "replicateEverything")</a></code> for
-deployment details. A live demo runs at <a href="https://shiny2.wzb.eu/ipi/replicate/" class="external-link">shiny2.wzb.eu/ipi/replicate/</a>.</p>
+deployment details. A live demo runs at <a href="https://shiny.wzb.eu/replicate/" class="external-link">shiny.wzb.eu/replicate/</a>.</p>
 </div>
 </div>
 <div class="section level2">
@@ -271,10 +270,11 @@ Maintainers install once with:</p>
 <div class="section level3">
 <h3 id="study-repos-contributor">Study repos (contributor)<a class="anchor" aria-label="anchor" href="#study-repos-contributor"></a>
 </h3>
-<p>A study is a repo whose root <code>replication.yml</code> is the
-contract. Canonical folders are <code>code/</code>, <code>data/</code>,
+<p>Each study has a <code>replication.yml</code> at the study root.
+Default folders are <code>code/</code>, <code>data/</code>,
 <code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. If
-a file is not at the default, yaml names the path. See
+a file lives elsewhere, the yaml gives its path. The package reads those
+paths and does not scan the rest of the tree. See
 <code><a href="../articles/folder-replication-checklist.html">vignette("folder-replication-checklist")</a></code>.</p>
 <p>[build_study_outputs()] runs every replication and writes display
 files under <code>outputs/</code> plus
@@ -289,8 +289,8 @@ registry.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"."</span>, build_artifacts <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"."</span>, build_artifacts <span class="op">=</span> <span class="cn">FALSE</span>, full_replication <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>Before running the full checklist, a manual smoke check with
-<code>"local"</code> is a fast way to confirm the study resolves and
-runs — no registry required:</p>
+<code>"local"</code> confirms that the study resolves and runs. No
+registry is required:</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/list_replications.html">list_replications</a></span><span class="op">(</span><span class="st">"local"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/describe_study_dag.html">describe_study_dag</a></span><span class="op">(</span><span class="st">"local"</span><span class="op">)</span></span>
@@ -328,16 +328,16 @@ replications.</p>
 <div class="section level3">
 <h3 id="remapped-layouts-contributor">Remapped layouts (contributor)<a class="anchor" aria-label="anchor" href="#remapped-layouts-contributor"></a>
 </h3>
-<p>A study may keep code in <code>R/</code> or another folder (for
-example the PLOS ONE vaccine-solidarity repo). Yaml must name those
-paths (<code>code:</code>, <code>data:</code> / <code>inputs:</code>,
-<code>outputs:</code>, <code>helpers:</code>, <code>truth:</code>).
-There is one contributor path — remapped layouts are yaml mapping, not a
-second checklist. Validate with [check_and_bake_study()], then a
-maintainer registers with <code><a href="../reference/register_study.html">register_study()</a></code>. Do not ship
+<p>A study may keep code in <code>R/</code> or another folder. An
+example is the vaccine-solidarity repository <a href="https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337" class="external-link">rep-10.1371-journal.pone.0278337</a>.
+Yaml must name those paths (<code>code:</code>, <code>data:</code> /
+<code>inputs:</code>, <code>outputs:</code>, <code>helpers:</code>,
+<code>truth:</code>). A remapped layout uses the same checklist.
+Validate with [check_and_bake_study()], then a maintainer registers with
+<code><a href="../reference/register_study.html">register_study()</a></code>. Do not ship
 <code><a href="../reference/run_replication.html">run_replication()</a></code>, <code><a href="../reference/list_replications.html">list_replications()</a></code>,
-<code><a href="../reference/load_artifact.html">load_artifact()</a></code>, or <code><a href="../reference/get_code.html">get_code()</a></code> in the study —
-those verbs live only in <strong>replicateEverything</strong>.</p>
+<code>load_artifact()</code>, or <code><a href="../reference/get_code.html">get_code()</a></code> in the study.
+Those functions live only in <strong>replicateEverything</strong>.</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"../rep-10.1371-journal.pone.0278337"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"../rep-10.1371-journal.pone.0278337"</span>, full_replication <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>

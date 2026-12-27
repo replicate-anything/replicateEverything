@@ -1,12 +1,13 @@
 # Maintainer setup
 
-**replicateEverything** separates **readers** (browse, Run) from
+**replicateEverything** separates **readers** (browse and Run) from
 **maintainers** (onboard a study or server). Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-Live Run, and Shiny **probe** dependencies only — they never install R,
+Live Run, and Shiny **probe** dependencies only. They never install R,
 Python, or Stata packages on the host. Maintainers install once during
-setup. Study-package GitHub installs use `upgrade = "never"`.
+setup. GitHub installs of packages that a study declares use
+`upgrade = "never"`.
 
 ## Check system compatibility (no installs)
 
@@ -51,13 +52,13 @@ paper:
 ```
 
 [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
-prompts before installing declared GitHub/URL sources in an interactive
-session; non-interactive sessions fail with a clear message instead of
-silent-installing. Display,
+prompts before installing declared GitHub or URL sources in an
+interactive session. Non-interactive sessions fail with a clear message
+instead of installing silently. Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-and Live Run still probe only — they do not install or upgrade study
-packages from GitHub.
+and Live Run still probe only. They do not install or upgrade packages
+that a study declares from GitHub.
 
 This does **not** rebuild display artifacts — only dependencies. After
 setup, build artifacts with:
@@ -109,9 +110,8 @@ On Linux or macOS, use the corresponding paths (for example
 `/usr/bin/python3` or
 `/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp`).
 
-In R you can open the file with
-[`usethis::edit_r_environ()`](https://usethis.r-lib.org/reference/edit.html)
-if you use **usethis**.
+In R you can open the file with `usethis::edit_r_environ()` if you use
+**usethis**.
 
 Priority order:
 
@@ -127,7 +127,7 @@ When a reader calls
 or Shiny **Run**, the package:
 
 1.  Checks declared dependencies
-    ([`assert_study_ready_for_replication()`](https://replicate-anything.github.io/replicateEverything/reference/assert_study_ready_for_replication.md)).
+    (`assert_study_ready_for_replication()`).
 2.  Stops with \[maintainer_dependency_hint()\] if anything is missing.
 3.  Runs the replication **without** installing packages. Readiness is
     scoped to the engine being run, so a bilingual R step does not
@@ -143,7 +143,7 @@ maintainer_dependency_hint("10.1017/S0003055426101749")
 ```
 
 See also *Meet the functions*, the folder replication checklist, and
-`inst/ai/skills/include_study_in_registry.md` for contributor vs
+`inst/ai/skills/include_study_in_registry.md` for contributor and
 maintainer registry workflows.
 
 ## Register studies in the central registry (maintainer)

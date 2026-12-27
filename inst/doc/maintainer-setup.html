@@ -342,12 +342,13 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 <p><strong>replicateEverything</strong> separates
-<strong>readers</strong> (browse, Run) from <strong>maintainers</strong>
-(onboard a study or server). Display, <code>get_code()</code>,
-<code>list_replications()</code>, Live Run, and Shiny
-<strong>probe</strong> dependencies only — they never install R, Python,
-or Stata packages on the host. Maintainers install once during setup.
-Study-package GitHub installs use <code>upgrade = &quot;never&quot;</code>.</p>
+<strong>readers</strong> (browse and Run) from
+<strong>maintainers</strong> (onboard a study or server). Display,
+<code>get_code()</code>, <code>list_replications()</code>, Live Run, and
+Shiny <strong>probe</strong> dependencies only. They never install R,
+Python, or Stata packages on the host. Maintainers install once during
+setup. GitHub installs of packages that a study declares use
+<code>upgrade = &quot;never&quot;</code>.</p>
 <div id="check-system-compatibility-no-installs" class="section level2">
 <h2>Check system compatibility (no installs)</h2>
 <p>Before running tables or figures, confirm the machine matches what
@@ -378,11 +379,11 @@ from failed CRAN installs):</p>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="at">      </span><span class="fu">github</span><span class="kw">:</span><span class="at"> owner/repo</span></span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">    # or: url: https://example.com/pkg_1.0.tar.gz</span></span></code></pre></div>
 <p><code>install_dependencies()</code> prompts before installing
-declared GitHub/URL sources in an interactive session; non-interactive
-sessions fail with a clear message instead of silent-installing.
-Display, <code>get_code()</code>, <code>list_replications()</code>, and
-Live Run still probe only — they do not install or upgrade study
-packages from GitHub.</p>
+declared GitHub or URL sources in an interactive session.
+Non-interactive sessions fail with a clear message instead of installing
+silently. Display, <code>get_code()</code>,
+<code>list_replications()</code>, and Live Run still probe only. They do
+not install or upgrade packages that a study declares from GitHub.</p>
 <p>This does <strong>not</strong> rebuild display artifacts — only
 dependencies. After setup, build artifacts with:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">build_study_outputs</span>(<span class="st">&quot;path/to/study&quot;</span>, <span class="at">install_deps =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
@@ -464,7 +465,7 @@ and via <code>maintainer_dependency_hint()</code>:</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">maintainer_dependency_hint</span>(<span class="st">&quot;10.1017/S0003055426101749&quot;</span>)</span></code></pre></div>
 <p>See also <em>Meet the functions</em>, the folder replication
 checklist, and <code>inst/ai/skills/include_study_in_registry.md</code>
-for contributor vs maintainer registry workflows.</p>
+for contributor and maintainer registry workflows.</p>
 </div>
 <div id="register-studies-in-the-central-registry-maintainer" class="section level2">
 <h2>Register studies in the central registry (maintainer)</h2>

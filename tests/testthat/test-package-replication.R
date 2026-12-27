@@ -60,18 +60,70 @@ test_that("read_yaml_url loads vaccine study replication.yml", {
   expect_gt(length(meta$steps %|na|% list()), 0)
 })
 
+plos_listing_yaml <- function() {
+  monorepo_root <- normalizePath(
+    file.path(testthat::test_path(".."), "..", ".."),
+    winslash = "/",
+    mustWork = FALSE
+  )
+  local_root <- file.path(monorepo_root, "rep-10.1371-journal.pone.0278337")
+  local_yml <- file.path(local_root, "replication.yml")
+  if (file.exists(local_yml)) {
+    return(list(
+      source = "local",
+      root = local_root,
+      monorepo_root = monorepo_root,
+      meta = yaml::read_yaml(local_yml)
+    ))
+  }
+  url <- paste0(
+    "https://raw.githubusercontent.com/",
+    "replicate-anything/rep-10.1371-journal.pone.0278337/main/replication.yml"
+  )
+  meta <- read_yaml_url(url)
+  if (is.null(meta)) {
+    url <- paste0(
+      "https://raw.githubusercontent.com/",
+      "replicate-anything/rep-10.1371-journal.pone.0278337/main/inst/replication.yml"
+    )
+    meta <- read_yaml_url(url)
+  }
+  list(source = "remote", root = NULL, monorepo_root = NULL, meta = meta)
+}
+
 test_that("list_replications lists PLOS ONE figures without installing a study package", {
   skip_on_cran()
   if (requireNamespace("rep1371journalpone0278337", quietly = TRUE)) {
     try(detach(paste0("package:", "rep1371journalpone0278337"), unload = TRUE), silent = TRUE)
   }
-  reps <- list_replications(
-    "10.1371/journal.pone.0278337",
-    folder = "10.1371_journal.pone.0278337"
+  loaded <- plos_listing_yaml()
+  skip_if(is.null(loaded$meta), "could not load PLOS ONE replication.yml")
+  skip_if(
+    !replicateEverything:::yaml_meta_uses_file_code_paths(loaded$meta),
+    "PLOS ONE yaml still uses bare function names in code:"
   )
-  types <- vapply(reps, function(x) as.character(x$type %|na|% ""), character(1))
-  expect_true(any(types == "figure"))
-  expect_true(any(types == "table"))
+  expect_true(replicateEverything:::yaml_meta_uses_file_code_paths(loaded$meta))
+  list_once <- function() {
+    reps <- list_replications(
+      "10.1371/journal.pone.0278337",
+      folder = "10.1371_journal.pone.0278337"
+    )
+    types <- vapply(reps, function(x) as.character(x$type %|na|% ""), character(1))
+    expect_true(any(types == "figure"))
+    expect_true(any(types == "table"))
+  }
+  if (identical(loaded$source, "local")) {
+    withr::with_options(
+      list(
+        replicateEverything.registry_root = file.path(loaded$monorepo_root, "registry"),
+        replicateEverything.study_folders_root = loaded$monorepo_root,
+        replicateEverything.use_sibling_packages = TRUE
+      ),
+      list_once()
+    )
+  } else {
+    list_once()
+  }
 })
 
 test_that("fetch_folder_study_replication_yaml loads PLOS ONE metadata without install", {

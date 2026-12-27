@@ -12,7 +12,7 @@ partial), the package recompiles the user-facing HTML report with Quarto
 (`refresh: false`). The report lives at `docs/audit_everything.html` in
 the [registry
 repository](https://github.com/replicate-anything/registry) (see
-[`audit_everything_qmd()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything_qmd.md)).
+`audit_everything_qmd()`).
 
 ## Usage
 
@@ -54,8 +54,7 @@ audit_everything(
 
 - install_deps:
 
-  Logical. Passed to
-  [`render_replication()`](https://replicate-anything.github.io/replicateEverything/reference/render_replication.md).
+  Logical. Passed to `render_replication()`.
 
 - verbose:
 

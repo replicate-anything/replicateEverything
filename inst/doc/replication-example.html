@@ -368,13 +368,13 @@ for a tour of every main function.</p>
 <p>The <a href="https://github.com/replicate-anything/registry">registry</a>
 indexes studies with lightweight stub files in
 <code>studies/&lt;folder&gt;.yml</code> and <code>index.csv</code>.
-<strong>Replication materials live in separate study
-repositories</strong>, not inside the registry.</p>
+Replication materials live in separate study repositories. They do not
+live inside the registry.</p>
 <p><code>replicateEverything</code> reads the stub, fetches the full
 <code>replication.yml</code> from the study repo, loads data, sources
 analysis scripts, and returns typed result objects. Display,
 <code>list_replications()</code>, <code>get_code()</code>, and the
-default <code>run_replication()</code> path do not install missing study
+default <code>run_replication()</code> call do not install missing study
 packages.</p>
 <pre><code>Registry (index only)              Study repository
   studies/&lt;folder&gt;.yml  ───────►    replication.yml
@@ -387,7 +387,9 @@ packages.</p>
       figures &amp; tables in your R session</code></pre>
 <div id="study-layout" class="section level3">
 <h3>Study layout</h3>
-<p>Canonical default:</p>
+<p>Each study has a <code>replication.yml</code> at the study root.
+Default folders are <code>code/</code>, <code>data/</code>,
+<code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>:</p>
 <pre><code>rep-&lt;doi-slug&gt;/
   replication.yml
   code/
@@ -397,20 +399,18 @@ packages.</p>
   tests/
     testthat/
     substantive/      # thin published-value checks</code></pre>
-<p>Root <code>replication.yml</code> is the contract. If an object is
-not at the default location, yaml names the path (<code>code:</code>,
-<code>data:</code> / <code>inputs:</code>, <code>outputs:</code>,
-<code>helpers:</code>, <code>truth:</code>). The package uses the
-default, else that pointer — it does not search the tree. The registry
-holds only a <strong>stub</strong>
-(<code>studies/&lt;folder&gt;.yml</code>) pointing at the study repo.
-See the folder replication checklist for contributor workflow.</p>
+<p>If a file lives elsewhere, the yaml gives its path
+(<code>code:</code>, <code>data:</code> / <code>inputs:</code>,
+<code>outputs:</code>, <code>helpers:</code>, <code>truth:</code>). The
+package reads those paths and does not scan the rest of the tree. The
+registry holds only a stub (<code>studies/&lt;folder&gt;.yml</code>)
+that points at the study repo. See the folder replication checklist for
+the contributor workflow.</p>
 </div>
 <div id="shiny-demo" class="section level3">
 <h3>Shiny demo</h3>
-<p>A <a href="https://shiny2.wzb.eu/ipi/replicate/">live demo</a> runs
-at WZB. The package also bundles the app in
-<code>inst/shiny/</code>:</p>
+<p>A <a href="https://shiny.wzb.eu/replicate/">live demo</a> runs at
+WZB. The package also bundles the app in <code>inst/shiny/</code>:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">run_shiny_app</span>()</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">save_local_shiny</span>(<span class="st">&quot;/path/to/shiny/replicate&quot;</span>)  <span class="co"># public default: display-only</span></span></code></pre></div>
 <p>See

@@ -2,9 +2,8 @@
 
 Optionally bakes display artifacts with
 [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md),
-then runs the contributor checklist (internal
-[`check_replication()`](https://replicate-anything.github.io/replicateEverything/reference/check_replication.md)).
-On success the study is ready for a maintainer to register it with
+then runs the contributor checklist (internal `check_replication()`). On
+success the study is ready for a maintainer to register it with
 [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
 (stub written only into the central registry repository).
 
@@ -51,8 +50,7 @@ check_and_bake_study(
 
 ## Value
 
-Invisibly, a checklist result (`folder_replication_check` or
-`package_replication_check`).
+Invisibly, a checklist result (`folder_replication_check`).
 
 ## Examples
 

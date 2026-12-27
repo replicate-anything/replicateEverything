@@ -341,16 +341,16 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<p><strong>replicateEverything</strong> is a prototype system to:</p>
+<p><strong>replicateEverything</strong> is a prototype system that:</p>
 <ul>
-<li>structure replication code as a connected pipeline</li>
-<li>fetch and run that code from a DOI (or registry handle)</li>
-<li>check that it still works — one study, or a whole journal at
-once</li>
-<li>link base replications to downstream re-analyses without copying
+<li>structures replication code as a connected pipeline</li>
+<li>fetches and runs that code from a DOI (or registry handle)</li>
+<li>checks that the code still works, for one study or for a whole
+journal at once</li>
+<li>links base replications to downstream re-analyses without copying
 files</li>
 </ul>
-<p>You can use it from <code>R</code> or your <a href="https://shiny2.wzb.eu/ipi/replicate/">browser</a>.</p>
+<p>You can use it from <code>R</code> or your <a href="https://shiny.wzb.eu/replicate/">browser</a>.</p>
 <style>
 .tldr-box, .note-box {
 border: 1px solid #e0e0e0;
@@ -377,7 +377,7 @@ margin-bottom: 0;
 </style>
 <div class="tldr-box">
 <p class="tldr-label">
-TL;DR — just do this
+Start with one figure
 </p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Figure 4 from Jiang and Yang (2026)</span></span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>replicateEverything<span class="sc">::</span><span class="fu">run_replication</span>(</span>
@@ -388,48 +388,43 @@ TL;DR — just do this
 </div>
 <div id="why-bother" class="section level2">
 <h2>Why bother?</h2>
-<p>Computational replication has never been easier. But it is still a
-bit of a jungle. Archives are too often <em>ad hoc</em> in structure,
-paths shift, dependencies drift, and every new reader has to re-wrangle
-the collection of files they download from dataverse or osf. Plus there
-are no guarantees: Nobody runs a standing check that the archive still
-runs today.</p>
-<p><code>replicateEverything</code> contributes by proposing a format
-that makes code quickly accessible and runnable.</p>
-<p>Are we fighting the last battle? You might wonder (we certainly
-wonder): if an AI can rewrite the analysis from a paper on the fly, why
-keep an authoritative codebase? Our answer: Because the code is a
-<em>record</em> of analytic choices. When results disagree, you need a
-shared object to inspect, not a fresh vibe-coded reimplementation. That
-case gets stronger, we think, as models get better at improvising.</p>
-<p>So this is an attempt to keep humans in the loop.</p>
+<p>Computational replication has never been easier. Archives remain hard
+to reuse. Their structure is often <em>ad hoc</em>. Paths shift.
+Dependencies drift. Each new reader has to reorganize the files
+downloaded from Dataverse or OSF. There is also no standing guarantee
+that the archive still runs today.</p>
+<p><code>replicateEverything</code> proposes a format that makes code
+quickly accessible and runnable.</p>
+<p>If an AI can rewrite the analysis from a paper on the fly, why keep
+an authoritative codebase? The code is a <em>record</em> of analytic
+choices. When results disagree, readers need a shared object to inspect,
+not a fresh reimplementation. That case is stronger as models get better
+at improvising. This package is an attempt to keep humans in the
+loop.</p>
 <div class="note-box">
 <p class="note-label">
 Relation with existing repositories
 </p>
 <p><strong>replicateEverything does not replace</strong> long-term
-structured repositories such as ICPSR, OSI, and Dataverse. You can think
-of it as an <strong>portal</strong>. Though we are not there yet, we
-would love to get to the point where <code>replicateEverything</code>
-simply reads from existing repositories directly.</p>
-<p>For preparing a deposit, the guidance in <a href="https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html">AEA
+structured repositories such as ICPSR, OSI, and Dataverse. It is a
+<strong>portal</strong>. An aim is for it to read those repositories
+directly.</p>
+<p>For preparing a deposit, follow the <a href="https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html">AEA
 Data Editor guidance</a> and the <a href="https://datacodestandard.org/">Data and Code Availability
-Standard</a> (data–code separation and related rules) is excellent.
-However, in addition we want to be sure we have want a common,
-machine-readable layout that is legible to humans. For this, we ask for
-two things: data/analysis packaged into human consumable steps and a
-<code>replication.yml</code> that provides a machine readable
-roadmap.</p>
+Standard</a> (data–code separation and related rules). In addition,
+studies need a common, machine-readable layout that is also legible to
+humans. We ask for two things: data and analysis packaged into
+human-consumable steps, and a <code>replication.yml</code> that provides
+a machine-readable roadmap.</p>
 </div>
-<p>Here’s a walk through of the main elements plus the bells and
-whistles.</p>
+<p>The sections that follow describe the registry, how to run a result,
+and how study repositories are organized.</p>
 </div>
 <div id="the-registry-what-is-in-there-so-far" class="section level2">
 <h2>The registry (what is in there so far)</h2>
 <p>The <a href="https://github.com/replicate-anything/registry">registry</a>
-indexes studies with lightweight stubs; code and data live in linked
-study repos. The index is still small — but you can browse what is
-there:</p>
+indexes studies with lightweight stubs. Code and data live in linked
+study repos. The index is still small. You can browse what is there:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">load_index</span>()[, <span class="fu">c</span>(<span class="st">&quot;doi&quot;</span>, <span class="st">&quot;title&quot;</span>, <span class="st">&quot;year&quot;</span>)])</span></code></pre></div>
 <p>Example output:</p>
@@ -437,9 +432,9 @@ there:</p>
 #&gt;  10.1177/00491241211036161   Bounding Causes of Effects ...          2022
 #&gt;  10.1017/S0003055403000534   Ethnicity, Insurgency, and Civil War    2003 
 #&gt;  10.1017/s0003055426101749   ...                                     2026 </code></pre>
-<p>Each study in the registry has a designated maintainer; right now
-that is us, but we hope that others will start adding and commit to
-maintaining.</p>
+<p>Each study in the registry has a designated maintainer. At present
+that is us. We hope that others will add studies and commit to
+maintaining them.</p>
 </div>
 <div id="run-one-result-from-the-top-or-from-the-middle" class="section level2">
 <h2>Run one result, from the top or from the middle</h2>
@@ -469,19 +464,19 @@ study:</p>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co"># id          type   engine  label</span></span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co"># tab_1       table  r       Table 1</span></span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co"># tab_1_stata table  stata   Table 1</span></span></code></pre></div>
-<p>Run from top to bottom to get a list of all objects created including
-all intermediate datasets.</p>
+<p>Run from top to bottom to get a list of all objects created,
+including all intermediate datasets.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1017/S0003055403000534&quot;</span>, <span class="at">what =</span> <span class="st">&quot;everything&quot;</span>)</span></code></pre></div>
 <p>For <code>what = &quot;everything&quot;</code>, upstream prep runs
-automatically (<code>given</code> defaults to <code>&quot;nothing&quot;</code>),
-and each shared ancestor runs once. For a single table or figure, the
-default is <code>&quot;parents&quot;</code> — use existing intermediate outputs
-when they are already on disk. Display, <code>get_code()</code>,
-<code>list_replications()</code>, and <code>run_replication()</code> do
-not install missing study packages; maintainers use
-<code>install_dependencies()</code>.</p>
+automatically (<code>given</code> defaults to <code>&quot;nothing&quot;</code>).
+Each shared ancestor runs once. For a single table or figure, the
+default is <code>&quot;parents&quot;</code>. That setting uses existing
+intermediate outputs when they are already on disk. Display,
+<code>get_code()</code>, <code>list_replications()</code>, and
+<code>run_replication()</code> do not install missing study packages.
+Maintainers use <code>install_dependencies()</code>.</p>
 <p>Pass <code>format = TRUE</code> for display-ready HTML or formatted
-plots; the default returns raw analysis objects (models,
+plots. The default returns raw analysis objects (models,
 <code>ggplot</code>s, and so on).</p>
 </div>
 <div id="inspect-code" class="section level2">
@@ -491,33 +486,32 @@ plots; the default returns raw analysis objects (models,
 </div>
 <div id="repo-structures" class="section level2">
 <h2>Repo structures</h2>
-<div id="the-yaml-is-our-big-ask" class="section level3">
-<h3>The <code>yaml</code> is our big ask</h3>
-<p>The main ask of repo contributors is that you provide a
-<code>yaml</code> file to accompany your repo.</p>
-<p>The <code>yaml</code> file is a simple text file that provides a map
-to making sense of your archive. Once <code>replicateEverything</code>
-has access to this file it knows what objects are produced, where the
-code is that makes them, where they fit in relation to each other, what
-their dependencies are, what languages they use, where their outputs get
-saved. From there it can put everything together, produce lovely output
-and expose code on demand.</p>
-<p>Root <code>replication.yml</code> is the one study contract.
-Canonical folders are <code>code/</code>, <code>data/</code>,
+<div id="the-yaml-file-is-the-main-request" class="section level3">
+<h3>The yaml file is the main request</h3>
+<p>The main ask of repository contributors is a <code>yaml</code> file
+that accompanies the repository.</p>
+<p>The <code>yaml</code> file is a text file that maps the archive. Once
+<code>replicateEverything</code> has access to this file, it knows which
+objects are produced, where the code that makes them lives, how the
+objects relate, what their dependencies are, which languages they use,
+and where outputs are saved. From there it can run the pipeline, produce
+display output, and expose code on demand.</p>
+<p>Each study has a <code>replication.yml</code> at the study root.
+Default folders are <code>code/</code>, <code>data/</code>,
 <code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. If
-a study keeps another structure, yaml names those paths — the package
-does not search the tree. A basic yaml is easy to write; the <a href="https://github.com/replicate-anything/rep-template/blob/main/replication.yml">template</a>
-is a small example. From the template folder, the README leads with
+a study keeps another structure, yaml names those paths. The package
+reads those paths and does not scan the rest of the tree.</p>
+<p>A basic yaml is easy to write. The <a href="https://github.com/replicate-anything/rep-template/blob/main/replication.yml">template</a>
+is a small example. From the template folder, the README opens with
 <code>run_replication(&quot;local&quot;, &quot;tab_1&quot;)</code>.</p>
 </div>
 <div id="replication-archives-are-dags" class="section level3">
 <h3>Replication archives are DAGs</h3>
-<p>A minimally complex replication archive specifes a set of steps to
-get from raw data to publication ready outputs. It has an implied
-directed acyclical graphical (DAG) structure.
-<code>replicateEverything</code> reads that graph from
-<code>replication.yml</code> so you can start from prepared data or from
-scratch.</p>
+<p>A replication archive specifies a set of steps from raw data to
+publication-ready outputs. Those steps form a directed acyclic graph
+(DAG). <code>replicateEverything</code> reads that graph from
+<code>replication.yml</code>, so a reader can start from prepared data
+or from scratch.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">describe_study_dag</span>(<span class="st">&quot;10.1017/S0003055403000534&quot;</span>)</span></code></pre></div>
 <p>See <em>Reanalysis and extension studies</em> for downstream repos
 that inherit upstream steps without duplicating code.</p>
@@ -527,10 +521,10 @@ that inherit upstream steps without duplicating code.</p>
 <h2>Wrinkles and features</h2>
 <div id="reanalysis-without-redundancy" class="section level3">
 <h3>Reanalysis without redundancy</h3>
-<p>You want to re-analyze a study with minimal alterations? Extension
-studies set <code>paper.extends</code> and <code>inherit:</code> steps.
-Inherited prep runs in the base repo; new analysis reads base
-<code>outputs/</code>. Details:
+<p>A reader may want to reanalyze a study with minimal alterations.
+Extension studies set <code>paper.extends</code> and
+<code>inherit:</code> steps. Inherited prep runs in the base repo. New
+analysis reads base <code>outputs/</code>. Details are in
 <code>vignette(&quot;reanalysis-studies&quot;)</code>.</p>
 </div>
 <div id="many-languages-one-entry-point" class="section level3">
@@ -550,16 +544,14 @@ when Stata is absent. See
 <div id="code-exposure" class="section level3">
 <h3>Code exposure</h3>
 <p>When you prepare a replication repository you have some discretion in
-how much code you expose and how much you tuck away out of view. Tucking
-things away can make code easier to read but also risks reducing
-transparency. <code>replicateEverything</code> uses two approaches to
-manage the trade off. First you can use the DAG structure to package
-separately discrete steps (like data preparation) that do not need to be
-rerun often but that users nevertheless might want to inspect and other
-steps where the most important action happens (analysis steps, perhaps).
-Second, when the <code>replicateEverything</code> shiny displays code
-that itself sources from other code files (<code>source(...)</code>) you
-can click on these sourcing lines to take you to nested code files.</p>
+how much code you expose and how much you keep out of view. Hiding code
+can make a script easier to read. It can also reduce transparency.
+<code>replicateEverything</code> uses two approaches. First, the DAG can
+separate discrete steps, such as data preparation, that do not need to
+be rerun often but that users may still want to inspect, from analysis
+steps. Second, when the Shiny app displays code that sources other files
+(<code>source(...)</code>), those sourcing lines are clickable and open
+the nested files.</p>
 </div>
 <div id="collections" class="section level3">
 <h3>Collections</h3>
@@ -568,17 +560,16 @@ can click on these sourcing lines to take you to nested code files.</p>
 <code>World Bank</code>, …) for filtering in the Shiny bibliography. To
 audit every study in a collection:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">audit_everything</span>(<span class="at">patience =</span> <span class="dv">20</span>, <span class="at">collections =</span> <span class="st">&quot;APSR&quot;</span>)</span></code></pre></div>
-<p>As a researcher you could have a collection of all your own studies.
-As a journal you could have a collection of yours only. You can run an
-instance of the shiny app restricted to studies in your collection
-only.</p>
+<p>A researcher could keep a collection of all of their own studies. A
+journal could keep a collection of its own studies. You can run an
+instance of the Shiny app restricted to studies in that collection.</p>
 </div>
 </div>
 <div id="using-ai-to-prep-your-archive" class="section level2">
 <h2>Using AI to prep your archive</h2>
-<p>The fastest path from a messy delivery to a registry-ready study is
-often an agent with the package <strong>skills</strong> — markdown
-playbooks shipped in <code>inst/ai/skills/</code>:</p>
+<p>An agent with the package <strong>skills</strong> can take a messy
+delivery to a registry-ready study. The skills are markdown workflow
+guides shipped in <code>inst/ai/skills/</code>:</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">ai_skills</span>()</span>
 <span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="co"># folder-replication       — generic study repo (yaml maps remapped paths)</span></span>
 <span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="co"># dataverse-to-replicate-everything — Harvard Dataverse replication deposits</span></span></code></pre></div>
@@ -590,9 +581,9 @@ A registry maintainer syncs the stub after
 dependency probing, substantive tests, and validation.</p>
 <p>Practical tips without an agent:</p>
 <ol style="list-style-type: decimal">
-<li><strong>Start from the published code</strong>, not a rewrite —
-discover the true pipeline (what reads what) before you yaml it.</li>
-<li><strong>One script per step</strong>; declare inputs, outputs, and
+<li><strong>Start from the published code</strong>, not a rewrite.
+Discover the pipeline (what reads what) before you write the yaml.</li>
+<li><strong>One script per step.</strong> Declare inputs, outputs, and
 parents in <code>steps:</code>.</li>
 <li><strong>Run</strong> <code>check_and_bake_study()</code> before
 opening a registry PR.</li>
@@ -657,7 +648,7 @@ after install.</p>
 </tr>
 </tbody>
 </table>
-<p>Live app: <a href="https://shiny2.wzb.eu/ipi/replicate/">shiny2.wzb.eu/ipi/replicate/</a>.
+<p>Live app: <a href="https://shiny.wzb.eu/replicate/">shiny.wzb.eu/replicate/</a>.
 Registry: <a href="https://github.com/replicate-anything/registry">github.com/replicate-anything/registry</a>.</p>
 </div>
 

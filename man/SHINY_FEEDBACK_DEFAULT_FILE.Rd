@@ -7,6 +7,6 @@
 SHINY_FEEDBACK_DEFAULT_FILE
 }
 \description{
-Relative to the Shiny app working directory (deploy dir on shiny2.wzb.eu).
+Relative to the Shiny app working directory (deploy dir on shiny.wzb.eu).
 }
 \keyword{internal}

@@ -30,8 +30,7 @@ get_code(
   Character. DOI of the paper, registry handle, or local study path.
   Pass `"local"` or `"here"` (or omit / `NULL`) to read code from the
   study in the current working directory – no registry lookup is needed;
-  see
-  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md).
+  see `resolve_doi_input()`.
 
 - what:
 

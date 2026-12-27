@@ -344,13 +344,14 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <div id="overview" class="section level2">
 <h2>Overview</h2>
 <p><strong>replicateEverything is an R package.</strong> It orchestrates
-replications from R: loading registry metadata, fetching the study repo
-named by root <code>replication.yml</code>, and running code.
-Stata-backed entries are <strong>first-class</strong>: the package calls
-Stata in batch mode, captures logs or images, and can format them for
-display in R or Shiny. Canonical study folders are <code>code/</code>,
+replications from R. It loads registry metadata, fetches the study repo
+named by the root <code>replication.yml</code>, and runs the code. Stata
+entries are supported in the same workflow. The package calls Stata in
+batch mode, captures logs or images, and can format them for display in
+R or Shiny. Default study folders are <code>code/</code>,
 <code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and
-<code>tests/</code>; yaml names any remapped path.</p>
+<code>tests/</code>. If a file lives elsewhere, the yaml gives its
+path.</p>
 <p>You can also register <strong>bilingual</strong> studies with paired
 R and Stata entries (same <code>group</code>, different
 <code>engine</code>). The <a href="https://doi.org/10.1257/aer.91.5.1369">Acemoglu et al.</a> study
@@ -421,7 +422,7 @@ options(replicateEverything.stata_executable = …).</p>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co"># Same table in Stata</span></span>
 <span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>, <span class="st">&quot;tab_1&quot;</span>, <span class="at">language =</span> <span class="st">&quot;stata&quot;</span>, <span class="at">format =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co"># Legacy suffixed ids still work</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co"># Suffixed ids such as tab_1_stata also work</span></span>
 <span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>, <span class="st">&quot;tab_1_stata&quot;</span>, <span class="at">format =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 <p>List engines available for a study:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>reps <span class="ot">&lt;-</span> <span class="fu">list_replications</span>(<span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>)</span>
@@ -527,16 +528,16 @@ one logical table and run <strong>both</strong> engines when listed.</p>
 <span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a></span>
 <span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co"># Original Stata (when Stata is installed)</span></span>
 <span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;10.1257/aer.91.5.1369&quot;</span>, <span class="st">&quot;tab_1_stata&quot;</span>, <span class="at">format =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
-<p>When Stata is unavailable, the R entry still runs; Stata entries fail
-gracefully with an install hint. Readiness is scoped to the engine being
-run, so <code>run_replication(doi, &quot;tab_1&quot;)</code> does not require
-Stata just because a sibling <code>tab_1_stata</code> step exists.</p>
+<p>When Stata is unavailable, the R entry still runs. Stata entries fail
+with an install hint. Readiness is scoped to the engine being run.
+<code>run_replication(doi, &quot;tab_1&quot;)</code> does not require Stata
+because a sibling <code>tab_1_stata</code> step exists.</p>
 </div>
 <div id="related-reading" class="section level2">
 <h2>Related reading</h2>
 <ul>
 <li><a href="folder-replication-checklist.html">Folder replication
-checklist</a> — one study path and <code>engine: stata</code></li>
+checklist</a> — study layout and <code>engine: stata</code></li>
 <li><a href="audit.html">Registry audit</a> —
 <code>audit_everything()</code> runs all R and Stata entries with a
 per-object time limit</li>

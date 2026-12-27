@@ -27,7 +27,7 @@
 #'
 #' @section Shiny demo:
 #'
-#' A live instance runs at \url{https://shiny2.wzb.eu/ipi/replicate/}. The
+#' A live instance runs at \url{https://shiny.wzb.eu/replicate/}. The
 #' package ships a demo app in \code{inst/shiny/}. Use
 #' \code{\link[=run_shiny_app]{run_shiny_app()}} to launch it from an installed
 #' build, or \code{\link[=save_local_shiny]{save_local_shiny()}} to copy

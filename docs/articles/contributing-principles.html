@@ -52,7 +52,6 @@
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -91,26 +90,25 @@
 </style>
 <p><strong>replicateEverything does not replace</strong> long-term
 structured repositories such as ICPSR and Dataverse. It is an
-<strong>access point</strong>. We are not there yet, but an aim is for
-it to read those repositories directly.</p>
+<strong>access point</strong>. An aim is for it to read those
+repositories directly.</p>
 <p>For preparing a deposit, follow the <a href="https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html" class="external-link">AEA
 Data Editor guidance</a> and the <a href="https://datacodestandard.org/" class="external-link">Data and Code Availability
-Standard</a> (data–code separation and related rules). Beyond those, we
-ask for two things: a <code>replication.yml</code> file, and
-data/analysis packaged into <strong>consumable steps</strong>.
+Standard</a> (data–code separation and related rules). Beyond those
+standards, we ask for two things: a <code>replication.yml</code> file,
+and data and analysis packaged into <strong>consumable steps</strong>.
 Field-level detail stays in the checklist linked below.</p>
-<p>Heart of contributing a study under <strong>Contributing
-replications</strong>. Gold shape: <a href="https://github.com/replicate-anything/rep-template" class="external-link"><code>rep-template</code></a>
-— its README leads with <code>run_replication("local", "tab_1")</code>.
-Detail lives in the <a href="folder-replication-checklist.html">folder
-replication checklist</a> — use this page as the order of work and the
-principles gate. There is one study path: root
-<code>replication.yml</code>.</p>
+<p>This page sets the order of work for contributing a study.
+Field-level detail is in the <a href="folder-replication-checklist.html">folder replication
+checklist</a>. The template study <a href="https://github.com/replicate-anything/rep-template" class="external-link"><code>rep-template</code></a>
+is a small working example. Its README opens with
+<code>run_replication("local", "tab_1")</code>. Each study has a
+<code>replication.yml</code> at the study root.</p>
 <div class="section level2">
 <h2 id="walkthrough-four-steps">Walkthrough: four steps<a class="anchor" aria-label="anchor" href="#walkthrough-four-steps"></a>
 </h2>
 <div class="section level3">
-<h3 id="first-write-the-yaml-wiring">1. First write the yaml (wiring)<a class="anchor" aria-label="anchor" href="#first-write-the-yaml-wiring"></a>
+<h3 id="first-write-the-yaml">1. First write the yaml<a class="anchor" aria-label="anchor" href="#first-write-the-yaml"></a>
 </h3>
 <p>Create <code>replication.yml</code> before filling the repo with
 materials. Declare paper metadata (<code>paper.author</code> in BibTeX
@@ -118,22 +116,22 @@ materials. Declare paper metadata (<code>paper.author</code> in BibTeX
 <code>collections:</code>, <code>languages:</code>, and a unified
 <code>steps:</code> DAG that points at originals (URLs, Dataverse file
 ids, <code>engine: dataverse</code>) rather than shipping binaries.</p>
-<p>Field-level contract and examples: <a href="folder-replication-checklist.html">Folder replication
-checklist</a>. Stata engines: <a href="stata-replications.html">Stata
-replications</a>. Canonical folders are <code>code/</code>,
-<code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and
-<code>tests/</code>; yaml names any remapped path. Non-CRAN R packages
-must declare <code>github:</code> or <code>url:</code> — do not invent a
-source.</p>
+<p>Field-level fields and examples are in the <a href="folder-replication-checklist.html">Folder replication
+checklist</a>. Stata engines are covered in <a href="stata-replications.html">Stata replications</a>. Default folders
+are <code>code/</code>, <code>data/</code>, <code>outputs/</code>,
+<code>truth/</code>, and <code>tests/</code>. If a file lives elsewhere,
+the yaml gives its path. Non-CRAN R packages must declare
+<code>github:</code> or <code>url:</code>. Do not invent a source.</p>
 </div>
 <div class="section level3">
 <h3 id="then-make-code-and-data-if-any">2. Then make <code>code/</code> and <code>data/</code> (if any)<a class="anchor" aria-label="anchor" href="#then-make-code-and-data-if-any"></a>
 </h3>
-<p>Add step scripts under <code>code/</code> (thin runners; pure
-<code>make_*</code> / <code>format_*</code>). Add <code>data/</code>
-only when files must live in-repo. If scripts or data live elsewhere,
-point yaml at those paths. Prefer package fetch helpers over study-local
-download scripts — see <strong>Wire, do not ship</strong> below.</p>
+<p>Add step scripts under <code>code/</code> (thin runners that define
+<code>make_*</code> / <code>format_*</code> only). Add
+<code>data/</code> only when files must live in the repository. If
+scripts or data live elsewhere, point yaml at those paths. Prefer
+package fetch helpers over study-local download scripts. See
+<strong>Wire, do not ship</strong> below.</p>
 </div>
 <div class="section level3">
 <h3 id="then-bake-creates-outputs">3. Then bake (creates <code>outputs/</code>)<a class="anchor" aria-label="anchor" href="#then-bake-creates-outputs"></a>
@@ -144,23 +142,23 @@ download scripts — see <strong>Wire, do not ship</strong> below.</p>
 <span><span class="fu"><a href="../reference/list_replications.html">list_replications</a></span><span class="op">(</span><span class="st">"local"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/describe_study_dag.html">describe_study_dag</a></span><span class="op">(</span><span class="st">"local"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"."</span>, build_artifacts <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>That validates the yaml DAG and writes display products under
-<code>outputs/</code> (plus <code>manifest.json</code>). Do not invent a
-parallel bake path in the study.</p>
-<p>Optional but valued: published-value checks under <code>truth/</code>
-+ <code>tests/substantive/</code> (partial coverage OK). A missing check
-on a table or figure fails closed unless yaml sets
+<p>That call validates the yaml DAG and writes display products under
+<code>outputs/</code>, plus <code>manifest.json</code>. Do not add a
+second bake procedure in the study.</p>
+<p>Published-value checks under <code>truth/</code> and
+<code>tests/substantive/</code> are optional. Partial coverage is
+acceptable. A missing check on a table or figure fails unless yaml sets
 <code>substantive_check: skip</code>. See <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
 replication checklist — Substantive checks</a>.</p>
 </div>
 <div class="section level3">
 <h3 id="then-share">4. Then share<a class="anchor" aria-label="anchor" href="#then-share"></a>
 </h3>
-<p>Push a <strong>public</strong> study repo so Shiny can fetch root
-<code>replication.yml</code>. Contributor stops at a green bake; a
-registry <strong>maintainer</strong> syncs the stub — no study-local
-<code>registry/</code> folder. See the <a href="folder-replication-checklist.html">folder replication
-checklist</a> for <code><a href="../reference/register_study.html">register_study()</a></code> /
+<p>Push a <strong>public</strong> study repo so Shiny can fetch the root
+<code>replication.yml</code>. The contributor stops after a successful
+bake. A registry <strong>maintainer</strong> syncs the stub. There is no
+study-local <code>registry/</code> folder. See the <a href="folder-replication-checklist.html">folder replication
+checklist</a> for <code><a href="../reference/register_study.html">register_study()</a></code> and
 <code><a href="../reference/refresh_registry.html">refresh_registry()</a></code>.</p>
 <hr>
 </div>
@@ -168,25 +166,26 @@ checklist</a> for <code><a href="../reference/register_study.html">register_stud
 <div class="section level2">
 <h2 id="principles-checklist">Principles checklist<a class="anchor" aria-label="anchor" href="#principles-checklist"></a>
 </h2>
-<p>Tick as you go. Details that belong in the folder, Stata, or
-Dataverse articles are linked rather than repeated. Package-style trees
-(for example PLOS ONE <code>rep-10.1371-journal.pone.0278337</code>)
-stay on this same path: yaml maps <code>R/</code> and other remapped
-files.</p>
+<p>Use the lists below as a checklist. Details that belong in the
+folder, Stata, or Dataverse articles are linked rather than repeated. A
+study may keep files outside the default folders. For example, the
+vaccine-solidarity repository
+<code>rep-10.1371-journal.pone.0278337</code> keeps analysis files in
+<code>R/</code>. Yaml names those files.</p>
 <div class="section level3">
 <h3 id="wire-do-not-ship">Wire, do not ship<a class="anchor" aria-label="anchor" href="#wire-do-not-ship"></a>
 </h3>
-<p>Keep study repos <strong>light</strong>. Yaml points at originals; do
+<p>Keep study repos <strong>light</strong>. Yaml points at originals. Do
 not ship wholesale deposits or invent download helpers.</p>
 <ul class="task-list">
 <li>
 <input type="checkbox" id="w1"><label for="w1">Prefer <strong>yaml wiring</strong> (declared URLs / file ids / <code>engine: dataverse</code>) over shipping raw deposits</label>
 </li>
 <li>
-<input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code>engine: dataverse</code>, declared <code>dataverse.files</code>, <code><a href="../reference/run_replication.html">run_replication()</a></code>) over study-local <code><a href="https://httr.r-lib.org/reference/GET.html" class="external-link">httr::GET</a></code> / <code>download.file</code> / unzip utilities</label>
+<input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code>engine: dataverse</code>, declared <code>dataverse.files</code>, <code><a href="../reference/run_replication.html">run_replication()</a></code>) over study-local <code>httr::GET</code> / <code>download.file</code> / unzip utilities</label>
 </li>
 <li>
-<input type="checkbox" id="w3"><label for="w3">Thin runners and pure <code>make_*</code> / <code>format_*</code> only — do not reimplement package verbs in the study</label>
+<input type="checkbox" id="w3"><label for="w3">Thin runners that define <code>make_*</code> / <code>format_*</code> only. Do not reimplement package functions in the study</label>
 </li>
 <li>
 <input type="checkbox" id="w4"><label for="w4">Do not copy wholesale archives into the study when a deposit API can serve the files you need</label>
@@ -264,7 +263,7 @@ before converting <code>.tab</code> files.</p>
 <h3 id="incomplete-unavailable-steps">Incomplete / unavailable steps<a class="anchor" aria-label="anchor" href="#incomplete-unavailable-steps"></a>
 </h3>
 <p>Some steps cannot be produced in every environment. Declare them in
-yaml; do not pretend they succeed in audit.</p>
+yaml. Do not mark them as successful in the audit.</p>
 <table class="table">
 <colgroup>
 <col width="44%">
@@ -299,12 +298,12 @@ study partial-replication popup; audit <strong>skips</strong>
 </tr>
 </tbody>
 </table>
-<p>Search the deposit for precomputed gold before marking unavailable.
-Put a step in the DAG only if it is a <strong>replication claim</strong>
-(Display / audit); proprietary prep or other blocked stages off that
-path belong in README / study popup — not as orphan Unavailable nodes.
-Detail: folder checklist and package skills
-(<code>folder_replication.md</code>,
+<p>Search the deposit for precomputed published values before marking a
+step unavailable. Put a step in the DAG only if it is a
+<strong>replication claim</strong> (Display or audit). Proprietary prep
+or other blocked stages off that path belong in the README or study
+popup, not as orphan Unavailable nodes. Detail is in the folder
+checklist and the package skills (<code>folder_replication.md</code>,
 <code>openicpsr_to_replicateEverything.md</code>).</p>
 <p>If data lives <strong>elsewhere</strong> (author site, OSF, journal
 supplement):</p>
@@ -313,7 +312,7 @@ supplement):</p>
 <input type="checkbox" id="e1"><label for="e1">Make files <strong>directly accessible</strong> (stable HTTPS URL to the file itself)</label>
 </li>
 <li>
-<input type="checkbox" id="e2"><label for="e2">Do not rely on “download the zip and dig inside” as the only path — document a direct file URL once you have it</label>
+<input type="checkbox" id="e2"><label for="e2">Do not rely on “download the zip and dig inside” as the only access method. Document a direct file URL once you have it</label>
 </li>
 </ul>
 </div>
@@ -355,8 +354,8 @@ supplement):</p>
 </li>
 </ul>
 <p>Yaml DAG rules (<code>steps:</code>, <code>outputs:</code>,
-<code>parents:</code>, format children): see <a href="folder-replication-checklist.html">Folder replication
-checklist</a> — do not re-learn them here.</p>
+<code>parents:</code>, format children) are in the <a href="folder-replication-checklist.html">Folder replication
+checklist</a>.</p>
 <hr>
 </div>
 </div>

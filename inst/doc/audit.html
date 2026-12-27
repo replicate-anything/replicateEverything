@@ -348,7 +348,7 @@ registry</a> and attempts <strong>every table and figure</strong> in
 <strong>each listed engine</strong> (R and Stata where both exist). It
 is meant as a health check: some failures are expected as studies, data,
 and dependencies change over time.</p>
-<p>Key behaviour:</p>
+<p>The audit has these properties:</p>
 <ul>
 <li><strong><code>patience</code></strong> (default <code>20</code>
 seconds; registry reports often use <code>60</code>) — each table or
@@ -358,12 +358,12 @@ figure is halted after this audit cap; the audit
 (audit cap)” message.</li>
 <li><strong>Failures do not stop the run</strong> — results are
 collected in a data frame.</li>
-<li><strong>Incomplete / unavailable steps are skipped</strong> — yaml
+<li><strong>Incomplete / unavailable steps are skipped.</strong> Yaml
 <code>incomplete: true</code> (including <code>requires_engine:</code> /
 <code>data_unavailable:</code> gaps) is <strong>not</strong> attempted.
-Rows are recorded with status <strong>Skipped</strong> and a reason, and
-are <strong>not</strong> counted as success or failure. Distinct from
-fail/timeout.</li>
+Rows are recorded with status <strong>Skipped</strong> and a reason.
+Those rows are <strong>not</strong> counted as success or failure. This
+status is distinct from fail and timeout.</li>
 <li><strong>Report fields</strong> — study, object id, engine, success,
 skipped flag, elapsed seconds, timeout_seconds (audit cap), timed-out
 flag, and a short error / skip-reason snippet.</li>
@@ -373,23 +373,22 @@ flag, and a short error / skip-reason snippet.</li>
 replicated estimates to published benchmarks in
 <code>truth/&lt;id&gt;.csv</code> (or the yaml <code>truth:</code>
 path). See the <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
-replication checklist</a>. A missing check on a table or figure
-<strong>fails closed</strong> unless yaml sets
-<code>substantive_check: skip</code>. Coppock-style
-<code>tests/substantive/ground_truth.R</code> layouts keep missing
-figure checks unchecked. Failures appear as <code>[substantive]</code>
-in the printed summary. After upserting <code>audit_jobs.csv</code>, the
+replication checklist</a>. A missing check on a table or figure fails
+unless yaml sets <code>substantive_check: skip</code>. Coppock-style
+<code>tests/substantive/ground_truth.R</code> layouts leave a missing
+figure check unchecked. Failures appear as <code>[substantive]</code> in
+the printed summary. After upserting <code>audit_jobs.csv</code>, the
 audit <strong>rewrites</strong> each audited study’s
 <code>registry/exhibit_toc/&lt;folder&gt;.json</code> so Shiny blue
 ticks (<code>verified</code> / <code>substantive_ok</code>) refresh
 without a separate bake. Shiny also shows last-checked dates from the
 jobs store.</li>
 <li><strong>Related studies</strong> are compiled when the registry
-index is rebuilt ([refresh_registry()] / internal index build): upstream
-from <code>paper.related</code> / <code>paper.extends</code>, downstream
-by reversing those pointers. Use <code>summary(get_study(doi))</code>
-for a quick console view; the audit itself does not re-fetch related
-links per run.</li>
+index is rebuilt ([refresh_registry()] or the internal index build).
+Upstream links come from <code>paper.related</code> and
+<code>paper.extends</code>. Downstream links are the reverse of those
+fields. Use <code>summary(get_study(doi))</code> for a quick console
+view. The audit itself does not re-fetch related links on each run.</li>
 </ul>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
@@ -546,7 +545,7 @@ success time.</p>
 <tbody>
 <tr class="odd">
 <td><code>audit_jobs.csv</code></td>
-<td>Full portfolio job history (canonical). Inspect or edit here.</td>
+<td>Full portfolio job history. Inspect or edit here.</td>
 </tr>
 <tr class="even">
 <td><code>audit_summary.json</code></td>
@@ -557,7 +556,7 @@ consumers.</td>
 <tr class="odd">
 <td><code>audit_latest.rds</code></td>
 <td>Full <code>audit_everything</code> object derived from the
-<strong>entire</strong> CSV (not just the last call’s subset).</td>
+<strong>entire</strong> CSV, not only the last call’s subset.</td>
 </tr>
 <tr class="even">
 <td>In-memory return of <code>audit_everything()</code></td>

@@ -11,7 +11,7 @@ Normalized absolute file path.
 }
 \description{
 Relative paths are resolved against \code{\link[=shiny_deploy_dir]{shiny_deploy_dir()}} (the Shiny app
-deploy directory on shiny2.wzb.eu, e.g. \code{.../ipi/replicate/data/feedback.csv}),
+deploy directory on shiny.wzb.eu, e.g. \code{.../replicate/data/feedback.csv}),
 not the process working directory when they differ.
 }
 \keyword{internal}

@@ -45,7 +45,6 @@ Rebuild audit_summary.json / audit_latest.rds (Shiny health bar)
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -66,7 +65,7 @@ Rebuild audit_summary.json / audit_latest.rds (Shiny health bar)
 
     <div class="ref-description section level2">
     <p>Light path (<code>audit = FALSE</code>, default):</p><ol><li><p>Rebuild <code>index.csv</code> from <code>studies/*.yml</code> stubs</p></li>
-<li><p>Rebuild <code>shiny_studies.json</code> (via internal <code><a href="build_registry_index.html">build_registry_index()</a></code>)</p></li>
+<li><p>Rebuild <code>shiny_studies.json</code> (via internal <code>build_registry_index()</code>)</p></li>
 <li><p>Seed <code>audit_jobs.csv</code> gaps from bake timings / artifacts / prior RDS
 (no live engines)</p></li>
 <li><p>Rebuild <code>audit_summary.json</code> / <code>audit_latest.rds</code> (Shiny health bar)</p></li>

@@ -7,7 +7,7 @@ template:
       <script>mermaid.initialize({ startOnLoad: true });</script>
 home:
   title: replicateEverything
-  description: Discover, run, and contribute computational replications — with a bundled Shiny demo and live app at shiny2.wzb.eu/ipi/replicate/
+  description: Discover, run, and contribute computational replications — with a bundled Shiny demo and live app at shiny.wzb.eu/replicate/
 navbar:
   structure:
     left:
@@ -41,8 +41,6 @@ navbar:
         href: articles/reanalysis-studies.html
       - text: Study replication checklist
         href: articles/folder-replication-checklist.html
-      - text: Yaml mapping for remapped layouts
-        href: articles/package-replication-checklist.html
       - text: -------
       - text: Maintaining the registry
       - text: Maintainer setup
@@ -126,7 +124,6 @@ articles:
   - stata-replications
   - reanalysis-studies
   - folder-replication-checklist
-  - package-replication-checklist
 - title: Maintaining the registry
   navbar: Maintaining the registry
   contents:

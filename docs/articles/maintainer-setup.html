@@ -52,7 +52,6 @@
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -84,12 +83,13 @@
     
     
 <p><strong>replicateEverything</strong> separates
-<strong>readers</strong> (browse, Run) from <strong>maintainers</strong>
-(onboard a study or server). Display, <code><a href="../reference/get_code.html">get_code()</a></code>,
-<code><a href="../reference/list_replications.html">list_replications()</a></code>, Live Run, and Shiny
-<strong>probe</strong> dependencies only — they never install R, Python,
-or Stata packages on the host. Maintainers install once during setup.
-Study-package GitHub installs use <code>upgrade = "never"</code>.</p>
+<strong>readers</strong> (browse and Run) from
+<strong>maintainers</strong> (onboard a study or server). Display,
+<code><a href="../reference/get_code.html">get_code()</a></code>, <code><a href="../reference/list_replications.html">list_replications()</a></code>, Live Run, and
+Shiny <strong>probe</strong> dependencies only. They never install R,
+Python, or Stata packages on the host. Maintainers install once during
+setup. GitHub installs of packages that a study declares use
+<code>upgrade = "never"</code>.</p>
 <div class="section level2">
 <h2 id="check-system-compatibility-no-installs">Check system compatibility (no installs)<a class="anchor" aria-label="anchor" href="#check-system-compatibility-no-installs"></a>
 </h2>
@@ -124,11 +124,11 @@ from failed CRAN installs):</p>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="at">      </span><span class="fu">github</span><span class="kw">:</span><span class="at"> owner/repo</span></span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">    # or: url: https://example.com/pkg_1.0.tar.gz</span></span></code></pre></div>
 <p><code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> prompts before installing
-declared GitHub/URL sources in an interactive session; non-interactive
-sessions fail with a clear message instead of silent-installing.
-Display, <code><a href="../reference/get_code.html">get_code()</a></code>, <code><a href="../reference/list_replications.html">list_replications()</a></code>, and
-Live Run still probe only — they do not install or upgrade study
-packages from GitHub.</p>
+declared GitHub or URL sources in an interactive session.
+Non-interactive sessions fail with a clear message instead of installing
+silently. Display, <code><a href="../reference/get_code.html">get_code()</a></code>,
+<code><a href="../reference/list_replications.html">list_replications()</a></code>, and Live Run still probe only. They do
+not install or upgrade packages that a study declares from GitHub.</p>
 <p>This does <strong>not</strong> rebuild display artifacts — only
 dependencies. After setup, build artifacts with:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -164,7 +164,7 @@ STATA=C:/Program Files/Stata17/StataMP-64.exe</code></pre>
 <code>/usr/bin/python3</code> or
 <code>/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp</code>).</p>
 <p>In R you can open the file with
-<code><a href="https://usethis.r-lib.org/reference/edit.html" class="external-link">usethis::edit_r_environ()</a></code> if you use
+<code>usethis::edit_r_environ()</code> if you use
 <strong>usethis</strong>.</p>
 <p>Priority order:</p>
 <table class="table">
@@ -208,7 +208,7 @@ common install paths</td>
 <strong>Run</strong>, the package:</p>
 <ol style="list-style-type: decimal">
 <li>Checks declared dependencies
-(<code><a href="../reference/assert_study_ready_for_replication.html">assert_study_ready_for_replication()</a></code>).</li>
+(<code>assert_study_ready_for_replication()</code>).</li>
 <li>Stops with [maintainer_dependency_hint()] if anything is
 missing.</li>
 <li>Runs the replication <strong>without</strong> installing packages.
@@ -221,7 +221,7 @@ and via <code><a href="../reference/maintainer_dependency_hint.html">maintainer_
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/maintainer_dependency_hint.html">maintainer_dependency_hint</a></span><span class="op">(</span><span class="st">"10.1017/S0003055426101749"</span><span class="op">)</span></span></code></pre></div>
 <p>See also <em>Meet the functions</em>, the folder replication
 checklist, and <code>inst/ai/skills/include_study_in_registry.md</code>
-for contributor vs maintainer registry workflows.</p>
+for contributor and maintainer registry workflows.</p>
 </div>
 <div class="section level2">
 <h2 id="register-studies-in-the-central-registry-maintainer">Register studies in the central registry (maintainer)<a class="anchor" aria-label="anchor" href="#register-studies-in-the-central-registry-maintainer"></a>

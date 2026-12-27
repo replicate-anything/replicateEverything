@@ -1,16 +1,18 @@
 # Why replicateEverything?
 
-**replicateEverything** is a prototype system to:
+**replicateEverything** is a prototype system that:
 
-- structure replication code as a connected pipeline
-- fetch and run that code from a DOI (or registry handle)
-- check that it still works — one study, or a whole journal at once
-- link base replications to downstream re-analyses without copying files
+- structures replication code as a connected pipeline
+- fetches and runs that code from a DOI (or registry handle)
+- checks that the code still works, for one study or for a whole journal
+  at once
+- links base replications to downstream re-analyses without copying
+  files
 
 You can use it from `R` or your
-[browser](https://shiny2.wzb.eu/ipi/replicate/).
+[browser](https://shiny.wzb.eu/replicate/).
 
-TL;DR — just do this
+Start with one figure
 
 ``` r
 
@@ -25,50 +27,44 @@ replicateEverything::run_replication(
 
 ## Why bother?
 
-Computational replication has never been easier. But it is still a bit
-of a jungle. Archives are too often *ad hoc* in structure, paths shift,
-dependencies drift, and every new reader has to re-wrangle the
-collection of files they download from dataverse or osf. Plus there are
-no guarantees: Nobody runs a standing check that the archive still runs
-today.
+Computational replication has never been easier. Archives remain hard to
+reuse. Their structure is often *ad hoc*. Paths shift. Dependencies
+drift. Each new reader has to reorganize the files downloaded from
+Dataverse or OSF. There is also no standing guarantee that the archive
+still runs today.
 
-`replicateEverything` contributes by proposing a format that makes code
-quickly accessible and runnable.
+`replicateEverything` proposes a format that makes code quickly
+accessible and runnable.
 
-Are we fighting the last battle? You might wonder (we certainly wonder):
-if an AI can rewrite the analysis from a paper on the fly, why keep an
-authoritative codebase? Our answer: Because the code is a *record* of
-analytic choices. When results disagree, you need a shared object to
-inspect, not a fresh vibe-coded reimplementation. That case gets
-stronger, we think, as models get better at improvising.
-
-So this is an attempt to keep humans in the loop.
+If an AI can rewrite the analysis from a paper on the fly, why keep an
+authoritative codebase? The code is a *record* of analytic choices. When
+results disagree, readers need a shared object to inspect, not a fresh
+reimplementation. That case is stronger as models get better at
+improvising. This package is an attempt to keep humans in the loop.
 
 Relation with existing repositories
 
 **replicateEverything does not replace** long-term structured
-repositories such as ICPSR, OSI, and Dataverse. You can think of it as
-an **portal**. Though we are not there yet, we would love to get to the
-point where `replicateEverything` simply reads from existing
-repositories directly.
+repositories such as ICPSR, OSI, and Dataverse. It is a **portal**. An
+aim is for it to read those repositories directly.
 
-For preparing a deposit, the guidance in [AEA Data Editor
+For preparing a deposit, follow the [AEA Data Editor
 guidance](https://aeadataeditor.github.io/aea-de-guidance/preparing-for-data-deposit.html)
 and the [Data and Code Availability
 Standard](https://datacodestandard.org/) (data–code separation and
-related rules) is excellent. However, in addition we want to be sure we
-have want a common, machine-readable layout that is legible to humans.
-For this, we ask for two things: data/analysis packaged into human
-consumable steps and a `replication.yml` that provides a machine
-readable roadmap.
+related rules). In addition, studies need a common, machine-readable
+layout that is also legible to humans. We ask for two things: data and
+analysis packaged into human-consumable steps, and a `replication.yml`
+that provides a machine-readable roadmap.
 
-Here’s a walk through of the main elements plus the bells and whistles.
+The sections that follow describe the registry, how to run a result, and
+how study repositories are organized.
 
 ## The registry (what is in there so far)
 
 The [registry](https://github.com/replicate-anything/registry) indexes
-studies with lightweight stubs; code and data live in linked study
-repos. The index is still small — but you can browse what is there:
+studies with lightweight stubs. Code and data live in linked study
+repos. The index is still small. You can browse what is there:
 
 ``` r
 
@@ -83,9 +79,9 @@ Example output:
     #>  10.1017/S0003055403000534   Ethnicity, Insurgency, and Civil War    2003 
     #>  10.1017/s0003055426101749   ...                                     2026 
 
-Each study in the registry has a designated maintainer; right now that
-is us, but we hope that others will start adding and commit to
-maintaining.
+Each study in the registry has a designated maintainer. At present that
+is us. We hope that others will add studies and commit to maintaining
+them.
 
 ## Run one result, from the top or from the middle
 
@@ -124,7 +120,7 @@ list_replications("10.1017/S0003055403000534")
 # tab_1_stata table  stata   Table 1
 ```
 
-Run from top to bottom to get a list of all objects created including
+Run from top to bottom to get a list of all objects created, including
 all intermediate datasets.
 
 ``` r
@@ -133,17 +129,17 @@ run_replication("10.1017/S0003055403000534", what = "everything")
 ```
 
 For `what = "everything"`, upstream prep runs automatically (`given`
-defaults to `"nothing"`), and each shared ancestor runs once. For a
-single table or figure, the default is `"parents"` — use existing
+defaults to `"nothing"`). Each shared ancestor runs once. For a single
+table or figure, the default is `"parents"`. That setting uses existing
 intermediate outputs when they are already on disk. Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
 and
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
-do not install missing study packages; maintainers use
+do not install missing study packages. Maintainers use
 [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md).
 
-Pass `format = TRUE` for display-ready HTML or formatted plots; the
+Pass `format = TRUE` for display-ready HTML or formatted plots. The
 default returns raw analysis objects (models, `ggplot`s, and so on).
 
 ## Inspect code
@@ -157,34 +153,34 @@ get_code("10.1017/S0003055403000534", "tab_1")
 
 ## Repo structures
 
-### The `yaml` is our big ask
+### The yaml file is the main request
 
-The main ask of repo contributors is that you provide a `yaml` file to
-accompany your repo.
+The main ask of repository contributors is a `yaml` file that
+accompanies the repository.
 
-The `yaml` file is a simple text file that provides a map to making
-sense of your archive. Once `replicateEverything` has access to this
-file it knows what objects are produced, where the code is that makes
-them, where they fit in relation to each other, what their dependencies
-are, what languages they use, where their outputs get saved. From there
-it can put everything together, produce lovely output and expose code on
-demand.
+The `yaml` file is a text file that maps the archive. Once
+`replicateEverything` has access to this file, it knows which objects
+are produced, where the code that makes them lives, how the objects
+relate, what their dependencies are, which languages they use, and where
+outputs are saved. From there it can run the pipeline, produce display
+output, and expose code on demand.
 
-Root `replication.yml` is the one study contract. Canonical folders are
-`code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a study keeps
-another structure, yaml names those paths — the package does not search
-the tree. A basic yaml is easy to write; the
+Each study has a `replication.yml` at the study root. Default folders
+are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a study
+keeps another structure, yaml names those paths. The package reads those
+paths and does not scan the rest of the tree.
+
+A basic yaml is easy to write. The
 [template](https://github.com/replicate-anything/rep-template/blob/main/replication.yml)
-is a small example. From the template folder, the README leads with
+is a small example. From the template folder, the README opens with
 `run_replication("local", "tab_1")`.
 
 ### Replication archives are DAGs
 
-A minimally complex replication archive specifes a set of steps to get
-from raw data to publication ready outputs. It has an implied directed
-acyclical graphical (DAG) structure. `replicateEverything` reads that
-graph from `replication.yml` so you can start from prepared data or from
-scratch.
+A replication archive specifies a set of steps from raw data to
+publication-ready outputs. Those steps form a directed acyclic graph
+(DAG). `replicateEverything` reads that graph from `replication.yml`, so
+a reader can start from prepared data or from scratch.
 
 ``` r
 
@@ -198,9 +194,10 @@ upstream steps without duplicating code.
 
 ### Reanalysis without redundancy
 
-You want to re-analyze a study with minimal alterations? Extension
-studies set `paper.extends` and `inherit:` steps. Inherited prep runs in
-the base repo; new analysis reads base `outputs/`. Details:
+A reader may want to reanalyze a study with minimal alterations.
+Extension studies set `paper.extends` and `inherit:` steps. Inherited
+prep runs in the base repo. New analysis reads base `outputs/`. Details
+are in
 [`vignette("reanalysis-studies")`](https://replicate-anything.github.io/replicateEverything/articles/reanalysis-studies.md).
 
 ### Many languages, one entry point
@@ -223,16 +220,14 @@ run_replication(
 ### Code exposure
 
 When you prepare a replication repository you have some discretion in
-how much code you expose and how much you tuck away out of view. Tucking
-things away can make code easier to read but also risks reducing
-transparency. `replicateEverything` uses two approaches to manage the
-trade off. First you can use the DAG structure to package separately
-discrete steps (like data preparation) that do not need to be rerun
-often but that users nevertheless might want to inspect and other steps
-where the most important action happens (analysis steps, perhaps).
-Second, when the `replicateEverything` shiny displays code that itself
-sources from other code files (`source(...)`) you can click on these
-sourcing lines to take you to nested code files.
+how much code you expose and how much you keep out of view. Hiding code
+can make a script easier to read. It can also reduce transparency.
+`replicateEverything` uses two approaches. First, the DAG can separate
+discrete steps, such as data preparation, that do not need to be rerun
+often but that users may still want to inspect, from analysis steps.
+Second, when the Shiny app displays code that sources other files
+(`source(...)`), those sourcing lines are clickable and open the nested
+files.
 
 ### Collections
 
@@ -245,15 +240,15 @@ study in a collection:
 audit_everything(patience = 20, collections = "APSR")
 ```
 
-As a researcher you could have a collection of all your own studies. As
-a journal you could have a collection of yours only. You can run an
-instance of the shiny app restricted to studies in your collection only.
+A researcher could keep a collection of all of their own studies. A
+journal could keep a collection of its own studies. You can run an
+instance of the Shiny app restricted to studies in that collection.
 
 ## Using AI to prep your archive
 
-The fastest path from a messy delivery to a registry-ready study is
-often an agent with the package **skills** — markdown playbooks shipped
-in `inst/ai/skills/`:
+An agent with the package **skills** can take a messy delivery to a
+registry-ready study. The skills are markdown workflow guides shipped in
+`inst/ai/skills/`:
 
 ``` r
 
@@ -271,9 +266,9 @@ validation.
 
 Practical tips without an agent:
 
-1.  **Start from the published code**, not a rewrite — discover the true
-    pipeline (what reads what) before you yaml it.
-2.  **One script per step**; declare inputs, outputs, and parents in
+1.  **Start from the published code**, not a rewrite. Discover the
+    pipeline (what reads what) before you write the yaml.
+2.  **One script per step.** Declare inputs, outputs, and parents in
     `steps:`.
 3.  **Run**
     [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
@@ -299,7 +294,6 @@ install.
 | Audit the whole registry | [`vignette("audit")`](https://replicate-anything.github.io/replicateEverything/articles/audit.md) |
 | Install dependencies on a server | [`vignette("maintainer-setup")`](https://replicate-anything.github.io/replicateEverything/articles/maintainer-setup.md) |
 
-Live app:
-[shiny2.wzb.eu/ipi/replicate/](https://shiny2.wzb.eu/ipi/replicate/).
+Live app: [shiny.wzb.eu/replicate/](https://shiny.wzb.eu/replicate/).
 Registry:
 [github.com/replicate-anything/registry](https://github.com/replicate-anything/registry).

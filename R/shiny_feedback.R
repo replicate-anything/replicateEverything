@@ -143,7 +143,7 @@ validate_shiny_feedback_category <- function(category) {
 
 #' Default relative path for server-side Shiny feedback CSV
 #'
-#' Relative to the Shiny app working directory (deploy dir on shiny2.wzb.eu).
+#' Relative to the Shiny app working directory (deploy dir on shiny.wzb.eu).
 #'
 #' @keywords internal
 SHINY_FEEDBACK_DEFAULT_FILE <- "data/feedback.csv"
@@ -184,7 +184,7 @@ shiny_feedback_file <- function() {
 #' Resolve Shiny feedback CSV to an absolute path
 #'
 #' Relative paths are resolved against [shiny_deploy_dir()] (the Shiny app
-#' deploy directory on shiny2.wzb.eu, e.g. \code{.../ipi/replicate/data/feedback.csv}),
+#' deploy directory on shiny.wzb.eu, e.g. \code{.../replicate/data/feedback.csv}),
 #' not the process working directory when they differ.
 #'
 #' @return Normalized absolute file path.

@@ -31,7 +31,6 @@
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -52,10 +51,19 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.68" id="replicateeverything-0768">replicateEverything 0.7.68<a class="anchor" aria-label="anchor" href="#replicateeverything-0768"></a></h2>
 <div class="section level3">
+<h3 id="one-yaml-execution-pathway-0-7-68">One YAML execution pathway<a class="anchor" aria-label="anchor" href="#one-yaml-execution-pathway-0-7-68"></a></h3>
+<ul><li>Study execution is YAML-driven. Root <code>replication.yml</code> is the contract. Defaults are <code>code/</code>, <code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. YAML may remap those paths. Package-shaped repos remain valid layouts when YAML declares file paths (<code>DESCRIPTION</code>, <code>R/</code>, <code>inst/replication.yml</code>).</li>
+<li>Study-as-package execution is gone: no namespace <code>make_*</code> calls, no <code>ensure_replication_package()</code>, no study <code>load_all</code> / <code>install_local</code>, and no <code>inst/report/</code> execution mode. <code>paper.package</code> is ignored for dispatch.</li>
+<li>Every step must declare a file <code>code:</code> path. Bare function names such as <code>make_table_2</code> fail with a migration message. There is no silent rewrite onto a second runner.</li>
+<li>Tests that list the public PLOS ONE study use a local checkout when present, and otherwise skip listing until the GitHub <code>replication.yml</code> maps file <code>code:</code> paths. Package-backed study execution stays removed.</li>
+<li>Display and Code are passive. Artifact Display does not source study formatters or execute study code. Missing artifacts fail closed.</li>
+<li>Ordinary <code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> / declared <code>dependencies:</code> stays. <code>remotes</code> / <code>devtools</code> remain optional for maintainer installs and local development loads of <code>replicateEverything</code> itself.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="security-robustness-and-cache-tightenings-0-7-68">Security, robustness, and cache tightenings<a class="anchor" aria-label="anchor" href="#security-robustness-and-cache-tightenings-0-7-68"></a></h3>
-<ul><li>Display, <code><a href="../reference/get_code.html">get_code()</a></code>, <code><a href="../reference/list_replications.html">list_replications()</a></code>, and Live Run no longer install or upgrade study packages from GitHub. Maintainers opt in with <code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> or <code>build_study_outputs(install_deps = TRUE)</code>. Study-package GitHub installs use <code>upgrade = "never"</code>.</li>
-<li>Shiny auto-update of <code>replicateEverything</code> defaults to OFF. Public <code><a href="../reference/save_local_shiny.html">save_local_shiny()</a></code> defaults to <code>live_run = FALSE</code>. Local <code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code> still enables Live Run unless the caller sets otherwise. <code><a href="../reference/run_live_display.html">run_live_display()</a></code> and <code><a href="../reference/shiny_run_action.html">shiny_run_action()</a></code> refuse Live Run when the flag is off.</li>
-<li>Hosted / non-local study resolution rejects yaml paths that escape the study root. Unzip rejects <code>..</code> and absolute archive entries. One HTTPS allowlisted downloader is used for registry and declared remote inputs.</li>
+<ul><li>Display, <code><a href="../reference/get_code.html">get_code()</a></code>, <code><a href="../reference/list_replications.html">list_replications()</a></code>, and Live Run do not install or upgrade packages from GitHub. Maintainers opt in with <code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> or <code>build_study_outputs(install_deps = TRUE)</code>.</li>
+<li>Shiny auto-update of <code>replicateEverything</code> defaults to OFF. Public <code><a href="../reference/save_local_shiny.html">save_local_shiny()</a></code> defaults to <code>live_run = FALSE</code>. Local <code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code> still enables Live Run unless the caller sets otherwise. <code>run_live_display()</code> and <code>shiny_run_action()</code> refuse Live Run when the flag is off.</li>
+<li>Hosted / non-local study resolution rejects yaml paths that escape the study root. Unzip rejects <code>..</code> and absolute archive entries. One HTTPS allowlisted downloader is used for registry and declared remote inputs. Bundled Shiny no longer falls back to <code><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file()</a></code> or raw <code>httr::GET()</code>. YAML <code>dataverse.server</code> cannot widen the host allowlist; administrators add hosts with <code>options(replicateEverything.download_allow_hosts)</code>. Download size is enforced during transfer, not only after the file is written.</li>
 <li>Artifact HTML shown in Shiny is sanitized. Study engines do not inherit GitHub PATs, SSH agent material, or registry write tokens.</li>
 <li>Forced transform recomputes replace declared <code>.rds</code>/<code>.csv</code> outputs atomically. A failed recompute does not leave the previous file in place as if it were fresh.</li>
 <li>[render_replication()] infers the step engine from metadata when <code>language</code> is omitted, then scopes readiness to that engine. Bilingual R runs (for example Fearon <code>tab_1</code>) no longer fail because a sibling Stata step is missing on the machine.</li>
@@ -68,10 +76,11 @@
 <li>
 <code>dplyr</code> is declared in Suggests. Networked Dataverse tests skip on CRAN.</li>
 <li>
-<code>tools</code> and <code>grDevices</code> are in Imports. Optional <code>htmltools</code> and <code>dataverse</code> are in Suggests; <code><a href="../reference/build_dataverse_manifest_from_dataset.html">build_dataverse_manifest_from_dataset()</a></code> stops with a clear message when <code>dataverse</code> is not installed.</li>
-<li>Stata SMCL display escapes HTML via <code><a href="../reference/html_escape_text.html">html_escape_text()</a></code> when <code>htmltools</code> is absent.</li>
+<code>tools</code> and <code>grDevices</code> are in Imports. Optional <code>htmltools</code> and <code>dataverse</code> are in Suggests; <code>build_dataverse_manifest_from_dataset()</code> stops with a clear message when <code>dataverse</code> is not installed.</li>
+<li>Stata SMCL display escapes HTML via <code>html_escape_text()</code> when <code>htmltools</code> is absent.</li>
 <li>The internal NA-aware coalescing operator is now <code>%|na|%</code>, so it cannot clash with base R <code>%||%</code> (NULL-only, present from R 4.4). <code>Depends</code> stays <code>R (&gt;= 4.1.0)</code>. Internal documentation uses Rd name <code>grapes-or-na-or-grapes</code>.</li>
 <li>[rewrite_audited_study_exhibit_tocs()] prefers <code>replicateEverything.study_folders_root</code> when resolving local study roots for registry exhibit TOC rebuilds (avoids wrong checkout when session options leak).</li>
+<li>Shiny no longer shows the study-level “partial replication” modal solely because registry audit runs timed out; timeout styling and per-step long-run indicators are unchanged.</li>
 <li>Shiny study select loads the registry exhibit TOC (or local TOC) and leaves Output empty until Display. Display loads baked artifacts from TOC <code>outputs:</code> when those files exist, without Live Run. The Code viewer builds only when the Code tab is opened. highlight.js is served from the app <code>www/</code> folder.</li>
 <li>
 <code>run_replication(..., install_deps = TRUE)</code> installs missing packages only when a maintainer has already set <code>options(replicateEverything.install_dependencies = TRUE)</code> via <code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> or <code>build_study_outputs(install_deps = TRUE)</code>.</li>
@@ -98,20 +107,20 @@
 </ul></div>
 <div class="section level3">
 <h3 id="declared-inputs-last-audit-dates-and-generated-audit-report-0-7-67">Declared inputs, last-audit dates, and generated audit report<a class="anchor" aria-label="anchor" href="#declared-inputs-last-audit-dates-and-generated-audit-report-0-7-67"></a></h3>
-<ul><li>A tracked producer sink (for example <code>outputs/deposit.csv</code>) is not treated as ready when yaml <code>dataverse.files</code> / <code>data_files</code> inputs are missing. Audit and <code><a href="../reference/render_replication.html">render_replication()</a></code> materialize those inputs first. Live Run fails clearly if materialize cannot restore them.</li>
+<ul><li>A tracked producer sink (for example <code>outputs/deposit.csv</code>) is not treated as ready when yaml <code>dataverse.files</code> / <code>data_files</code> inputs are missing. Audit and <code>render_replication()</code> materialize those inputs first. Live Run fails clearly if materialize cannot restore them.</li>
 <li>Shiny shows last-checked dates on the health bar, study audit row, and exhibit rows, reading jobs/summary without rewriting the CSV.</li>
 <li>After a successful registry audit store write (including partial DOI audits), the package recompiles <code>docs/audit_everything.html</code> with Quarto <code>refresh: false</code>. Missing Quarto warns and does not fail the audit.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="substantive-checks-source-study-helpers-0-7-67">Substantive checks source study helpers<a class="anchor" aria-label="anchor" href="#substantive-checks-source-study-helpers-0-7-67"></a></h3>
 <ul><li>[load_substantive_check_fn()] sources yaml <code>helpers:</code> or default <code>code/helpers.R</code>, then default <code>tests/substantive/helpers.R</code> when that file exists. No tree search.</li>
-<li>R runs detach leftover <code>plyr</code> unless the current study declares it, so a previous study cannot mask <code><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">dplyr::count()</a></code> in a shared audit session.</li>
+<li>R runs detach leftover <code>plyr</code> unless the current study declares it, so a previous study cannot mask <code>dplyr::count()</code> in a shared audit session.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="canonical-truth-tables-0-7-67">Canonical truth tables<a class="anchor" aria-label="anchor" href="#canonical-truth-tables-0-7-67"></a></h3>
 <ul><li>Step truth resolves to yaml <code>truth:</code> when set, otherwise <code>truth/&lt;id&gt;.csv</code>. No tree search and no silent <code>ground_truth/</code> fallback.</li>
 <li>Canonical CSV columns: <code>claim_id</code>, locator fields, <code>value_published</code>, optional <code>value_corrected</code> (errata only), <code>digits</code> / <code>tolerance</code>, <code>source</code>. Default comparison mode is published.</li>
-<li>Substantive scripts receive <code><a href="../reference/load_step_truth.html">load_step_truth()</a></code>, <code><a href="../reference/compare_truth_claims.html">compare_truth_claims()</a></code>, <code><a href="../reference/claim_matches.html">claim_matches()</a></code>, and <code><a href="../reference/model_term_stat.html">model_term_stat()</a></code>. Gold example: <code>rep-template</code>.</li>
+<li>Substantive scripts receive <code>load_step_truth()</code>, <code>compare_truth_claims()</code>, <code>claim_matches()</code>, and <code>model_term_stat()</code>. Gold example: <code>rep-template</code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="exhibit-toc-lives-in-the-registry-0-7-67">Exhibit TOC lives in the registry<a class="anchor" aria-label="anchor" href="#exhibit-toc-lives-in-the-registry-0-7-67"></a></h3>
@@ -197,7 +206,7 @@
 <div class="section level3">
 <h3 id="explicit-non-cran-r-dependencies-in-replicationyml-0-7-61">Explicit non-CRAN R dependencies in replication.yml<a class="anchor" aria-label="anchor" href="#explicit-non-cran-r-dependencies-in-replicationyml-0-7-61"></a></h3>
 <ul><li>
-<strong><code>paper.dependencies</code> / <code>r_dependencies</code>:</strong> bare strings remain CRAN packages. Non-CRAN packages must declare an explicit source map with <code>name:</code> plus <code>github: owner/repo</code> (optional <code>@ref</code>) or <code>url:</code>. [install_dependencies()] installs declared GitHub/URL sources only after interactive confirmation (<code><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">remotes::install_github</a></code> / <code>install_url</code>). Non-interactive sessions do not silent-install; they stop with a message naming the package and declared source.</li>
+<strong><code>paper.dependencies</code> / <code>r_dependencies</code>:</strong> bare strings remain CRAN packages. Non-CRAN packages must declare an explicit source map with <code>name:</code> plus <code>github: owner/repo</code> (optional <code>@ref</code>) or <code>url:</code>. [install_dependencies()] installs declared GitHub/URL sources only after interactive confirmation (<code>remotes::install_github</code> / <code>install_url</code>). Non-interactive sessions do not silent-install; they stop with a message naming the package and declared source.</li>
 <li>Bare package names that are <strong>not</strong> on CRAN and lack <code>github:</code>/<code>url:</code> stop with a contributor-facing error showing the yaml shape to add. The package does not scrape or invent GitHub URLs from failed CRAN installs.</li>
 <li>Live Run / Shiny still probe only (skip / maintainer hint when missing); maintainer [install_dependencies()] remains the install path.</li>
 </ul></div>
@@ -222,7 +231,7 @@
 <div class="section level3">
 <h3 id="local--here-synonyms-and-default-cwd-study-0-7-60">Local / here synonyms and default cwd study<a class="anchor" aria-label="anchor" href="#local--here-synonyms-and-default-cwd-study-0-7-60"></a></h3>
 <ul><li>
-<code>"local"</code> and <code>"here"</code> are synonyms everywhere a path / DOI / location argument accepts them (case-insensitive, whitespace-trimmed): cwd / [getwd()] study folder. Shared helpers: <code><a href="../reference/is_local_study_token.html">is_local_study_token()</a></code>, <code><a href="../reference/resolve_local_or_here.html">resolve_local_or_here()</a></code>.</li>
+<code>"local"</code> and <code>"here"</code> are synonyms everywhere a path / DOI / location argument accepts them (case-insensitive, whitespace-trimmed): cwd / [getwd()] study folder. Shared helpers: <code>is_local_study_token()</code>, <code>resolve_local_or_here()</code>.</li>
 <li>[get_started()] accepts <code>path = "local"</code> as well as <code>"here"</code>.</li>
 <li>When <code>doi</code> / <code>meta</code> is omitted (<code>NULL</code>), blank, <code>"local"</code>, or <code>"here"</code> and a <code>replication.yml</code> is discoverable from the working directory, consumer verbs use that study — same as <code>list_replications("local")</code>. When omitted and no local yaml exists, resolution errors clearly (no silent registry lookup for those tokens). Defaults added on [list_replications()], [run_replication()], [get_code()], [get_study()], [summary_study()], [describe_study_dag()], and related helpers.</li>
 <li>[resolve_study_root()] / [check_and_bake_study()] / [build_study_outputs()] accept <code>"local"</code> / <code>"here"</code> for the cwd study.</li>
@@ -388,7 +397,7 @@
 <h2 class="pkg-version" data-toc-text="0.7.42" id="replicateeverything-0742">replicateEverything 0.7.42<a class="anchor" aria-label="anchor" href="#replicateeverything-0742"></a></h2>
 <div class="section level3">
 <h3 id="shiny-restore-studies-menu-after-api-unexport-0-7-42">Shiny: restore Studies menu after API unexport<a class="anchor" aria-label="anchor" href="#shiny-restore-studies-menu-after-api-unexport-0-7-42"></a></h3>
-<ul><li>Studies dropdown / bibliography used <code><a href="../reference/load_shiny_studies_cache.html">replicateEverything::load_shiny_studies_cache()</a></code> and <code>::studies_table_data()</code>; after 0.7.41 made those internal, <code>::</code> failed and the app’s <code>tryCatch</code> returned an empty menu. Call via <code>replicate_fn()</code> (namespace lookup) instead — same pattern as other Shiny helpers.</li>
+<ul><li>Studies dropdown / bibliography used <code>replicateEverything::load_shiny_studies_cache()</code> and <code>::studies_table_data()</code>; after 0.7.41 made those internal, <code>::</code> failed and the app’s <code>tryCatch</code> returned an empty menu. Call via <code>replicate_fn()</code> (namespace lookup) instead — same pattern as other Shiny helpers.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -498,9 +507,9 @@
 <div class="section level3">
 <h3 id="fix-excel-outputs-paths-resolve-for-display-hahn-table--0-7-31">Fix: Excel <code>outputs:</code> paths resolve for Display (Hahn Table 1 / 2)<a class="anchor" aria-label="anchor" href="#fix-excel-outputs-paths-resolve-for-display-hahn-table--0-7-31"></a></h3>
 <ul><li>
-<strong>Bug:</strong> <code><a href="../reference/study_artifact_rel_candidates.html">study_artifact_rel_candidates()</a></code> only treated <code>html|png|rds|svg</code> as displayable, so table steps whose sole <code>outputs:</code> entry was an <code>.xlsx</code> (Hahn <code>tab_1</code> / <code>tab_2</code>) fell through to non-existent <code>outputs/&lt;id&gt;.html</code> and Shiny Display reported a missing object even when the workbook was on disk. The 0.7.30 Excel preview UI never ran because lookup never found the file.</li>
+<strong>Bug:</strong> <code>study_artifact_rel_candidates()</code> only treated <code>html|png|rds|svg</code> as displayable, so table steps whose sole <code>outputs:</code> entry was an <code>.xlsx</code> (Hahn <code>tab_1</code> / <code>tab_2</code>) fell through to non-existent <code>outputs/&lt;id&gt;.html</code> and Shiny Display reported a missing object even when the workbook was on disk. The 0.7.30 Excel preview UI never ran because lookup never found the file.</li>
 <li>
-<strong>Fix:</strong> treat <code>.xlsx</code> / <code>.xlsm</code> / <code>.xls</code> as displayable sinks in candidate resolution and Display-sink checks; <code>read_artifact_file()</code> / remote fetch keep the workbook path (like PNG); Shiny <code>as_table_ui()</code> previews a character path to an Excel file via the existing <code>readxl</code> preview (not only Stata result lists); folder <code><a href="../reference/table_artifact_file_ok.html">table_artifact_file_ok()</a></code> accepts Excel sinks.</li>
+<strong>Fix:</strong> treat <code>.xlsx</code> / <code>.xlsm</code> / <code>.xls</code> as displayable sinks in candidate resolution and Display-sink checks; <code>read_artifact_file()</code> / remote fetch keep the workbook path (like PNG); Shiny <code>as_table_ui()</code> previews a character path to an Excel file via the existing <code>readxl</code> preview (not only Stata result lists); folder <code>table_artifact_file_ok()</code> accepts Excel sinks.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -519,9 +528,9 @@
 <div class="section level3">
 <h3 id="fix-registry-health-bar--crash-persisted-after-the-authors-fix-0-7-30">Fix: registry health bar <code>[[</code> crash persisted after the 0.7.28 authors fix<a class="anchor" aria-label="anchor" href="#fix-registry-health-bar--crash-persisted-after-the-authors-fix-0-7-30"></a></h3>
 <ul><li>
-<strong>Bug:</strong> the 0.7.28 fix guarded the empty-<code>authors</code> <code>strsplit(...)[[1]]</code> sites, but the health bar’s <code>[[</code> crash persisted because it had a second, unrelated cause introduced by the finer replicating / timed out / substantive / missing-engine / other status breakdown: <code>registry_health_bar_ui()</code> built a <em>named</em> integer vector <code>segs</code>, then called <code>segs &lt;- pmax(0L, segs)</code> to clamp negative counts - but <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code> silently drops the names attribute when one argument is an unnamed scalar, so every subsequent <code>segs[["replicating"]]</code> (etc.) lookup threw <code>Error in [[: subscript out of bounds</code>. Reproduced end-to-end with <code><a href="https://devtools.r-lib.org/reference/load_all.html" class="external-link">devtools::load_all()</a></code> against the local <code>registry/audit_summary.json</code>.</li>
+<strong>Bug:</strong> the 0.7.28 fix guarded the empty-<code>authors</code> <code>strsplit(...)[[1]]</code> sites, but the health bar’s <code>[[</code> crash persisted because it had a second, unrelated cause introduced by the finer replicating / timed out / substantive / missing-engine / other status breakdown: <code>registry_health_bar_ui()</code> built a <em>named</em> integer vector <code>segs</code>, then called <code>segs &lt;- pmax(0L, segs)</code> to clamp negative counts - but <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code> silently drops the names attribute when one argument is an unnamed scalar, so every subsequent <code>segs[["replicating"]]</code> (etc.) lookup threw <code>Error in [[: subscript out of bounds</code>. Reproduced end-to-end with <code>devtools::load_all()</code> against the local <code>registry/audit_summary.json</code>.</li>
 <li>
-<strong>Fix:</strong> clamp negatives in place (<code>segs[is.na(segs) | segs &lt; 0L] &lt;- 0L</code>) instead of <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code>, which preserves names. Also hardened bucket lookups in <code>registry_health_bar_ui()</code> against version-skewed/legacy <code><a href="../reference/audit_progress_counts.html">audit_progress_counts()</a></code> output missing one or more of the newer buckets (falls back to <code>0</code> per-bucket instead of erroring), so an older or partial audit summary degrades gracefully instead of crashing.</li>
+<strong>Fix:</strong> clamp negatives in place (<code>segs[is.na(segs) | segs &lt; 0L] &lt;- 0L</code>) instead of <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code>, which preserves names. Also hardened bucket lookups in <code>registry_health_bar_ui()</code> against version-skewed/legacy <code>audit_progress_counts()</code> output missing one or more of the newer buckets (falls back to <code>0</code> per-bucket instead of erroring), so an older or partial audit summary degrades gracefully instead of crashing.</li>
 <li>
 <strong>Fail-soft UX:</strong> a health-bar rendering failure (this bug or any future one) no longer surfaces as a big red Shiny error banner at the top of the app. The bar is silently omitted and a small <code>replicateEverything: registry health bar unavailable (see server log)</code> note appears in the footer instead; the underlying error is still logged server-side (<code><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning()</a></code>) for maintainers.</li>
 </ul></div>
@@ -543,7 +552,7 @@
 <div class="section level3">
 <h3 id="fix-broken-description-link-in-roxygen-docs-0-7-30">Fix: broken <code>@description</code> link in roxygen docs<a class="anchor" aria-label="anchor" href="#fix-broken-description-link-in-roxygen-docs-0-7-30"></a></h3>
 <ul><li>
-<code>replication_errors.R</code>: the doc block documenting <code><a href="../reference/replication_error_message.html">replication_error_message()</a></code> was misattached to <code><a href="../reference/strip_ansi_escapes.html">strip_ansi_escapes()</a></code> (defined between the roxygen comment and the intended function), leaving <code>replication_error_message</code> undocumented and breaking the <code>[replication_error_message()]</code> markdown link used elsewhere in the same file (<code><a href="../reference/missing_replication_steps_message.html">missing_replication_steps_message()</a></code>). Moved the doc block to the correct function and gave <code><a href="../reference/strip_ansi_escapes.html">strip_ansi_escapes()</a></code> its own short doc comment; <code><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">devtools::document()</a></code> now builds without that link warning.</li>
+<code>replication_errors.R</code>: the doc block documenting <code>replication_error_message()</code> was misattached to <code>strip_ansi_escapes()</code> (defined between the roxygen comment and the intended function), leaving <code>replication_error_message</code> undocumented and breaking the <code>[replication_error_message()]</code> markdown link used elsewhere in the same file (<code>missing_replication_steps_message()</code>). Moved the doc block to the correct function and gave <code>strip_ansi_escapes()</code> its own short doc comment; <code>devtools::document()</code> now builds without that link warning.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -560,7 +569,7 @@
 <div class="section level3">
 <h3 id="fix-shiny-crash-on-studies-with-a-blank-authors-field-0-7-28">Fix: Shiny crash on studies with a blank <code>authors</code> field<a class="anchor" aria-label="anchor" href="#fix-shiny-crash-on-studies-with-a-blank-authors-field-0-7-28"></a></h3>
 <ul><li>
-<strong>Bug:</strong> any registry entry with an empty <code>authors</code> string (e.g. a freshly onboarded stub before author metadata is filled in) crashed the Shiny app with <code>Error in [[: subscript out of bounds</code>. The Studies dropdown (<code>nice_doi_choices()</code>) and bibliography ordering (<code>studies_for_bibliography()</code>, <code><a href="../reference/build_shiny_studies_cache.html">build_shiny_studies_cache()</a></code>) sorted rows by first-author surname using <code>strsplit(authors, ",")[[1]][[1]]</code>; an empty <code>authors</code> string splits to <code>character(0)</code>, and indexing it with <code>[[1]]</code> errors instead of returning <code>NA</code>/<code>""</code>.</li>
+<strong>Bug:</strong> any registry entry with an empty <code>authors</code> string (e.g. a freshly onboarded stub before author metadata is filled in) crashed the Shiny app with <code>Error in [[: subscript out of bounds</code>. The Studies dropdown (<code>nice_doi_choices()</code>) and bibliography ordering (<code>studies_for_bibliography()</code>, <code>build_shiny_studies_cache()</code>) sorted rows by first-author surname using <code>strsplit(authors, ",")[[1]][[1]]</code>; an empty <code>authors</code> string splits to <code>character(0)</code>, and indexing it with <code>[[1]]</code> errors instead of returning <code>NA</code>/<code>""</code>.</li>
 <li>
 <strong>Fix:</strong> guard each of the three call sites with a <code><a href="https://rdrr.io/r/base/length.html" class="external-link">length()</a></code> check before indexing, so blank authors sort as “Unknown” instead of crashing.</li>
 </ul></div>
@@ -633,7 +642,7 @@
 <div class="section level3">
 <h3 id="stata--shiny-carry-from-uncommitted-bake-session-0-7-23">Stata / Shiny (carry from uncommitted bake session)<a class="anchor" aria-label="anchor" href="#stata--shiny-carry-from-uncommitted-bake-session-0-7-23"></a></h3>
 <ul><li>
-<strong><code><a href="../reference/save_artifact.html">save_artifact()</a></code></strong> for <code>stata_output</code> uses the real output file extension (xlsx/csv/dta/…) instead of hardcoding <code>.smcl</code>.</li>
+<strong><code>save_artifact()</code></strong> for <code>stata_output</code> uses the real output file extension (xlsx/csv/dta/…) instead of hardcoding <code>.smcl</code>.</li>
 <li>
 <strong>Shiny engine badges:</strong> blocked <code>requires_engine: mathematica</code> steps show Mathematica only (no stray Stata badge); Mathematica recognized as a display/language token for alternate-engine groups.</li>
 <li>
@@ -741,24 +750,24 @@
 <div class="section level3">
 <h3 id="extension-studies-cold-host-inherited-steps-use-parent-urls-0-7-18">Extension studies: cold-host inherited steps use parent URLs<a class="anchor" aria-label="anchor" href="#extension-studies-cold-host-inherited-steps-use-parent-urls-0-7-18"></a></h3>
 <ul><li>
-<strong>Bug fix:</strong> <code><a href="../reference/step_run_context.html">step_run_context()</a></code> always sets parent <code>base_url</code> / <code>materials_repo</code> for inherited steps, even when the parent study is not checked out locally (Shiny / cold hosts). Previously those fields were only rewritten when a local parent <code>local_root</code> existed, so Code/Run still fetched <code>.../--alt-1/.../analysis_data.R</code>.</li>
+<strong>Bug fix:</strong> <code>step_run_context()</code> always sets parent <code>base_url</code> / <code>materials_repo</code> for inherited steps, even when the parent study is not checked out locally (Shiny / cold hosts). Previously those fields were only rewritten when a local parent <code>local_root</code> existed, so Code/Run still fetched <code>.../--alt-1/.../analysis_data.R</code>.</li>
 <li>
 <strong>Bug fix:</strong> <code>materials_repo_override</code> narrows folder candidates / map keys to the parent slug so materialize does not fall back to the extension checkout.</li>
 <li>
-<strong>Bug fix:</strong> <code><a href="../reference/extended_base_paper_context.html">extended_base_paper_context()</a></code> always pins <code>base_url</code> to <code>extends.repo</code> / <code>extends.ref</code> (not only <code>materials_repo</code>).</li>
+<strong>Bug fix:</strong> <code>extended_base_paper_context()</code> always pins <code>base_url</code> to <code>extends.repo</code> / <code>extends.ref</code> (not only <code>materials_repo</code>).</li>
 <li>
-<strong>Bug fix:</strong> <code><a href="../reference/study_repo_ref.html">study_repo_ref()</a></code> honors <code>ctx$materials_ref</code> for parent refs.</li>
+<strong>Bug fix:</strong> <code>study_repo_ref()</code> honors <code>ctx$materials_ref</code> for parent refs.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="extension-studies-display-resolves-inherited-sinks-from-the-parent-0-7-18">Extension studies: Display resolves inherited sinks from the parent<a class="anchor" aria-label="anchor" href="#extension-studies-display-resolves-inherited-sinks-from-the-parent-0-7-18"></a></h3>
 <ul><li>
-<strong>Bug fix:</strong> Shiny <strong>Display</strong> was greyed out for inherited prep (e.g. <code>analysis_data</code> on <code>--alt-1</code>) because <code>step_display_output_exists</code> / <code>artifact_lookup_candidates</code> / <code>get_artifact_path</code> / <code>load_artifact</code> probed the <em>extension</em> <code>outputs/</code> and URLs. They now use <code><a href="../reference/step_run_context.html">step_run_context()</a></code> so Display enablement and resolution match Run/Code (parent local root or parent raw GitHub URL).</li>
+<strong>Bug fix:</strong> Shiny <strong>Display</strong> was greyed out for inherited prep (e.g. <code>analysis_data</code> on <code>--alt-1</code>) because <code>step_display_output_exists</code> / <code>artifact_lookup_candidates</code> / <code>get_artifact_path</code> / <code>load_artifact</code> probed the <em>extension</em> <code>outputs/</code> and URLs. They now use <code>step_run_context()</code> so Display enablement and resolution match Run/Code (parent local root or parent raw GitHub URL).</li>
 <li>
-<strong>Bug fix:</strong> <code><a href="../reference/load_prep_step_display.html">load_prep_step_display()</a></code> applies the same parent context and falls back to a remote parent sink when the file is not local.</li>
+<strong>Bug fix:</strong> <code>load_prep_step_display()</code> applies the same parent context and falls back to a remote parent sink when the file is not local.</li>
 <li>
-<strong>Bug fix:</strong> remote <code>.rds</code>/<code>.csv</code>/<code>.dta</code> artifacts download via <code><a href="../reference/load_artifact_file_path.html">load_artifact_file_path()</a></code> (previously only html/png remote worked).</li>
+<strong>Bug fix:</strong> remote <code>.rds</code>/<code>.csv</code>/<code>.dta</code> artifacts download via <code>load_artifact_file_path()</code> (previously only html/png remote worked).</li>
 <li>
-<strong>Bug fix:</strong> <code><a href="../reference/check_display_sink_rows.html">check_display_sink_rows()</a></code> no longer fails extensions for missing child copies of inherited prep sinks; it checks the parent study root when available, otherwise passes as inherited.</li>
+<strong>Bug fix:</strong> <code>check_display_sink_rows()</code> no longer fails extensions for missing child copies of inherited prep sinks; it checks the parent study root when available, otherwise passes as inherited.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -766,11 +775,11 @@
 <div class="section level3">
 <h3 id="extension-studies-inherited-codedata-resolve-from-the-parent-repo-0-7-17">Extension studies: inherited code/data resolve from the parent repo<a class="anchor" aria-label="anchor" href="#extension-studies-inherited-codedata-resolve-from-the-parent-repo-0-7-17"></a></h3>
 <ul><li>
-<strong>Bug fix:</strong> <code><a href="../reference/get_code.html">get_code()</a></code> / Code-tab readers now use <code><a href="../reference/step_code_context.html">step_code_context()</a></code> so inherited steps (e.g. <code>analysis_data</code> on alt-1) fetch from the base study repo instead of looking for <code>code/steps/...</code> under the extension slug.</li>
+<strong>Bug fix:</strong> <code><a href="../reference/get_code.html">get_code()</a></code> / Code-tab readers now use <code>step_code_context()</code> so inherited steps (e.g. <code>analysis_data</code> on alt-1) fetch from the base study repo instead of looking for <code>code/steps/...</code> under the extension slug.</li>
 <li>
-<strong>Bug fix:</strong> remote path joins use <code><a href="../reference/registry_url.html">registry_url()</a></code> everywhere (<code>get_code</code>, <code>resolve_registry_file</code>, <code>load_replication_data</code>, code-link readers) so <code>base_url</code> values that already end in <code>/</code> no longer produce <code>.../main//code/...</code> URLs.</li>
+<strong>Bug fix:</strong> remote path joins use <code>registry_url()</code> everywhere (<code>get_code</code>, <code>resolve_registry_file</code>, <code>load_replication_data</code>, code-link readers) so <code>base_url</code> values that already end in <code>/</code> no longer produce <code>.../main//code/...</code> URLs.</li>
 <li>
-<strong>Bug fix:</strong> <code><a href="../reference/study_repo_slug.html">study_repo_slug()</a></code> prefers <code>ctx$materials_repo</code> when set, so materializing an inherited step downloads the base checkout, not the extension.</li>
+<strong>Bug fix:</strong> <code>study_repo_slug()</code> prefers <code>ctx$materials_repo</code> when set, so materializing an inherited step downloads the base checkout, not the extension.</li>
 <li>
 <strong>Bug fix:</strong> extension <code>tab_1</code> runs that need parent <code>outputs/*.rds</code> fall back to <code>.extends_context$base_url</code> when the base study is not local (Shiny / fresh machines).</li>
 <li>
@@ -808,7 +817,7 @@
 <li>
 <strong>Shiny gap icons:</strong> padlock / compass click selects the step and opens <strong>Code</strong> (Display stays available when a sink or gap message is displayable).</li>
 <li>
-<strong>Validation:</strong> <code><a href="../reference/check_display_sink_rows.html">check_display_sink_rows()</a></code> in folder/package <code>check_replication</code> — claimed non-gap steps must have Display wiring (baked table/figure sinks, or Dataverse access summary fields).</li>
+<strong>Validation:</strong> <code>check_display_sink_rows()</code> in folder/package <code>check_replication</code> — claimed non-gap steps must have Display wiring (baked table/figure sinks, or Dataverse access summary fields).</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -816,7 +825,7 @@
 <div class="section level3">
 <h3 id="shiny-studies-performance-registry-baked-cache-0-7-13">Shiny Studies performance (registry-baked cache)<a class="anchor" aria-label="anchor" href="#shiny-studies-performance-registry-baked-cache-0-7-13"></a></h3>
 <ul><li>
-<strong><code><a href="../reference/build_registry_index.html">build_registry_index()</a></code></strong> now also writes <strong><code>shiny_studies.json</code></strong>: citation, collections, languages/engines, notes flags (data unavailable / missing engine), related upstream/downstream (titles + urls), article and study urls. Helpers: [build_shiny_studies_cache()], [load_shiny_studies_cache()], [studies_table_data()].</li>
+<strong><code>build_registry_index()</code></strong> now also writes <strong><code>shiny_studies.json</code></strong>: citation, collections, languages/engines, notes flags (data unavailable / missing engine), related upstream/downstream (titles + urls), article and study urls. Helpers: [build_shiny_studies_cache()], [load_shiny_studies_cache()], [studies_table_data()].</li>
 <li>
 <strong>Shiny Studies tab</strong> reads only that cache (session-memoized by mtime); no live study-yaml fetch on the list. Full yaml / <code><a href="../reference/list_replications.html">list_replications()</a></code> still runs when a study is opened.</li>
 <li>
@@ -855,7 +864,7 @@
 <ul><li>
 <strong><code>get_study(doi)</code></strong> returns a compact <code>replicate_study</code> descriptor; <strong><code>summary(get_study(doi))</code></strong> / <strong><code>summary_study(doi)</code></strong> print title, DOI, citation, collections, languages, maintainer, step counts, upstream / downstream related studies, gap tags, and repo link.</li>
 <li>
-<strong>Registry index:</strong> <code><a href="../reference/build_registry_index.html">build_registry_index()</a></code> writes <code>related_upstream</code> and <code>related_downstream</code>. Upstream comes from stub <code>paper.related</code> / <code>paper.extends</code>; downstream is the reverse map across the registry.</li>
+<strong>Registry index:</strong> <code>build_registry_index()</code> writes <code>related_upstream</code> and <code>related_downstream</code>. Upstream comes from stub <code>paper.related</code> / <code>paper.extends</code>; downstream is the reverse map across the registry.</li>
 <li>
 <strong>Shiny Studies list:</strong> new <strong>Related</strong> column (↑ teal upstream / ↓ blue downstream icons with hover labels). Notes stays padlock/compass.</li>
 <li>Registry stubs now preserve <code>paper.related</code> and <code>paper.extends</code> on sync.</li>
@@ -894,12 +903,12 @@
 <div class="section level3">
 <h3 id="latex-tabular-texdoc--html-0-7-8">LaTeX tabular (texdoc) → HTML<a class="anchor" aria-label="anchor" href="#latex-tabular-texdoc--html-0-7-8"></a></h3>
 <ul><li>
-<strong>Internal helper:</strong> <code><a href="../reference/latex_tabular_to_html.html">latex_tabular_to_html()</a></code> converts author <code>\begin{tabular}...\end{tabular}</code> fragments (Stata <code>texdoc</code> / booktabs) into HTML tables for Shiny Display — <code>\multicolumn</code>, <code>\hline</code>, <code>\textit</code> / <code>\textbf</code> supported; no LaTeX or pandoc required. Study format steps can call it via <code>replicateEverything:::latex_tabular_to_html()</code>.</li>
+<strong>Internal helper:</strong> <code>latex_tabular_to_html()</code> converts author <code>\begin{tabular}...\end{tabular}</code> fragments (Stata <code>texdoc</code> / booktabs) into HTML tables for Shiny Display — <code>\multicolumn</code>, <code>\hline</code>, <code>\textit</code> / <code>\textbf</code> supported; no LaTeX or pandoc required. Study format steps can call it via <code>replicateEverything:::latex_tabular_to_html()</code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="shiny-startup-auto-update-check-for-replicateeverything-0-7-8">Shiny startup: auto-update check for replicateEverything<a class="anchor" aria-label="anchor" href="#shiny-startup-auto-update-check-for-replicateeverything-0-7-8"></a></h3>
 <ul><li>
-<strong>Shiny:</strong> On app start, compare the installed package <code>RemoteSha</code> (fallback: bundled <code>BUNDLE_SHA</code>) to the latest GitHub commit on <code>replicate-anything/replicateEverything@main</code>. When behind and auto-update is enabled, install via <code><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">remotes::install_github()</a></code>, refresh the deploy bundle when possible, and show an info banner asking for a browser refresh (Shiny workers may still need a restart). Network failures fail soft with a warning banner.</li>
+<strong>Shiny:</strong> On app start, compare the installed package <code>RemoteSha</code> (fallback: bundled <code>BUNDLE_SHA</code>) to the latest GitHub commit on <code>replicate-anything/replicateEverything@main</code>. When behind and auto-update is enabled, install via <code>remotes::install_github()</code>, refresh the deploy bundle when possible, and show an info banner asking for a browser refresh (Shiny workers may still need a restart). Network failures fail soft with a warning banner.</li>
 <li>
 <strong>Opt out:</strong> <code>options(replicate_shiny.auto_update_replicate_everything = FALSE)</code> or alias <code>options(replicateEverything.shiny_auto_update = FALSE)</code>. Default <code>TRUE</code> on bare Shiny Server; [run_shiny_app()] and <code>local.R.example</code> set <code>FALSE</code> for local / <code>load_all</code> development.</li>
 <li>
@@ -926,7 +935,7 @@
 <div class="section level3">
 <h3 id="surgical-dataverse-pulls--pattern-b-default-0-7-8">Surgical Dataverse pulls + Pattern B default<a class="anchor" aria-label="anchor" href="#surgical-dataverse-pulls--pattern-b-default-0-7-8"></a></h3>
 <ul><li>
-<strong>New:</strong> [fetch_dataverse_file()] — exported surgical download by file id / URL (<code>api/access/datafile/&lt;id&gt;?format=original</code>). Prefer over full-dataset zips and study-local <code><a href="https://httr.r-lib.org/reference/GET.html" class="external-link">httr::GET</a></code> helpers.</li>
+<strong>New:</strong> [fetch_dataverse_file()] — exported surgical download by file id / URL (<code>api/access/datafile/&lt;id&gt;?format=original</code>). Prefer over full-dataset zips and study-local <code>httr::GET</code> helpers.</li>
 <li>
 <strong>New:</strong> <code>engine: dataverse</code> on transform steps runs [run_dataverse_access_step()] (file id + <code>outputs:</code> → disk) without inventing study download code.</li>
 <li>
@@ -960,9 +969,9 @@
 <div class="section level3">
 <h3 id="stata-batch-preamble-hardened-against-interactive-prompts-0-7-6">Stata batch preamble hardened against interactive prompts<a class="anchor" aria-label="anchor" href="#stata-batch-preamble-hardened-against-interactive-prompts-0-7-6"></a></h3>
 <ul><li>
-<strong>Bug fix / hardening:</strong> <code><a href="../reference/stata_runner_lines.html">stata_runner_lines()</a></code> now also emits <code>pause off</code>, <code>set linesize 255</code>, and re-asserts <code>set more off</code> / <code>pause off</code> immediately before running the study script under <code>capture noisily nobreak do</code>. This blocks <code>--more--</code> paging, live <code>pause</code> prompts, and Break-key <code>r(1)</code> continue dialogs during Windows <code>/e</code> batch runs. (<code>varabbrev off</code> is intentionally not forced: many deposits rely on default abbreviation matching.)</li>
+<strong>Bug fix / hardening:</strong> <code>stata_runner_lines()</code> now also emits <code>pause off</code>, <code>set linesize 255</code>, and re-asserts <code>set more off</code> / <code>pause off</code> immediately before running the study script under <code>capture noisily nobreak do</code>. This blocks <code>--more--</code> paging, live <code>pause</code> prompts, and Break-key <code>r(1)</code> continue dialogs during Windows <code>/e</code> batch runs. (<code>varabbrev off</code> is intentionally not forced: many deposits rely on default abbreviation matching.)</li>
 <li>
-<strong>Windows (real Continue/Break fix):</strong> <code><a href="../reference/stata_batch_args.html">stata_batch_args()</a></code> now passes <code>/e /i /q</code> (not bare <code>/e</code>). Stata’s <code>/i</code> suppresses the batch taskbar icon ([GSW] B.5). Without it, clicking that icon opens “cancel the batch job?”, injects <code>--Break--</code> / r(1), and cascades “Would you like the batch job to continue?” dialogs as nested do-files unwind — <code>set more off</code> cannot stop that. <code><a href="../reference/run_stata_system2.html">run_stata_system2()</a></code> keeps <code>processx</code> <code>windows_hide = TRUE</code> and no longer falls back to a <em>visible</em> processx child if hide setup fails.</li>
+<strong>Windows (real Continue/Break fix):</strong> <code>stata_batch_args()</code> now passes <code>/e /i /q</code> (not bare <code>/e</code>). Stata’s <code>/i</code> suppresses the batch taskbar icon ([GSW] B.5). Without it, clicking that icon opens “cancel the batch job?”, injects <code>--Break--</code> / r(1), and cascades “Would you like the batch job to continue?” dialogs as nested do-files unwind — <code>set more off</code> cannot stop that. <code>run_stata_system2()</code> keeps <code>processx</code> <code>windows_hide = TRUE</code> and no longer falls back to a <em>visible</em> processx child if hide setup fails.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="clear-messaging-for-steps-that-cannot-be-created-incomplete--blocked_reason-0-7-6">Clear messaging for steps that cannot be created (<code>incomplete:</code> / <code>blocked_reason:</code>)<a class="anchor" aria-label="anchor" href="#clear-messaging-for-steps-that-cannot-be-created-incomplete--blocked_reason-0-7-6"></a></h3>
@@ -980,7 +989,7 @@
 <div class="section level3">
 <h3 id="stata-batch-runs-are-now-fully-non-interactive-no-more-would-you-like-the-batch-job-to-continue-dialogs-0-7-5">Stata batch runs are now fully non-interactive (no more “would you like the batch job to continue?” dialogs)<a class="anchor" aria-label="anchor" href="#stata-batch-runs-are-now-fully-non-interactive-no-more-would-you-like-the-batch-job-to-continue-dialogs-0-7-5"></a></h3>
 <ul><li>
-<strong>Bug fix:</strong> <code><a href="../reference/run_stata_do.html">run_stata_do()</a></code>’s generated batch runner now wraps the actual step do-file in <code>capture noisily do "..."</code> instead of a bare <code>do "..."</code>. On Windows, an uncaught runtime error anywhere in a study’s do-file - or in any do-file it calls, however deeply nested - previously left the batch Stata process (<code>/e do ...</code>) in an “interrupted” state that pops a modal “<file>.do has been interrupted. Would you like the batch job to continue?” dialog, hanging unattended/CI runs until someone clicks through it by hand (confirmed on Stata 10-19; happens with both <code>/e</code> and <code>/b</code> - <code>/e</code> only suppresses the separate “job finished, click OK” dialog on success). <code>capture</code> absorbs an error at the level it is applied regardless of nesting depth, so wrapping only this one, package-generated call protects every Stata study; individual study runners do not need their own <code>capture</code>. <code>noisily</code> keeps the error visible in the log so <code>stata_log_error()</code> still detects and reports the failure exactly as before - only the do-file- aborting side effect (and the dialog it can trigger) is suppressed. The same fix was applied to the maintainer-only SSC install scripts generated by <code><a href="../reference/stata_deps_install_lines_from_packages.html">stata_deps_install_lines_from_packages()</a></code> (a network hiccup during <code>ssc install</code> had the same failure mode). New <code><a href="../reference/stata_runner_lines.html">stata_runner_lines()</a></code> helper factored out for direct unit testing.</file></li>
+<strong>Bug fix:</strong> <code>run_stata_do()</code>’s generated batch runner now wraps the actual step do-file in <code>capture noisily do "..."</code> instead of a bare <code>do "..."</code>. On Windows, an uncaught runtime error anywhere in a study’s do-file - or in any do-file it calls, however deeply nested - previously left the batch Stata process (<code>/e do ...</code>) in an “interrupted” state that pops a modal “<file>.do has been interrupted. Would you like the batch job to continue?” dialog, hanging unattended/CI runs until someone clicks through it by hand (confirmed on Stata 10-19; happens with both <code>/e</code> and <code>/b</code> - <code>/e</code> only suppresses the separate “job finished, click OK” dialog on success). <code>capture</code> absorbs an error at the level it is applied regardless of nesting depth, so wrapping only this one, package-generated call protects every Stata study; individual study runners do not need their own <code>capture</code>. <code>noisily</code> keeps the error visible in the log so <code>stata_log_error()</code> still detects and reports the failure exactly as before - only the do-file- aborting side effect (and the dialog it can trigger) is suppressed. The same fix was applied to the maintainer-only SSC install scripts generated by <code>stata_deps_install_lines_from_packages()</code> (a network hiccup during <code>ssc install</code> had the same failure mode). New <code>stata_runner_lines()</code> helper factored out for direct unit testing.</file></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1000,13 +1009,13 @@
 <div class="section level3">
 <h3 id="api-consolidation-install_dependencies-0-7-3">API consolidation: install_dependencies()<a class="anchor" aria-label="anchor" href="#api-consolidation-install_dependencies-0-7-3"></a></h3>
 <ul><li>Added <code>install_dependencies(what = ...)</code>, a single maintainer entry point for dependency setup that mirrors the <code><a href="../reference/build_outputs.html">build_outputs()</a></code> / <code><a href="../reference/validate_outputs.html">validate_outputs()</a></code> scope pattern: pass a study DOI/handle/path (default <code>"."</code>) to install for one study, or <code>what = "everywhere"</code> to install for every study in the registry index.</li>
-<li>Removed the <code><a href="../reference/install_study_dependencies.html">install_study_dependencies()</a></code> and <code><a href="../reference/install_registry_dependencies.html">install_registry_dependencies()</a></code> exports (net API shrink: 29 → 28 exported functions). Both still exist as unexported internals that <code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> dispatches to — no behavior change, only the public entry point moved. No legacy alias was kept.</li>
+<li>Removed the <code>install_study_dependencies()</code> and <code>install_registry_dependencies()</code> exports (net API shrink: 29 → 28 exported functions). Both still exist as unexported internals that <code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> dispatches to — no behavior change, only the public entry point moved. No legacy alias was kept.</li>
 <li>Updated all call sites, hint text (<code><a href="../reference/maintainer_dependency_hint.html">maintainer_dependency_hint()</a></code>, Stata/ code-tab setup messages, Shiny “Missing dependencies” copy), tests, <code>README.md</code>, the <code>maintainer-setup</code> and <code>meet-the-functions</code> vignettes, <code>inst/ai/skills/*.md</code>, and root <code>AI.md</code>.</li>
 <li>Reviewed and confirmed (no change needed) three other export-surface questions raised in the same audit:
 <ul><li>
-<code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> / <code><a href="../reference/check_replication.html">check_replication()</a></code> / <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> remain three distinct, justified verbs (bake only; validate only; compose both for one-shot contributor onboarding). <code><a href="../reference/check_replication.html">check_folder_replication()</a></code> / <code><a href="../reference/check_replication.html">check_package_replication()</a></code> are <code>@describeIn check_replication</code> internals merged into <code>check_replication</code>’s single Rd topic — never separate exports or reference-index entries.</li>
+<code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> / <code>check_replication()</code> / <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> remain three distinct, justified verbs (bake only; validate only; compose both for one-shot contributor onboarding). <code>check_folder_replication()</code> / <code>check_package_replication()</code> are <code>@describeIn check_replication</code> internals merged into <code>check_replication</code>’s single Rd topic — never separate exports or reference-index entries.</li>
 <li>
-<code><a href="../reference/register_study.html">register_study()</a></code> (check + sync in one call) and <code><a href="../reference/sync_study_to_registry.html">sync_study_to_registry()</a></code> (sync primitive) are kept as a deliberate primitive + one-shot-composer pair, the same pattern as <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> over <code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> + <code><a href="../reference/check_replication.html">check_replication()</a></code> — not duplication.</li>
+<code><a href="../reference/register_study.html">register_study()</a></code> (check + sync in one call) and <code>sync_study_to_registry()</code> (sync primitive) are kept as a deliberate primitive + one-shot-composer pair, the same pattern as <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> over <code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> + <code>check_replication()</code> — not duplication.</li>
 <li>
 <code><a href="../reference/build_outputs.html">build_outputs()</a></code> (DOI/registry-scoped maintainer dispatcher, mirrors <code><a href="../reference/validate_outputs.html">validate_outputs()</a></code>) and <code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> (core one-study baker, used directly by contributors and internally by <code><a href="../reference/build_outputs.html">build_outputs()</a></code>) serve different personas and are not duplicates.</li>
 </ul></li>
@@ -1016,7 +1025,7 @@
 <h2 class="pkg-version" data-toc-text="0.7.2" id="replicateeverything-072">replicateEverything 0.7.2<a class="anchor" aria-label="anchor" href="#replicateeverything-072"></a></h2>
 <div class="section level3">
 <h3 id="pkgdown-reference-audit-0-7-2">pkgdown reference audit<a class="anchor" aria-label="anchor" href="#pkgdown-reference-audit-0-7-2"></a></h3>
-<ul><li>Re-audited the full exported surface (29 functions) against <code>NAMESPACE</code>, <code>DESCRIPTION</code>, and the live pkgdown reference. Confirmed no legacy or duplicate exports remain from the 0.7.0/0.7.1 hard-cut — <code><a href="../reference/build_outputs.html">build_outputs()</a></code> vs <code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> and <code><a href="../reference/validate_outputs.html">validate_outputs()</a></code> vs <code><a href="../reference/check_replication.html">check_replication()</a></code> are deliberately distinct (registry/DOI-scoped dispatch vs local-checkout operations), not aliases.</li>
+<ul><li>Re-audited the full exported surface (29 functions) against <code>NAMESPACE</code>, <code>DESCRIPTION</code>, and the live pkgdown reference. Confirmed no legacy or duplicate exports remain from the 0.7.0/0.7.1 hard-cut — <code><a href="../reference/build_outputs.html">build_outputs()</a></code> vs <code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> and <code><a href="../reference/validate_outputs.html">validate_outputs()</a></code> vs <code>check_replication()</code> are deliberately distinct (registry/DOI-scoped dispatch vs local-checkout operations), not aliases.</li>
 <li>Fixed a stale <code>_pkgdown.yml</code> reference to the removed <code>prepare_study_for_registry()</code> (now <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code>) and added the missing <code><a href="../reference/register_study.html">register_study()</a></code> entry.</li>
 <li>Regrouped the pkgdown reference index into a clearer map: Discovery; Run &amp; inspect; Contribute (build &amp; check); Maintainer (registry ops); Maintainer (setup &amp; diagnostics); Shiny app; AI skills.</li>
 <li>Synced <code>inst/ai/skills/*.md</code> and monorepo <code>AI.md</code> with 0.7 reality (no content drift found beyond the pkgdown reference; both already matched the <code>steps:</code>-only, no-handoff, <code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> contract).</li>
@@ -1027,10 +1036,10 @@
 <h2 class="pkg-version" data-toc-text="0.7.1" id="replicateeverything-071">replicateEverything 0.7.1<a class="anchor" aria-label="anchor" href="#replicateeverything-071"></a></h2>
 <div class="section level3">
 <h3 id="monorepo-cleanup-0-7-1">Monorepo cleanup<a class="anchor" aria-label="anchor" href="#monorepo-cleanup-0-7-1"></a></h3>
-<ul><li>Removed the last legacy-named internal aliases left over from the <code>papers/</code> → <code>studies/</code> registry rename (<code>registry_paper_yaml_path()</code>, <code>registry_paper_yaml_url()</code>); call sites and tests now use <code><a href="../reference/registry_study_yaml_path.html">registry_study_yaml_path()</a></code> / <code><a href="../reference/registry_study_yaml_url.html">registry_study_yaml_url()</a></code> directly. No user-facing change (both were <code>@keywords internal</code>, unexported).</li>
+<ul><li>Removed the last legacy-named internal aliases left over from the <code>papers/</code> → <code>studies/</code> registry rename (<code>registry_paper_yaml_path()</code>, <code>registry_paper_yaml_url()</code>); call sites and tests now use <code>registry_study_yaml_path()</code> / <code>registry_study_yaml_url()</code> directly. No user-facing change (both were <code>@keywords internal</code>, unexported).</li>
 <li>Fixed two <code>test-package-replication.R</code> assertions that still checked the legacy <code>replications:</code> field on a live GitHub fixture; they now check <code>steps:</code> to match the 0.7 hard-cut.</li>
 <li>Archived one-off registry migration scripts (<code>migrate_studies.R</code>, <code>flatten_registry_stubs.R</code>, <code>migrate_code_format.R</code>, <code>build_artifacts.R</code>, and other pre-0.7 onboarding/tooling scripts) to <code>registry/scripts/archive/</code>; registry CI and guides now point at <code>scripts/build_outputs.R</code> / <code>scripts/validate_outputs.R</code> only.</li>
-<li>Rewrote the package <code>README.md</code> and the <code>meet-the-functions</code>, <code>folder-replication-checklist</code>, <code>package-replication-checklist</code>, and <code>maintainer-setup</code> vignettes around the 0.7 contract: <code>steps:</code> as a DAG, <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> as the sole contributor entrypoint, and <code><a href="../reference/sync_study_to_registry.html">sync_study_to_registry()</a></code> / <code><a href="../reference/register_study.html">register_study()</a></code> as the sole maintainer entrypoint (no study-local <code>registry/</code> or <code>inst/registry/</code> handoff, ever).</li>
+<li>Rewrote the package <code>README.md</code> and the <code>meet-the-functions</code>, <code>folder-replication-checklist</code>, <code>package-replication-checklist</code>, and <code>maintainer-setup</code> vignettes around the 0.7 contract: <code>steps:</code> as a DAG, <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> as the sole contributor entrypoint, and <code>sync_study_to_registry()</code> / <code><a href="../reference/register_study.html">register_study()</a></code> as the sole maintainer entrypoint (no study-local <code>registry/</code> or <code>inst/registry/</code> handoff, ever).</li>
 <li>No exported API changes.</li>
 </ul></div>
 </div>
@@ -1051,7 +1060,7 @@
 <h3 id="shiny-contribute-tab-0-6-18">Shiny Contribute tab<a class="anchor" aria-label="anchor" href="#shiny-contribute-tab-0-6-18"></a></h3>
 <ul><li>Restructured Contribute into numbered prep / check / registry sections: <strong>1</strong> Prep (<code>1.1</code> yaml elements only with click-to-open <code>rep-template</code> modal; <code>1.2</code> folder- vs package-backed layout plus common substantive-test guidance; <code>1.3</code> bake outputs via [build_study_outputs()] only); <strong>2</strong> Check locally (<code>2.1</code> validate + testthat; <code>2.2</code> API play-well checks); <strong>3</strong> Connect with the registry (maintainer sync or contributor PR).</li>
 <li>Contribute no longer recommends study-package <code>build_report()</code> (a thin alias of [build_study_outputs()]) or <code><a href="../reference/configure_local_monorepo.html">configure_local_monorepo()</a></code> for external contributors. <code>build_report()</code> remains available in package study repos for local/CI convenience. Missing-output Display hints now also point at [build_study_outputs()] for package studies.</li>
-<li>Package-backed Contribute copy now says study packages must not <strong>define or ship</strong> <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code><a href="../reference/list_replications.html">list_replications()</a></code> / <code><a href="../reference/load_artifact.html">load_artifact()</a></code> / <code><a href="../reference/get_code.html">get_code()</a></code> (not merely “don’t export” them); export only yaml-named <code>make_*</code> / <code>format_*</code> and true study helpers.</li>
+<li>Package-backed Contribute copy now says study packages must not <strong>define or ship</strong> <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code><a href="../reference/list_replications.html">list_replications()</a></code> / <code>load_artifact()</code> / <code><a href="../reference/get_code.html">get_code()</a></code> (not merely “don’t export” them); export only yaml-named <code>make_*</code> / <code>format_*</code> and true study helpers.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1059,13 +1068,13 @@
 <div class="section level3">
 <h3 id="shiny-contribute-tab-0-6-17">Shiny Contribute tab<a class="anchor" aria-label="anchor" href="#shiny-contribute-tab-0-6-17"></a></h3>
 <ul><li>Restructured Contribute guidance: lead with <code>replication.yml</code>, then yaml / registry compatibility (maintainer, collections, engines, steps, analysis helpers, substantive tests, validate via replicateEverything APIs), then the two setup approaches (folder vs package), then shared check + shared registry connect (maintainer sync or contributor PR).</li>
-<li>Copy now states that <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code><a href="../reference/list_replications.html">list_replications()</a></code> / <code><a href="../reference/load_artifact.html">load_artifact()</a></code> / <code><a href="../reference/get_code.html">get_code()</a></code> live only in replicateEverything and must not appear in study repos or study packages.</li>
+<li>Copy now states that <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code><a href="../reference/list_replications.html">list_replications()</a></code> / <code>load_artifact()</code> / <code><a href="../reference/get_code.html">get_code()</a></code> live only in replicateEverything and must not appear in study repos or study packages.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="package-backed-studies-0-6-17">Package-backed studies<a class="anchor" aria-label="anchor" href="#package-backed-studies-0-6-17"></a></h3>
-<ul><li>Package runners no longer require study packages to export those verbs. <code><a href="../reference/run_package_replication.html">run_package_replication()</a></code> calls study <code>make_*</code> / <code>format_*</code> from yaml (legacy wrappers still work if present).</li>
+<ul><li>Package runners no longer require study packages to export those verbs. <code>run_package_replication()</code> calls study <code>make_*</code> / <code>format_*</code> from yaml (legacy wrappers still work if present).</li>
 <li>
-<code><a href="../reference/check_replication.html">check_package_replication()</a></code> fails if a study package still exports the legacy verbs; recommends <code>build_report()</code> and checks <code>make_*</code> / <code>format_*</code>.</li>
+<code>check_package_replication()</code> fails if a study package still exports the legacy verbs; recommends <code>build_report()</code> and checks <code>make_*</code> / <code>format_*</code>.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1073,14 +1082,14 @@
 <div class="section level3">
 <h3 id="shiny-contribute-tab-0-6-16">Shiny Contribute tab<a class="anchor" aria-label="anchor" href="#shiny-contribute-tab-0-6-16"></a></h3>
 <ul><li>Contribute copy now leads with <code>replication.yml</code> (gold example from <code>rep-template</code>), then shared guidance (maintainer, collections, engines, steps, validate via replicateEverything APIs), then the two packaging approaches with their specific features.</li>
-<li>Package-backed section no longer claims study packages must export <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code><a href="../reference/list_replications.html">list_replications()</a></code> / <code><a href="../reference/load_artifact.html">load_artifact()</a></code> / <code><a href="../reference/get_code.html">get_code()</a></code> — those verbs live in replicateEverything; study packages supply yaml plus <code>make_*</code> / <code>format_*</code> (and bake artifacts).</li>
+<li>Package-backed section no longer claims study packages must export <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code><a href="../reference/list_replications.html">list_replications()</a></code> / <code>load_artifact()</code> / <code><a href="../reference/get_code.html">get_code()</a></code> — those verbs live in replicateEverything; study packages supply yaml plus <code>make_*</code> / <code>format_*</code> (and bake artifacts).</li>
 </ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.15" id="replicateeverything-0615">replicateEverything 0.6.15<a class="anchor" aria-label="anchor" href="#replicateeverything-0615"></a></h2>
 <div class="section level3">
 <h3 id="shiny-code-tab--get_code-guidance-0-6-15">Shiny Code tab / get_code guidance<a class="anchor" aria-label="anchor" href="#shiny-code-tab--get_code-guidance-0-6-15"></a></h3>
-<ul><li>Code-tab display annotations no longer append R <code>make_*</code> / <code><a href="https://haven.tidyverse.org/reference/read_dta.html" class="external-link">haven::read_dta</a></code> footers to Stata or Python scripts. Those commented yaml-implied recipes are R-only (defs without a top-level call).</li>
+<ul><li>Code-tab display annotations no longer append R <code>make_*</code> / <code>haven::read_dta</code> footers to Stata or Python scripts. Those commented yaml-implied recipes are R-only (defs without a top-level call).</li>
 <li>[get_code_run_advice()] (shared by [get_code()] tips and Code tab step 3) drops “Prefer run_replication” — that path does not use the displayed script. Guidance now states the study-root working directory once, then lists engine-appropriate options (do / python / yaml-implied / paste).</li>
 </ul></div>
 </div>
@@ -1193,7 +1202,7 @@
 <li>
 <strong>In-app feedback form</strong> (text box + submit) disabled by default; enable with <code>options(replicate_shiny.feedback_in_app_enabled = TRUE)</code> once workers reload reliably.</li>
 <li>
-<strong>Defaults</strong> — <code><a href="../reference/save_local_shiny.html">save_local_shiny()</a></code> and <code><a href="../reference/write_shiny_deploy_options.html">write_shiny_deploy_options()</a></code> now set <code>feedback_enabled = FALSE</code>; CSV logging requires an explicit opt-in.</li>
+<strong>Defaults</strong> — <code><a href="../reference/save_local_shiny.html">save_local_shiny()</a></code> and <code>write_shiny_deploy_options()</code> now set <code>feedback_enabled = FALSE</code>; CSV logging requires an explicit opt-in.</li>
 <li>See <code>inst/shiny/FEEDBACK_TODO.md</code> for re-enable steps.</li>
 </ul></div>
 </div>
@@ -1224,11 +1233,11 @@
 <li>
 <strong>[validate_outputs()]</strong> — exported maintainer check that declared outputs exist on disk without running live replications.</li>
 <li>
-<strong>Code links</strong> — <code>R/code_links.R</code> resolves <code>code:</code> file references in replication scripts; Shiny code viewer renders clickable links; [check_replication()] runs <strong><code><a href="../reference/check_code_links.html">check_code_links()</a></code></strong> and reports broken links.</li>
+<strong>Code links</strong> — <code>R/code_links.R</code> resolves <code>code:</code> file references in replication scripts; Shiny code viewer renders clickable links; [check_replication()] runs <strong><code>check_code_links()</code></strong> and reports broken links.</li>
 <li>
-<strong>Author display</strong> — <code>R/author_display.R</code> parses comma-separated author lists and formats study labels (<code><a href="../reference/format_author_label.html">format_author_label()</a></code>, <code><a href="../reference/format_authors_summary.html">format_authors_summary()</a></code>) for Shiny dropdowns and details.</li>
+<strong>Author display</strong> — <code>R/author_display.R</code> parses comma-separated author lists and formats study labels (<code>format_author_label()</code>, <code>format_authors_summary()</code>) for Shiny dropdowns and details.</li>
 <li>
-<strong>Dataverse prep display</strong> — prep steps that fetch a deposit show a structured summary in Shiny when no HTML artifact exists (<code><a href="../reference/load_prep_step_display.html">load_prep_step_display()</a></code>).</li>
+<strong>Dataverse prep display</strong> — prep steps that fetch a deposit show a structured summary in Shiny when no HTML artifact exists (<code>load_prep_step_display()</code>).</li>
 <li>
 <strong>Server path fixes</strong> — code-link resolution tolerates materialized study caches and Shiny reactive state; paths outside the study root are flagged instead of breaking the viewer.</li>
 </ul></div>
@@ -1290,7 +1299,7 @@
 <li>Fixed Shiny footer crash (<code>do.call(tag, ...)</code> — second argument must be a list) from malformed tag construction in <code>app_build_footer_ui()</code>.</li>
 <li>
 <code>stata_packages:</code> — auto install and probe from SSC (including <code>reghdfe</code> / GitHub conflict handling). Custom <code>stata_dependencies:</code> / <code>stata_deps_probe:</code> <code>.do</code> files are optional for rare cases only.</li>
-<li>Shiny dependency-error UI no longer calls internal <code><a href="../reference/replication_error_message.html">replication_error_message()</a></code> as a global function.</li>
+<li>Shiny dependency-error UI no longer calls internal <code>replication_error_message()</code> as a global function.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-functions-0-5-1">New functions<a class="anchor" aria-label="anchor" href="#new-functions-0-5-1"></a></h3>
@@ -1306,12 +1315,12 @@
 <div class="section level3">
 <h3 id="bug-fixes-0-5-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-5-0"></a></h3>
 <ul><li>Stata dependency checks are <strong>study-declared</strong> via <code>stata_deps_probe:</code> (check-only <code>.do</code> in the study repo) or <code>stata_packages:</code> (generic <code>which</code>-only probe). The package no longer hardcodes ftools/reghdfe/estout. Live Run probes only; <code>install_stata_deps.do</code> runs only when <code>options(replicateEverything.install_stata_deps = TRUE)</code> (e.g. <code>build_study_outputs(install_deps = TRUE)</code>).</li>
-<li>Stata dependency probe and study <code>install_stata_deps.do</code> load tests use <code>help reghdfe</code> instead of bare <code>reghdfe</code> where applicable (study probe script). Invoking <code>reghdfe</code> with no data returns r(301) even when installed. When satisfied (as on a typical dev machine), the install script is skipped and Shiny shows “Stata dependencies OK — skipped install”. Install runs only when the probe fails. Progress lines are reported via <code><a href="../reference/replicate_progress.html">replicate_progress()</a></code> / <code>options(replicateEverything.progress)</code> for Shiny’s “Working:” banner.</li>
+<li>Stata dependency probe and study <code>install_stata_deps.do</code> load tests use <code>help reghdfe</code> instead of bare <code>reghdfe</code> where applicable (study probe script). Invoking <code>reghdfe</code> with no data returns r(301) even when installed. When satisfied (as on a typical dev machine), the install script is skipped and Shiny shows “Stata dependencies OK — skipped install”. Install runs only when the probe fails. Progress lines are reported via <code>replicate_progress()</code> / <code>options(replicateEverything.progress)</code> for Shiny’s “Working:” banner.</li>
 <li>Stata batch runs honour <code>timeout</code> when the suggested <strong>processx</strong> package is installed; overdue runs are killed so Shiny can recover instead of freezing indefinitely. Tune with <code>options(replicateEverything.stata_timeout)</code>, <code>stata_deps_probe_timeout</code> (default 120s), and <code>stata_deps_install_timeout</code> (default 600s). Set <code>options(replicateEverything.install_stata_deps = FALSE)</code> to skip study Stata installs entirely.</li>
 <li>Shiny artifact loading no longer passes <code>install_deps = TRUE</code> (only live Run installs dependencies).</li>
 <li>Study cache downloads unzip on the same filesystem as the cache directory (not system <code>/tmp</code>), so moving the extracted repo into the cache is atomic on Linux servers where <code>/tmp</code> and the Samba/NFS cache are on different mounts. The cross-device <code>file.rename</code> fallback also uses a single recursive copy and suppresses the EXDEV warning.</li>
 <li>Study Stata dependency scripts (<code>install_stata_deps.do</code> etc.) now run at most once per study per session instead of before every prep step and table, so repeated live runs no longer re-trigger a slow SSC reinstall/recompile. A missing-dependency retry still forces a re-run. Set <code>options(replicateEverything.install_stata_deps = FALSE)</code> to skip study dependency installation entirely when you manage Stata packages yourself.</li>
-<li>Cached GitHub study checkouts now refresh when the remote commit changes. <code><a href="../reference/materialize_folder_study_from_github.html">materialize_folder_study_from_github()</a></code> records the downloaded commit SHA and compares it against the current remote SHA (via the GitHub API); a stale cache (e.g. one built before new data files were committed) is re-downloaded automatically. When the remote SHA cannot be determined (offline or rate-limited) the existing cache is kept. This fixes live Stata/Python runs failing with “file not found” for data that exists in the repo but was missing from an out-of-date server cache. The remote check is on-demand (only when a study is actually run/fetched from GitHub) and is skipped for a short, per-session window after a study is confirmed fresh, so repeated resolutions within one run make at most one API call per study; tune with <code>options(replicateEverything.study_cache_ttl = &lt;seconds&gt;)</code> (default 300; 0 to always check).</li>
+<li>Cached GitHub study checkouts now refresh when the remote commit changes. <code>materialize_folder_study_from_github()</code> records the downloaded commit SHA and compares it against the current remote SHA (via the GitHub API); a stale cache (e.g. one built before new data files were committed) is re-downloaded automatically. When the remote SHA cannot be determined (offline or rate-limited) the existing cache is kept. This fixes live Stata/Python runs failing with “file not found” for data that exists in the repo but was missing from an out-of-date server cache. The remote check is on-demand (only when a study is actually run/fetched from GitHub) and is skipped for a short, per-session window after a study is confirmed fresh, so repeated resolutions within one run make at most one API call per study; tune with <code>options(replicateEverything.study_cache_ttl = &lt;seconds&gt;)</code> (default 300; 0 to always check).</li>
 <li>Python replications now run from the resolved study folder (the local sibling or the materialized GitHub clone) instead of falling back to the R working directory. On a Shiny server this fixes <code>FileNotFoundError</code> where <code>REPLICATE_STUDY_ROOT</code> pointed at the app directory (e.g. <code>ShinyApps/replicate/data/raw/...</code>) rather than the study repo clone. The Python process now also runs with its working directory set to the study root, matching Stata.</li>
 <li>Python dependency probing uses <code>importlib.util.find_spec</code> per package, prefers the Windows <code>py -0p</code> launcher installs over Store stubs, and skips <code>WindowsApps</code> aliases on PATH. Compatibility UI shows the full Python path probed.</li>
 <li>Renamed bundled skill <code>APSR_to_replicateEverything</code> → <code>dataverse_to_replicateEverything</code> (Harvard Dataverse deposits generally; <code>collections: APSR</code> only when metadata cites <em>American Political Science Review</em>). Step 1b now requires downloading the author README from the deposit before scaffolding.</li>
@@ -1350,7 +1359,7 @@
 <ul><li>
 <code><a href="../reference/build_study_outputs.html">build_study_outputs()</a></code> — run replications and write <code>outputs/</code> + <code>manifest.json</code> from a study repo (formerly <code>build_study_artifacts()</code>).</li>
 <li>
-<code><a href="../reference/check_replication.html">check_folder_replication()</a></code> — pre-merge checklist (layout, yaml, code/data paths, artifacts, tests).</li>
+<code>check_folder_replication()</code> — pre-merge checklist (layout, yaml, code/data paths, artifacts, tests).</li>
 <li>
 <code>prepare_folder_paper()</code> — build artifacts, validate, write <code>registry/replication.yml</code> + <code>registry/index.csv</code> in study repo.</li>
 <li>
@@ -1368,9 +1377,9 @@
 <div class="section level3">
 <h3 id="major-features-0-2-0">Major features<a class="anchor" aria-label="anchor" href="#major-features-0-2-0"></a></h3>
 <ul><li>Connect to the public <a href="https://github.com/replicate-anything/registry" class="external-link">replication registry</a> to discover and run computational replications by DOI.</li>
-<li>Run a single figure or table with <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code><a href="../reference/render_replication.html">render_replication()</a></code>, or reproduce an entire paper with <code>replicate_paper()</code>.</li>
-<li>Load, validate, and save precomputed artifacts (<code><a href="../reference/load_artifact.html">load_artifact()</a></code>, <code><a href="../reference/save_artifact.html">save_artifact()</a></code>, <code><a href="../reference/validate_outputs.html">validate_outputs()</a></code>).</li>
-<li>Optional display pipeline via registered <code>format_*</code> functions (<code><a href="../reference/format_for_display.html">format_for_display()</a></code>, <code><a href="../reference/render_for_display.html">render_for_display()</a></code>).</li>
+<li>Run a single figure or table with <code><a href="../reference/run_replication.html">run_replication()</a></code> / <code>render_replication()</code>, or reproduce an entire paper with <code>replicate_paper()</code>.</li>
+<li>Load, validate, and save precomputed artifacts (<code>load_artifact()</code>, <code>save_artifact()</code>, <code><a href="../reference/validate_outputs.html">validate_outputs()</a></code>).</li>
+<li>Optional display pipeline via registered <code>format_*</code> functions (<code>format_for_display()</code>, <code>render_for_display()</code>).</li>
 <li>Package-backed replications: install and call standalone study packages from the registry or a local monorepo.</li>
 <li>Contributor tooling: <code>create_replication_template()</code> scaffolds a new replication folder with <code>replication.yml</code>, data, and code stubs.</li>
 <li>Registry search and metadata helpers: <code><a href="../reference/search_papers.html">search_papers()</a></code>, <code><a href="../reference/load_index.html">load_index()</a></code>, <code>get_doi_metadata()</code>, <code><a href="../reference/list_replications.html">list_replications()</a></code>, <code><a href="../reference/get_code.html">get_code()</a></code>.</li>

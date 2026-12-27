@@ -52,7 +52,6 @@
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -113,13 +112,13 @@ for a tour of every main function.</p>
 <p>The <a href="https://github.com/replicate-anything/registry" class="external-link">registry</a>
 indexes studies with lightweight stub files in
 <code>studies/&lt;folder&gt;.yml</code> and <code>index.csv</code>.
-<strong>Replication materials live in separate study
-repositories</strong>, not inside the registry.</p>
+Replication materials live in separate study repositories. They do not
+live inside the registry.</p>
 <p><code>replicateEverything</code> reads the stub, fetches the full
 <code>replication.yml</code> from the study repo, loads data, sources
 analysis scripts, and returns typed result objects. Display,
 <code><a href="../reference/list_replications.html">list_replications()</a></code>, <code><a href="../reference/get_code.html">get_code()</a></code>, and the
-default <code><a href="../reference/run_replication.html">run_replication()</a></code> path do not install missing study
+default <code><a href="../reference/run_replication.html">run_replication()</a></code> call do not install missing study
 packages.</p>
 <pre><code>Registry (index only)              Study repository
   studies/&lt;folder&gt;.yml  ───────►    replication.yml
@@ -133,7 +132,9 @@ packages.</p>
 <div class="section level3">
 <h3 id="study-layout">Study layout<a class="anchor" aria-label="anchor" href="#study-layout"></a>
 </h3>
-<p>Canonical default:</p>
+<p>Each study has a <code>replication.yml</code> at the study root.
+Default folders are <code>code/</code>, <code>data/</code>,
+<code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>:</p>
 <pre><code>rep-&lt;doi-slug&gt;/
   replication.yml
   code/
@@ -143,21 +144,19 @@ packages.</p>
   tests/
     testthat/
     substantive/      # thin published-value checks</code></pre>
-<p>Root <code>replication.yml</code> is the contract. If an object is
-not at the default location, yaml names the path (<code>code:</code>,
-<code>data:</code> / <code>inputs:</code>, <code>outputs:</code>,
-<code>helpers:</code>, <code>truth:</code>). The package uses the
-default, else that pointer — it does not search the tree. The registry
-holds only a <strong>stub</strong>
-(<code>studies/&lt;folder&gt;.yml</code>) pointing at the study repo.
-See the folder replication checklist for contributor workflow.</p>
+<p>If a file lives elsewhere, the yaml gives its path
+(<code>code:</code>, <code>data:</code> / <code>inputs:</code>,
+<code>outputs:</code>, <code>helpers:</code>, <code>truth:</code>). The
+package reads those paths and does not scan the rest of the tree. The
+registry holds only a stub (<code>studies/&lt;folder&gt;.yml</code>)
+that points at the study repo. See the folder replication checklist for
+the contributor workflow.</p>
 </div>
 <div class="section level3">
 <h3 id="shiny-demo">Shiny demo<a class="anchor" aria-label="anchor" href="#shiny-demo"></a>
 </h3>
-<p>A <a href="https://shiny2.wzb.eu/ipi/replicate/" class="external-link">live demo</a> runs
-at WZB. The package also bundles the app in
-<code>inst/shiny/</code>:</p>
+<p>A <a href="https://shiny.wzb.eu/replicate/" class="external-link">live demo</a> runs at
+WZB. The package also bundles the app in <code>inst/shiny/</code>:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/run_shiny_app.html">run_shiny_app</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/path/to/shiny/replicate"</span><span class="op">)</span>  <span class="co"># public default: display-only</span></span></code></pre></div>

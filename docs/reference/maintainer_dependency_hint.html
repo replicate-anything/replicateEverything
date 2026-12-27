@@ -33,7 +33,6 @@ suitable for stop() or display."><meta property="og:image" content="https://repl
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -83,11 +82,11 @@ suitable for <code><a href="https://rdrr.io/r/base/stop.html" class="external-li
 
 
 <dt id="arg-scope">scope<a class="anchor" aria-label="anchor" href="#arg-scope"></a></dt>
-<dd><p><code>"study"</code> or <code>"package"</code> for package-backed studies.</p></dd>
+<dd><p><code>"study"</code> (retained; <code>"package"</code> is ignored).</p></dd>
 
 
 <dt id="arg-package">package<a class="anchor" aria-label="anchor" href="#arg-package"></a></dt>
-<dd><p>Package name when <code>scope = "package"</code>.</p></dd>
+<dd><p>Ignored; retained for call-site compatibility.</p></dd>
 
 
 <dt id="arg-missing-r">missing_r<a class="anchor" aria-label="anchor" href="#arg-missing-r"></a></dt>

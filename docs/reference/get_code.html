@@ -45,7 +45,6 @@ and omitted for Stata."><meta property="og:image" content="https://replicate-any
     <li><a class="dropdown-item" href="../articles/stata-replications.html">Stata replications</a></li>
     <li><a class="dropdown-item" href="../articles/reanalysis-studies.html">Reanalysis and extension studies</a></li>
     <li><a class="dropdown-item" href="../articles/folder-replication-checklist.html">Study replication checklist</a></li>
-    <li><a class="dropdown-item" href="../articles/package-replication-checklist.html">Yaml mapping for remapped layouts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Maintaining the registry</h6></li>
     <li><a class="dropdown-item" href="../articles/maintainer-setup.html">Maintainer setup</a></li>
@@ -96,7 +95,7 @@ and omitted for Stata.</p>
 <dd><p>Character. DOI of the paper, registry handle, or local study
 path. Pass <code>"local"</code> or <code>"here"</code> (or omit / <code>NULL</code>) to
 read code from the study in the current working directory – no registry
-lookup is needed; see <code><a href="resolve_doi_input.html">resolve_doi_input()</a></code>.</p></dd>
+lookup is needed; see <code>resolve_doi_input()</code>.</p></dd>
 
 
 <dt id="arg-what">what<a class="anchor" aria-label="anchor" href="#arg-what"></a></dt>
@@ -142,9 +141,6 @@ Authors do not need an interactive <code><a href="https://rdrr.io/r/base/sys.par
 load \(\rightarrow\) make \(\rightarrow\) format expression so
 <code>eval(parse(text = ...))</code> can produce the object (working directory =
 study root).</p>
-<p>For package-backed studies, reads <code>inst/replication_code/*.R</code> from the
-study package GitHub repo when the package is not installed (same idea as
-reading <code>code/*.R</code> from the registry repo).</p>
     </div>
 
     <div class="section level2">

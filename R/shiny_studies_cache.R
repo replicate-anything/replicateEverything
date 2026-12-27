@@ -1009,7 +1009,14 @@ load_shiny_studies_cache <- function(registry_root = NULL, force = FALSE) {
   if (is.null(cache)) {
     url <- shiny_studies_cache_url()
     cache <- tryCatch(
-      jsonlite::fromJSON(url, simplifyVector = FALSE),
+      {
+        txt <- safe_download_text(url, timeout = 20)
+        if (is.null(txt) || !nzchar(txt)) {
+          NULL
+        } else {
+          jsonlite::fromJSON(txt, simplifyVector = FALSE)
+        }
+      },
       error = function(e) NULL
     )
     if (!is.null(cache)) {

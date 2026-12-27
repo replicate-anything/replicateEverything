@@ -404,7 +404,7 @@ Stata: readiness is scoped to the engine of the step being run.</p>
 <thead>
 <tr class="header">
 <th><code>given</code></th>
-<th>Behaviour</th>
+<th>Behavior</th>
 </tr>
 </thead>
 <tbody>
@@ -420,12 +420,12 @@ the extension analysis locally</td>
 </tr>
 </tbody>
 </table>
-<p>Inherited steps execute in the base study root; extension steps run
-in the extension root but may read base <code>outputs/</code>.</p>
+<p>Inherited steps execute in the base study root. Extension steps run
+in the extension root. They may read base <code>outputs/</code>.</p>
 <p><code>run_replication(handle, &quot;everything&quot;, given = &quot;nothing&quot;)</code>
 returns a named list with one entry per non-format step
-(<code>analysis_data</code>, <code>tab_1</code>, …). Use
-<code>format = FALSE</code> (default) for raw model objects;
+(<code>analysis_data</code>, <code>tab_1</code>, and the rest). Use
+<code>format = FALSE</code> (the default) for raw model objects. Use
 <code>format = TRUE</code> for display HTML.</p>
 </div>
 <div id="running-locally" class="section level2">

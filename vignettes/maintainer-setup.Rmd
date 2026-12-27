@@ -12,7 +12,7 @@ library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-**replicateEverything** separates **readers** (browse, Run) from **maintainers** (onboard a study or server). Display, `get_code()`, `list_replications()`, Live Run, and Shiny **probe** dependencies only — they never install R, Python, or Stata packages on the host. Maintainers install once during setup. Study-package GitHub installs use `upgrade = "never"`.
+**replicateEverything** separates **readers** (browse and Run) from **maintainers** (onboard a study or server). Display, `get_code()`, `list_replications()`, Live Run, and Shiny **probe** dependencies only. They never install R, Python, or Stata packages on the host. Maintainers install once during setup. GitHub installs of packages that a study declares use `upgrade = "never"`.
 
 ## Check system compatibility (no installs)
 
@@ -47,7 +47,7 @@ paper:
     # or: url: https://example.com/pkg_1.0.tar.gz
 ```
 
-`install_dependencies()` prompts before installing declared GitHub/URL sources in an interactive session; non-interactive sessions fail with a clear message instead of silent-installing. Display, `get_code()`, `list_replications()`, and Live Run still probe only — they do not install or upgrade study packages from GitHub.
+`install_dependencies()` prompts before installing declared GitHub or URL sources in an interactive session. Non-interactive sessions fail with a clear message instead of installing silently. Display, `get_code()`, `list_replications()`, and Live Run still probe only. They do not install or upgrade packages that a study declares from GitHub.
 
 This does **not** rebuild display artifacts — only dependencies. After setup, build artifacts with:
 
@@ -109,7 +109,7 @@ Maintainers see the same hint text in the console, in Shiny modals, and via `mai
 maintainer_dependency_hint("10.1017/S0003055426101749")
 ```
 
-See also *Meet the functions*, the folder replication checklist, and `inst/ai/skills/include_study_in_registry.md` for contributor vs maintainer registry workflows.
+See also *Meet the functions*, the folder replication checklist, and `inst/ai/skills/include_study_in_registry.md` for contributor and maintainer registry workflows.
 
 ## Register studies in the central registry (maintainer)
 

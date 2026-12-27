@@ -53,8 +53,9 @@ download_dataverse_dataset_archive <- function(
 ) {
   dest_dir <- dirname(dest_zip)
   dir.create(dest_dir, recursive = TRUE, showWarnings = FALSE)
+  assert_declared_download_server(server)
   url <- dataverse_dataset_archive_url(dataset, server = server, original = original)
-  safe_download_file(url, dest_zip, timeout = timeout, extra_hosts = server)
+  safe_download_file(url, dest_zip, timeout = timeout)
   invisible(dest_zip)
 }
 
@@ -278,6 +279,7 @@ download_dataverse_file <- function(
   if (!isTRUE(force) && file.exists(dest) && isTRUE(file.info(dest)$size > 0)) {
     return(invisible(dest))
   }
+  assert_declared_download_server(server)
   url <- sprintf(
     "https://%s/api/access/datafile/%s%s",
     server,
@@ -325,6 +327,12 @@ fetch_dataverse_file <- function(
   }
   dest <- file.path(study_root, rel)
   url <- as.character(url %|na|% "")
+  if (nzchar(url)) {
+    parsed <- parse_download_url(url)
+    if (!is.null(parsed)) {
+      assert_declared_download_server(parsed$host)
+    }
+  }
   if (!nzchar(url)) {
     fid <- as.character(file_id %|na|% "")
     if (!nzchar(fid)) {

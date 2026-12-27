@@ -6,7 +6,7 @@ Local `R CMD check --as-cran` on Windows 11, R 4.6.1, 27 Dec 2026:
 
 * checking CRAN incoming feasibility: NOTE
   * New submission
-  * `https://shiny2.wzb.eu/ipi/replicate/` failed to connect from this machine (`libcurl` error 7). The URL is left unchanged.
+  * Local `--as-cran` from this machine reported a failed connection to the public Shiny URL then listed in DESCRIPTION. DESCRIPTION and the vignettes now cite `https://shiny.wzb.eu/replicate/`. A connectivity check from this machine could not connect to `shiny.wzb.eu` (DNS resolved; TCP ports 80 and 443 refused).
 * checking for detritus in the temp directory: NOTE
   * `'Rscript1cbc29eaf5' 'lastMiKTeXException'` from the local MiKTeX/Rscript environment
 
@@ -43,4 +43,4 @@ Replication runs do not install CRAN packages. `install_deps = TRUE` on a run fu
 * `DiagrammeR`, `knitr`, and `rmarkdown` support the package vignette.
 * `estimatr`, `tibble`, `plyr`, `purrr`, and `stringr` are declared for tests and optional study helpers.
 
-The public Shiny URL remains in DESCRIPTION and the vignettes. A local `--as-cran` run from this machine could not connect to `shiny2.wzb.eu`.
+The public Shiny URL in DESCRIPTION and the vignettes is `https://shiny.wzb.eu/replicate/`. A connectivity check from this machine could not reach it.

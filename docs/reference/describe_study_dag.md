@@ -15,7 +15,7 @@ describe_study_dag(meta = NULL, repo = NULL, folder = NULL)
   Parsed replication metadata, or a DOI / registry handle. Pass
   `"local"` or `"here"` (or omit / `NULL`) to describe the study in the
   current working directory (no registry lookup needed; see
-  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
+  `resolve_doi_input()`).
 
 - repo:
 

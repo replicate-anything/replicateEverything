@@ -50,8 +50,8 @@ for a tour of every main function.
 
 ## Shiny demo
 
-A live instance runs at <https://shiny2.wzb.eu/ipi/replicate/>. The
-package ships a demo app in `inst/shiny/`. Use
+A live instance runs at <https://shiny.wzb.eu/replicate/>. The package
+ships a demo app in `inst/shiny/`. Use
 [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
 to launch it from an installed build, or
 [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)

@@ -23,17 +23,44 @@ test_that("downloader rejects HTTP, private hosts, and unknown hosts", {
   expect_silent(assert_download_url_allowed("https://dataverse.harvard.edu/api/access/datafile/1"))
 })
 
-test_that("declared Dataverse server is allowlisted only as an extra host", {
+test_that("yaml-declared Dataverse hosts cannot widen the download allowlist", {
   expect_error(
     assert_download_url_allowed("https://dataverse.example.edu/api"),
     "not allowlisted"
   )
-  expect_silent(
+  expect_error(
     assert_download_url_allowed(
       "https://dataverse.example.edu/api",
       extra_hosts = "dataverse.example.edu"
-    )
+    ),
+    "not allowlisted"
   )
+  expect_error(
+    assert_declared_download_server("dataverse.example.edu"),
+    "cannot widen"
+  )
+  expect_silent(assert_declared_download_server("dataverse.harvard.edu"))
+  withr::with_options(
+    list(replicateEverything.download_allow_hosts = "dataverse.example.edu"),
+    {
+      expect_silent(assert_download_url_allowed("https://dataverse.example.edu/api"))
+      expect_silent(assert_declared_download_server("dataverse.example.edu"))
+    }
+  )
+})
+
+test_that("bundled Shiny apps do not keep raw download fallbacks", {
+  pkg_app <- file.path(testthat::test_path(".."), "..", "inst", "shiny", "app.R")
+  root_app <- file.path(testthat::test_path(".."), "..", "..", "app.R")
+  skip_if_not(file.exists(pkg_app), "inst/shiny/app.R missing")
+  pkg_txt <- paste(readLines(pkg_app, warn = FALSE), collapse = "\n")
+  expect_false(grepl("download.file(", pkg_txt, fixed = TRUE))
+  expect_false(grepl("httr::GET(", pkg_txt, fixed = TRUE))
+  if (file.exists(root_app)) {
+    root_txt <- paste(readLines(root_app, warn = FALSE), collapse = "\n")
+    expect_false(grepl("download.file(", root_txt, fixed = TRUE))
+    expect_false(grepl("httr::GET(", root_txt, fixed = TRUE))
+  }
 })
 
 test_that("relative yaml paths cannot escape the study root", {

@@ -343,8 +343,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <p>The <strong>replicateEverything</strong> package includes a Shiny
 demo in <code>inst/shiny/</code> (<code>app.R</code> plus
-<code>www/</code> assets). A live instance runs at <a href="https://shiny2.wzb.eu/ipi/replicate/" class="uri">https://shiny2.wzb.eu/ipi/replicate/</a>. You can also run
-the app from an installed package, or copy it into a Shiny Server
+<code>www/</code> assets). A live instance runs at <a href="https://shiny.wzb.eu/replicate/" class="uri">https://shiny.wzb.eu/replicate/</a>. You can also run the
+app from an installed package, or copy it into a Shiny Server
 directory.</p>
 <div id="install" class="section level2">
 <h2>Install</h2>
@@ -376,7 +376,7 @@ or the alias
 Auto-update, when opted in, runs at app startup, never from a user
 request handler. <code>run_shiny_app()</code> forces the option off.</p>
 <p>For local monorepo development (sibling <code>registry/</code> and
-study packages), copy <code>inst/shiny/local.R.example</code> to
+study repositories), copy <code>inst/shiny/local.R.example</code> to
 <code>local.R</code> in your working directory before calling
 <code>run_shiny_app()</code>, or set options manually:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">options</span>(</span>
@@ -451,12 +451,12 @@ R steps keep a normal Run control.</p>
 <code>local.R</code> if you copied a display-only deploy bundle but want
 Live Run while developing (see <code>local.R.example</code>).</p>
 <p>Display, <code>get_code()</code>, <code>list_replications()</code>,
-and Live Run do <strong>not</strong> install or upgrade study packages
-from GitHub. Maintainers install with
+and Live Run do <strong>not</strong> install or upgrade packages that a
+study declares from GitHub. Maintainers install with
 <code>install_dependencies()</code> or
 <code>build_study_outputs(install_deps = TRUE)</code>. Shiny Live Run
-stays <strong>leaf-only</strong>: missing parent sinks fail closed
-rather than rebuilding the DAG.
+stays <strong>leaf-only</strong>. If a parent output is missing, Live
+Run stops. It does not rebuild the DAG.
 <code>run_replication(what = &quot;everything&quot;)</code> in R still runs each
 shared ancestor once.</p>
 </div>
@@ -483,8 +483,8 @@ sibling monorepo checkout exists, <code>local.R</code> or auto-detection
 can shadow the installed package.</li>
 <li><strong>Stale GitHub cache</strong> — reinstall
 <code>replicateEverything</code> on the host when the installed package
-is behind. Study-package GitHub installs (maintainer path only) use
-<code>upgrade = &quot;never&quot;</code>.</li>
+is behind. GitHub installs of packages that a study declares (maintainer
+path only) use <code>upgrade = &quot;never&quot;</code>.</li>
 </ol>
 <p><strong>Checklist</strong> (run on the Shiny server as the Shiny
 service user when possible):</p>
@@ -527,9 +527,9 @@ SHAs differ.</p>
 <h3>Diagnose from R</h3>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>replicateEverything<span class="sc">::</span><span class="fu">package_deploy_diagnostics</span>(<span class="st">&quot;/srv/shiny/replicate&quot;</span>)</span></code></pre></div>
 <p>This prints package version, library path, <code>.libPaths()</code>,
-deploy directory, <code>BUNDLE_SHA</code>, whether key functions exist
-(e.g. <code>shiny_feedback_github_category_url</code>), Live Run /
-feedback settings, and missing-function hints.</p>
+deploy directory, <code>BUNDLE_SHA</code>, whether required functions
+exist (for example <code>shiny_feedback_github_category_url</code>),
+Live Run / feedback settings, and missing-function hints.</p>
 </div>
 <div id="display-artifacts" class="section level3">
 <h3>Display artifacts</h3>
@@ -554,8 +554,8 @@ each study’s default <code>outputs/</code> (or the path named in yaml
 <code>registry/</code> checkout; omit
 <code>replicateEverything.registry_root</code>.</p>
 </div>
-<div id="deploy-checklist-shiny2.wzb.eu-subpath-hosts" class="section level3">
-<h3>Deploy checklist (shiny2.wzb.eu / subpath hosts)</h3>
+<div id="deploy-checklist-shiny.wzb.eu-subpath-hosts" class="section level3">
+<h3>Deploy checklist (shiny.wzb.eu / subpath hosts)</h3>
 <p>After <code>save_local_shiny()</code> and
 <code>remotes::install_github(...)</code>:</p>
 <ol style="list-style-type: decimal">
@@ -563,13 +563,13 @@ each study’s default <code>outputs/</code> (or the path named in yaml
 <code>app.R</code> reload together.</li>
 <li><strong>Set the public mount URL</strong> in <code>local.R</code>
 (once):
-<code>Sys.setenv(REPLICATE_SHINY_BASE_URL = &quot;https://shiny2.wzb.eu/ipi/replicate&quot;)</code>
+<code>Sys.setenv(REPLICATE_SHINY_BASE_URL = &quot;https://shiny.wzb.eu/replicate&quot;)</code>
 Share links and docs use this base; query params (<code>?doi=...</code>)
 are appended by the app.</li>
 <li><strong>Preserve query strings on redirects.</strong> If
-<code>https://host/ipi/replicate?doi=...</code> redirects to
-<code>/ipi/replicate/</code> without <code>?doi=...</code>, fix the
-reverse proxy (nginx: use <code>$is_args$args</code> on trailing-slash
+<code>https://host/replicate?doi=...</code> redirects to
+<code>/replicate/</code> without <code>?doi=...</code>, fix the reverse
+proxy (nginx: use <code>$is_args$args</code> on trailing-slash
 redirects).</li>
 <li><strong>Clear stale study cache</strong> when code-link fixes ship:
 <code>unlink(list.files(tools::R_user_dir(&quot;replicateEverything&quot;, &quot;cache&quot;), &quot;study-repos&quot;, full.names = TRUE), recursive = TRUE)</code>

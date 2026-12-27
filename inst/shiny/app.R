@@ -15,7 +15,7 @@ ORG_GITHUB <- "https://github.com/orgs/replicate-anything/repositories"
 PKGDOCS_URL <- "https://replicate-anything.github.io/replicateEverything/index.html"
 WHY_VIGNETTE_URL <- "https://replicate-anything.github.io/replicateEverything/articles/why-replicateEverything.html"
 SHINY_VIGNETTE_URL <- "https://replicate-anything.github.io/replicateEverything/articles/shiny-app.html"
-LIVE_DEMO_URL <- "https://shiny2.wzb.eu/ipi/replicate/"
+LIVE_DEMO_URL <- "https://shiny.wzb.eu/replicate/"
 IPI_WZB_URL <- "https://www.wzb.eu/en/research/political-economy-of-development/institutions-and-political-inequality"
 MACARTAN_URL <- "https://macartan.github.io/"
 PKG_GITHUB <- "https://github.com/replicate-anything/replicateEverything"
@@ -416,12 +416,17 @@ ensure_replicate_everything <- function() {
       repo,
       utils::URLencode(ref, reserved = TRUE)
     )
-    resp <- httr::GET(url, httr::user_agent("replicateEverything"), httr::timeout(15))
-    if (httr::status_code(resp) >= 400L) {
+    ns <- asNamespace("replicateEverything")
+    if (!exists("safe_http_get", envir = ns, inherits = FALSE)) {
       NA_character_
     } else {
-      parsed <- httr::content(resp, as = "parsed", type = "application/json")
-      as.character(parsed$sha %|na|% NA_character_)
+      resp <- get("safe_http_get", envir = ns)(url, timeout = 15)
+      if (httr::status_code(resp) >= 400L) {
+        NA_character_
+      } else {
+        parsed <- httr::content(resp, as = "parsed", type = "application/json")
+        as.character(parsed$sha %|na|% NA_character_)
+      }
     }
   }, error = function(e) NA_character_)
   if (is.na(remote_sha) || !nzchar(remote_sha)) {
@@ -1497,7 +1502,7 @@ artifact_candidate_report <- function(path) {
   }
 
   resp <- tryCatch(
-    httr::GET(path, httr::user_agent("replicateEverything"), httr::timeout(15)),
+    replicate_fn("safe_http_get", path, timeout = 15),
     error = function(e) e
   )
   if (inherits(resp, "error")) {
@@ -5077,14 +5082,11 @@ load_replication_artifact <- function(doi, what, folder = NULL, repo = NULL) {
   if (is.null(path)) {
     return(NULL)
   }
-  if (grepl("^https?://", path)) {
-    ext <- tolower(tools::file_ext(path))
-    tmp <- tempfile(fileext = paste0(".", ext))
-    utils::download.file(path, tmp, quiet = TRUE, mode = "wb")
-    if (ext %in% c("png", "svg", "jpg", "jpeg")) {
-      return(tmp)
+  if (grepl("^https?://", path, ignore.case = TRUE)) {
+    if (!exists("load_artifact_file_path", envir = ns, inherits = FALSE)) {
+      return(NULL)
     }
-    path <- tmp
+    return(replicate_fn("load_artifact_file_path", path))
   }
   if (!file.exists(path)) {
     return(NULL)
@@ -6609,7 +6611,7 @@ ui <- tagList(
         try {
           if (!window.Shiny || !window.Shiny.setInputValue) return;
           // Query contract: ?doi=... or ?handle=... (study-only; ignore legacy what/language).
-          // Path prefixes (e.g. /ipi/replicate/) do not affect search params.
+          // Path prefixes (e.g. /replicate/) do not affect search params.
           var search = window.location.search;
           if (!search && window.location.href.indexOf('?') >= 0) {
             search = window.location.href.substring(window.location.href.indexOf('?'));

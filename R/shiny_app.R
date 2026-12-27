@@ -697,7 +697,7 @@ shiny_deep_link_study_key <- function(key, index = NULL) {
 
 #' Extract study deep-link key from a parsed query list
 #'
-#' Query contract (path prefix such as \code{/ipi/replicate/} is irrelevant;
+#' Query contract (path prefix such as \code{/replicate/} is irrelevant;
 #' only the search string matters):
 #' \itemize{
 #'   \item \code{doi} -- study DOI or URL-safe registry handle/folder, or
@@ -1127,7 +1127,7 @@ ensure_replicate_everything_current <- function(
 #' uses the installed package). Interactive defaults: Live Run available;
 #' feedback form off. For server deploys with feedback on, use
 #' [save_local_shiny()]. A live instance is hosted at
-#' \url{https://shiny2.wzb.eu/ipi/replicate/}.
+#' \url{https://shiny.wzb.eu/replicate/}.
 #'
 #' @param ... Passed to [shiny::runApp()].
 #' @return The value returned by [shiny::runApp()].

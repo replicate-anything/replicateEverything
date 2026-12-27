@@ -13,6 +13,9 @@
 * Every step must declare a file `code:` path. Bare function names such as
   `make_table_2` fail with a migration message. There is no silent rewrite
   onto a second runner.
+* Tests that list the public PLOS ONE study use a local checkout when
+  present, and otherwise skip listing until the GitHub `replication.yml`
+  maps file `code:` paths. Package-backed study execution stays removed.
 * Display and Code are passive. Artifact Display does not source study
   formatters or execute study code. Missing artifacts fail closed.
 * Ordinary `install_dependencies()` / declared `dependencies:` stays.
@@ -32,6 +35,10 @@
 * Hosted / non-local study resolution rejects yaml paths that escape the
   study root. Unzip rejects `..` and absolute archive entries. One HTTPS
   allowlisted downloader is used for registry and declared remote inputs.
+  Bundled Shiny no longer falls back to `download.file()` or raw `httr::GET()`.
+  YAML `dataverse.server` cannot widen the host allowlist; administrators add
+  hosts with `options(replicateEverything.download_allow_hosts)`. Download
+  size is enforced during transfer, not only after the file is written.
 * Artifact HTML shown in Shiny is sanitized. Study engines do not inherit
   GitHub PATs, SSH agent material, or registry write tokens.
 * Forced transform recomputes replace declared `.rds`/`.csv` outputs

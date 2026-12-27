@@ -2,7 +2,7 @@
 
 The **replicateEverything** package includes a Shiny demo in
 `inst/shiny/` (`app.R` plus `www/` assets). A live instance runs at
-<https://shiny2.wzb.eu/ipi/replicate/>. You can also run the app from an
+<https://shiny.wzb.eu/replicate/>. You can also run the app from an
 installed package, or copy it into a Shiny Server directory.
 
 ## Install
@@ -50,9 +50,9 @@ request handler.
 [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
 forces the option off.
 
-For local monorepo development (sibling `registry/` and study packages),
-copy `inst/shiny/local.R.example` to `local.R` in your working directory
-before calling
+For local monorepo development (sibling `registry/` and study
+repositories), copy `inst/shiny/local.R.example` to `local.R` in your
+working directory before calling
 [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md),
 or set options manually:
 
@@ -156,13 +156,13 @@ while developing (see `local.R.example`).
 Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-and Live Run do **not** install or upgrade study packages from GitHub.
-Maintainers install with
+and Live Run do **not** install or upgrade packages that a study
+declares from GitHub. Maintainers install with
 [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
 or `build_study_outputs(install_deps = TRUE)`. Shiny Live Run stays
-**leaf-only**: missing parent sinks fail closed rather than rebuilding
-the DAG. `run_replication(what = "everything")` in R still runs each
-shared ancestor once.
+**leaf-only**. If a parent output is missing, Live Run stops. It does
+not rebuild the DAG. `run_replication(what = "everything")` in R still
+runs each shared ancestor once.
 
 ### Server update workflow
 
@@ -183,8 +183,9 @@ causes of “old code” after `install_github()`:
     exists, `local.R` or auto-detection can shadow the installed
     package.
 5.  **Stale GitHub cache** — reinstall `replicateEverything` on the host
-    when the installed package is behind. Study-package GitHub installs
-    (maintainer path only) use `upgrade = "never"`.
+    when the installed package is behind. GitHub installs of packages
+    that a study declares (maintainer path only) use
+    `upgrade = "never"`.
 
 **Checklist** (run on the Shiny server as the Shiny service user when
 possible):
@@ -234,9 +235,9 @@ replicateEverything::package_deploy_diagnostics("/srv/shiny/replicate")
 
 This prints package version, library path,
 [`.libPaths()`](https://rdrr.io/r/base/libPaths.html), deploy directory,
-`BUNDLE_SHA`, whether key functions exist
-(e.g. `shiny_feedback_github_category_url`), Live Run / feedback
-settings, and missing-function hints.
+`BUNDLE_SHA`, whether required functions exist (for example
+`shiny_feedback_github_category_url`), Live Run / feedback settings, and
+missing-function hints.
 
 ### Display artifacts
 
@@ -263,7 +264,7 @@ options(
 If you rely on the public GitHub registry, you do not need a local
 `registry/` checkout; omit `replicateEverything.registry_root`.
 
-### Deploy checklist (shiny2.wzb.eu / subpath hosts)
+### Deploy checklist (shiny.wzb.eu / subpath hosts)
 
 After
 [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
@@ -272,13 +273,13 @@ and `remotes::install_github(...)`:
 1.  **Restart Shiny workers** so the installed package and `app.R`
     reload together.
 2.  **Set the public mount URL** in `local.R` (once):
-    `Sys.setenv(REPLICATE_SHINY_BASE_URL = "https://shiny2.wzb.eu/ipi/replicate")`
+    `Sys.setenv(REPLICATE_SHINY_BASE_URL = "https://shiny.wzb.eu/replicate")`
     Share links and docs use this base; query params (`?doi=...`) are
     appended by the app.
 3.  **Preserve query strings on redirects.** If
-    `https://host/ipi/replicate?doi=...` redirects to `/ipi/replicate/`
-    without `?doi=...`, fix the reverse proxy (nginx: use
-    `$is_args$args` on trailing-slash redirects).
+    `https://host/replicate?doi=...` redirects to `/replicate/` without
+    `?doi=...`, fix the reverse proxy (nginx: use `$is_args$args` on
+    trailing-slash redirects).
 4.  **Clear stale study cache** when code-link fixes ship:
     `unlink(list.files(tools::R_user_dir("replicateEverything", "cache"), "study-repos", full.names = TRUE), recursive = TRUE)`
     Browser sessions materialize study repos under
@@ -320,11 +321,10 @@ The Shiny viewer uses the same mapping via
 `result`). Live runs may override `result` with
 `REPLICATE_STATA_RESULT`.
 
-Implementation lives in `R/code_links.R`
-([`build_code_file_graph()`](https://replicate-anything.github.io/replicateEverything/reference/build_code_file_graph.md),
-[`render_code_html_with_links()`](https://replicate-anything.github.io/replicateEverything/reference/render_code_html_with_links.md)).
-A future `code_manifest:` block in `replication.yml` may point at
-Dataverse-hosted scripts (similar to the data manifest pattern).
+Implementation lives in `R/code_links.R` (`build_code_file_graph()`,
+`render_code_html_with_links()`). A future `code_manifest:` block in
+`replication.yml` may point at Dataverse-hosted scripts (similar to the
+data manifest pattern).
 
 **Not yet parsed:** unquoted `do` paths with embedded spaces,
 `` `local' `` / compound double quotes, `source(file.path(...))`, and

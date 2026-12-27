@@ -7,13 +7,12 @@ articles:
   folder-replication-checklist: folder-replication-checklist.html
   maintainer-setup: maintainer-setup.html
   meet-the-functions: meet-the-functions.html
-  package-replication-checklist: package-replication-checklist.html
   reanalysis-studies: reanalysis-studies.html
   replication-example: replication-example.html
   shiny-app: shiny-app.html
   stata-replications: stata-replications.html
   why-replicateEverything: why-replicateEverything.html
-last_built: 2026-12-27T18:40Z
+last_built: 2026-12-27T20:42Z
 urls:
   reference: https://replicate-anything.github.io/replicateEverything/reference
   article: https://replicate-anything.github.io/replicateEverything/articles

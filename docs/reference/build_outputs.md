@@ -1,7 +1,8 @@
 # Build precomputed outputs
 
 Maintainer helper: runs registered table and figure replications and
-writes formatted outputs to disk under the study repo `outputs/`. Mirrors
+writes formatted outputs to disk under the study repo `outputs/`.
+Mirrors
 [`validate_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/validate_outputs.md)
 dispatch for registry-wide or single-study builds.
 
@@ -71,8 +72,7 @@ build_outputs(
 - only_missing:
 
   Logical. When `TRUE`, skip replications whose artifacts already exist
-  (see
-  [`artifact_available()`](https://replicate-anything.github.io/replicateEverything/reference/artifact_available.md)).
+  (see `artifact_available()`).
 
 - force_prep:
 
