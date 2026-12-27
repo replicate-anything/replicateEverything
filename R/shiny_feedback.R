@@ -95,7 +95,7 @@ sanitize_shiny_feedback_text <- function(text, max_chars = 2000L) {
   text <- gsub("<[^>]+>", "", text, perl = TRUE)
   text <- gsub("[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]", "", text, perl = TRUE)
   text <- trimws(text)
-  max_chars <- as.integer(max_chars[[1L]] %||% max_chars)
+  max_chars <- as.integer(max_chars[[1L]] %|na|% max_chars)
   if (!is.finite(max_chars) || max_chars < 1L) {
     max_chars <- 2000L
   }
@@ -118,7 +118,7 @@ sanitize_shiny_feedback_email <- function(email, max_chars = 254L) {
   email <- trimws(as.character(email))
   email <- gsub("<[^>]+>", "", email, perl = TRUE)
   email <- gsub("[\u0001-\u001F\u007F]", "", email, perl = TRUE)
-  max_chars <- as.integer(max_chars[[1L]] %||% max_chars)
+  max_chars <- as.integer(max_chars[[1L]] %|na|% max_chars)
   if (!is.finite(max_chars) || max_chars < 1L) {
     max_chars <- 254L
   }

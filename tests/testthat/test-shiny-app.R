@@ -418,7 +418,7 @@ test_that("local_study_select_choice falls back to character(0) when no local st
     }
   }
   fn_env <- new.env(parent = globalenv())
-  fn_env$`%||%` <- function(a, b) if (is.null(a) || (length(a) == 1L && is.na(a))) b else a
+  fn_env$`%|na|%` <- function(a, b) if (is.null(a) || (length(a) == 1L && is.na(a))) b else a
   fn_env$truncate_label <- function(text, max_chars = 40L) as.character(text)[[1]]
   fn_env$replicate_fn <- function(name, ...) {
     if (identical(name, "find_local_study_root")) {
@@ -458,7 +458,7 @@ test_that("local_study_select_choice pins Local study when shiny_launch_wd has y
     }
   }
   fn_env <- new.env(parent = globalenv())
-  fn_env$`%||%` <- function(a, b) if (is.null(a) || (length(a) == 1L && is.na(a))) b else a
+  fn_env$`%|na|%` <- function(a, b) if (is.null(a) || (length(a) == 1L && is.na(a))) b else a
   fn_env$truncate_label <- function(text, max_chars = 40L) {
     text <- as.character(text)[[1]]
     if (nchar(text) <= max_chars) text else paste0(substr(text, 1, max_chars - 1L), "\u2026")
@@ -617,4 +617,31 @@ test_that("app.R study deep links are study-only and dropdown is not blocked", {
       perl = TRUE
     )
   )
+})
+
+test_that("app.R study select paints TOC without auto-Display or Code build", {
+  src <- shiny_app_dir()
+  skip_if_not(nzchar(src) && dir.exists(src), "inst/shiny not available")
+
+  text <- paste(readLines(file.path(src, "app.R"), warn = FALSE), collapse = "\n")
+  load_study <- regmatches(
+    text,
+    regexpr(
+      "load_study\\s*<-\\s*function\\s*\\(\\s*doi_input[\\s\\S]*?sync_url_to_selection\\s*<-\\s*function",
+      text,
+      perl = TRUE
+    )
+  )
+  expect_true(length(load_study) == 1L && nzchar(load_study))
+  expect_false(grepl("first_available_replication_row", load_study, fixed = TRUE))
+  expect_false(grepl("load_selected_artifact", load_study, fixed = TRUE))
+  expect_match(load_study, "from_exhibit_toc", fixed = TRUE)
+  expect_match(text, "Study select paints the TOC only", fixed = TRUE)
+  expect_match(
+    text,
+    "observeEvent\\s*\\(\\s*list\\s*\\(\\s*state\\$selected_replication\\s*,\\s*state\\$doi\\s*,\\s*input\\$result_tabs\\s*\\)",
+    perl = TRUE
+  )
+  expect_false(grepl("cdnjs.cloudflare.com/ajax/libs/highlight.js", text, fixed = TRUE))
+  expect_true(file.exists(file.path(src, "www", "highlight", "highlight.min.js")))
 })

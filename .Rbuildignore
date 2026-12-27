@@ -19,7 +19,6 @@
 ^Meta$
 ^.*\.Rcheck$
 ^.*\.tar\.gz$
-^build$
 ^scripts$
 ^www$
 ^\.Rhistory$

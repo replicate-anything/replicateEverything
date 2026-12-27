@@ -9,7 +9,7 @@
 #' @keywords internal
 default_stata_globals <- function(study_root, result_dir = NULL) {
   study_root <- normalize_path_slashes(study_root)
-  result <- result_dir %||% file.path(study_root, "outputs", "staging")
+  result <- result_dir %|na|% file.path(study_root, "outputs", "staging")
   # Prefer code/original when present (author trees remapped via init_study_paths.do).
   github_root <- file.path(study_root, "code", "original")
   if (!dir.exists(github_root)) {
@@ -628,12 +628,12 @@ study_replication_code_files <- function(meta) {
   steps <- normalize_study_steps(meta)
   code_paths <- character(0)
   for (step in steps) {
-    code_val <- step$code %||% NULL
+    code_val <- step$code %|na|% NULL
     if (!is.null(code_val) && nzchar(as.character(code_val[[1]]))) {
       code_paths <- c(code_paths, as.character(code_val[[1]]))
     }
     if (format_specified(step) && is.character(step$format)) {
-      fmt <- as.character(step$format[[1]] %||% step$format)
+      fmt <- as.character(step$format[[1]] %|na|% step$format)
       if (nzchar(fmt)) {
         code_paths <- c(code_paths, fmt)
       }
@@ -670,7 +670,7 @@ format_code_link_issue_message <- function(
       " -> unresolved Stata macro: ",
       paste(resolved$unresolved, collapse = ", ")
     )
-  } else if (!is.na(resolved$resolved %||% NA_character_) && nzchar(resolved$resolved)) {
+  } else if (!is.na(resolved$resolved %|na|% NA_character_) && nzchar(resolved$resolved)) {
     paste0(
       " -> expected ",
       study_relative_path(resolved$resolved, study_root)
@@ -865,17 +865,17 @@ code_link_diagnostics <- function(
   } else {
     study_root_norm
   }
-  maindir <- stata_global_lookup(globals, "maindir") %||% NA_character_
+  maindir <- stata_global_lookup(globals, "maindir") %|na|% NA_character_
   if (!is.na(maindir) && nzchar(maindir)) {
     maindir <- normalize_path_slashes(normalizePath(maindir, winslash = "/", mustWork = FALSE))
   }
   list(
-    status = resolved$status %||% "unknown",
-    resolved_path = resolved$resolved %||% NA_character_,
+    status = resolved$status %|na|% "unknown",
+    resolved_path = resolved$resolved %|na|% NA_character_,
     study_root = study_root_norm,
     allowed_root = allowed_root_norm,
     maindir = maindir,
-    unresolved = resolved$unresolved %||% character(0)
+    unresolved = resolved$unresolved %|na|% character(0)
   )
 }
 
@@ -981,7 +981,7 @@ render_code_html_with_links <- function(
           id = link_id,
           line = i,
           path = call$path,
-          resolved = resolved$resolved %||% NA_character_,
+          resolved = resolved$resolved %|na|% NA_character_,
           display = resolved$display,
           status = resolved$status,
           unresolved = resolved$unresolved,
@@ -1274,7 +1274,7 @@ prepare_code_viewer_state <- function(
     doi = doi,
     what = what,
     language = code_lang,
-    study_root = study_root %||% NA_character_,
+    study_root = study_root %|na|% NA_character_,
     entry_path = entry,
     current_path = entry,
     graph = graph,

@@ -2,11 +2,11 @@
 % Please edit documentation in R/study_audit.R
 \name{probe_r_packages}
 \alias{probe_r_packages}
-\title{Probe CRAN packages (check only — no install)}
+\title{Probe CRAN packages (check only -- no install)}
 \usage{
 probe_r_packages(packages)
 }
 \description{
-Probe CRAN packages (check only — no install)
+Probe CRAN packages (check only -- no install)
 }
 \keyword{internal}

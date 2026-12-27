@@ -15,7 +15,7 @@ resolve_declared_path(path, study_root)
 Normalized path.
 }
 \description{
-Absolute paths and \code{~/…} stay outside the study tree. Relative paths
+Absolute paths and \code{~/...} stay outside the study tree. Relative paths
 join \code{study_root}.
 }
 \keyword{internal}

@@ -8,9 +8,9 @@ AUDIT_RUNTIME_SHORT_MAX
 }
 \description{
 \itemize{
-\item \code{short} — under 30 seconds
-\item \code{medium} — 30 seconds up to 5 minutes
-\item \code{slow} — over 5 minutes
+\item \code{short} -- under 30 seconds
+\item \code{medium} -- 30 seconds up to 5 minutes
+\item \code{slow} -- over 5 minutes
 }
 }
 \keyword{internal}

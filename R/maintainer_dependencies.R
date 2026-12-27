@@ -123,7 +123,7 @@ install_study_python_packages <- function(meta, ctx, study_root = NULL) {
   )
   ensure_python_dependencies(
     rep_stub,
-    paper_meta = meta$paper %||% NULL,
+    paper_meta = meta$paper %|na|% NULL,
     ctx = ctx,
     meta = meta,
     install_missing = TRUE
@@ -156,7 +156,7 @@ install_study_stata_packages <- function(study_root, meta) {
 #' @keywords internal
 install_package_dependencies <- function(meta, ctx, engines = NULL) {
   engines <- normalize_install_dependency_engines(engines)
-  pkg <- as.character(meta$paper$package[[1]] %||% "")
+  pkg <- as.character(meta$paper$package[[1]] %|na|% "")
   if (!nzchar(pkg)) {
     stop("Package-backed study is missing paper.package.", call. = FALSE)
   }
@@ -222,12 +222,12 @@ install_study_dependencies <- function(
     options(replicateEverything.registry_root = registry_root)
   }
 
-  loc <- trimws(as.character(location[[1]] %||% location))
+  loc <- trimws(as.character(location[[1]] %|na|% location))
   if (
     isTRUE(from_registry_index) &&
       (!nzchar(loc) || is_local_doi_query(loc))
   ) {
-    folder_hint <- trimws(as.character(folder[[1]] %||% folder %||% ""))
+    folder_hint <- trimws(as.character(folder[[1]] %|na|% folder %|na|% ""))
     if (nzchar(folder_hint)) {
       loc <- folder_hint
     } else {
@@ -350,7 +350,7 @@ registry_install_error_message <- function(
     paste0("  folder: ", index_row_field(row, "folder")),
     paste0("  handle: ", index_row_field(row, "handle")),
     paste0("  doi: ", index_row_field(row, "doi")),
-    paste0("  repo: ", index_row_field(row, "repo", repo %||% "")),
+    paste0("  repo: ", index_row_field(row, "repo", repo %|na|% "")),
     "",
     "Resolution path: index row -> registry stub -> study GitHub repo ",
     "(install_dependencies(\"everywhere\") never uses getwd() as the study).",

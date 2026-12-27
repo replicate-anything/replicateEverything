@@ -4,7 +4,7 @@
 #' @return Seven-character SHA or \code{NA_character_}.
 #' @keywords internal
 short_build_sha <- function(sha) {
-  sha <- as.character(sha[[1]] %||% sha)
+  sha <- as.character(sha[[1]] %|na|% sha)
   if (length(sha) != 1L || is.na(sha) || !nzchar(sha)) {
     return(NA_character_)
   }
@@ -52,7 +52,7 @@ package_remote_install_sha <- function(package = "replicateEverything") {
     utils::packageDescription(package),
     error = function(e) NULL
   )
-  if (!is.null(desc) && nzchar(desc$RemoteSha %||% "")) {
+  if (!is.null(desc) && nzchar(desc$RemoteSha %|na|% "")) {
     return(short_build_sha(desc$RemoteSha))
   }
   NA_character_
@@ -230,7 +230,7 @@ package_deploy_diagnostics <- function(
   if (is.null(deploy_dir)) {
     deploy_dir <- shiny_deploy_dir()
   } else {
-    deploy_dir <- as.character(deploy_dir[[1L]] %||% deploy_dir)
+    deploy_dir <- as.character(deploy_dir[[1L]] %|na|% deploy_dir)
     if (nzchar(deploy_dir) && dir.exists(deploy_dir)) {
       deploy_dir <- normalizePath(deploy_dir, winslash = "/", mustWork = FALSE)
     }
@@ -251,13 +251,13 @@ package_deploy_diagnostics <- function(
     NA_character_
   }
   deploy_stamp <- read_deploy_stamp_options(deploy_dir)
-  bundled_sha <- pkg_info$bundled_sha %||% pkg_info$sha
+  bundled_sha <- pkg_info$bundled_sha %|na|% pkg_info$sha
   version_stale <- isTRUE(
-    nzchar(deploy_stamp$version %||% "") &&
+    nzchar(deploy_stamp$version %|na|% "") &&
       !identical(deploy_stamp$version, pkg_info$version)
   )
   lib_stale <- isTRUE(
-    nzchar(deploy_stamp$lib %||% "") &&
+    nzchar(deploy_stamp$lib %|na|% "") &&
       nzchar(lib_path) &&
       !identical(
         normalizePath(deploy_stamp$lib, winslash = "/", mustWork = FALSE),
@@ -265,8 +265,8 @@ package_deploy_diagnostics <- function(
       )
   )
   app_bundle_mismatch <- isTRUE(
-    nzchar(app_sha %||% "") &&
-      nzchar(bundled_sha %||% "") &&
+    nzchar(app_sha %|na|% "") &&
+      nzchar(bundled_sha %|na|% "") &&
       !identical(app_sha, bundled_sha)
   )
   namespace_stale <- package_namespace_stale(package)
@@ -326,8 +326,8 @@ package_deploy_diagnostics <- function(
     cat("======================================\n")
     cat("Package version: ", out$version, "\n", sep = "")
     cat(
-      "Package bundled SHA: ", bundled_sha %||% "(none)",
-      if (nzchar(pkg_info$remote_sha %||% "")) {
+      "Package bundled SHA: ", bundled_sha %|na|% "(none)",
+      if (nzchar(pkg_info$remote_sha %|na|% "")) {
         paste0(" * GitHub install SHA: ", pkg_info$remote_sha)
       } else {
         ""
@@ -352,7 +352,7 @@ package_deploy_diagnostics <- function(
       cat("  [", i, "] ", out$lib_paths[[i]], "\n", sep = "")
     }
     cat("\nDeploy directory: ", deploy_dir, "\n", sep = "")
-    cat("App BUNDLE_SHA: ", app_sha %||% "(missing)", "\n", sep = "")
+    cat("App BUNDLE_SHA: ", app_sha %|na|% "(missing)", "\n", sep = "")
     if (isTRUE(version_stale)) {
       cat(
         "WARNING: deploy stamp version (", deploy_stamp$version,
@@ -456,10 +456,10 @@ shiny_app_bundle_sha <- function(package = "replicateEverything") {
 write_shiny_bundle_sha <- function(dest, package = "replicateEverything") {
   info <- package_build_info(package)
   sha <- info$bundled_sha
-  if (!nzchar(sha %||% "")) {
+  if (!nzchar(sha %|na|% "")) {
     sha <- info$remote_sha
   }
-  if (!nzchar(sha %||% "")) {
+  if (!nzchar(sha %|na|% "")) {
     sha <- format(Sys.time(), "%Y%m%d")
   }
   dest <- resolve_shiny_deploy_dest(dest)
@@ -487,8 +487,8 @@ format_shiny_deploy_stale_note <- function(
   namespace_stale = FALSE
 ) {
   notes <- character()
-  deploy_version <- as.character(deploy_version[[1L]] %||% "")
-  installed_version <- as.character(installed_version[[1L]] %||% "")
+  deploy_version <- as.character(deploy_version[[1L]] %|na|% "")
+  installed_version <- as.character(installed_version[[1L]] %|na|% "")
   if (isTRUE(version_stale) && nzchar(deploy_version) && nzchar(installed_version) &&
       !identical(deploy_version, installed_version)) {
     notes <- c(

@@ -20,4 +20,6 @@ From a checked-out study, run `run_replication("local", "tab_1")`.
 The PLOS ONE vaccine-solidarity repo
 ([rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337))
 is an example of a remapped layout: analysis files stay in `R/` and
-`data/*.rda`, and `replication.yml` points at those files.
+`data/*.rda`, and `replication.yml` points at those files. Store authors
+as `paper.author` in BibTeX form; after registry onboarding, display
+names come from the registry stub.

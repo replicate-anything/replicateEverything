@@ -1,7 +1,7 @@
 #' Infer replication engine from a registry entry
 #' @keywords internal
 audit_replication_engine <- function(rep) {
-  eng <- tolower(as.character(rep$engine %||% ""))
+  eng <- tolower(as.character(rep$engine %|na|% ""))
   if (identical(eng, "stata")) {
     return("stata")
   }
@@ -11,11 +11,11 @@ audit_replication_engine <- function(rep) {
   if (identical(eng, "r")) {
     return("r")
   }
-  id <- as.character(rep$id %||% "")
+  id <- as.character(rep$id %|na|% "")
   if (grepl("_stata$", id, ignore.case = TRUE)) {
     return("stata")
   }
-  code <- as.character(rep$code %||% "")
+  code <- as.character(rep$code %|na|% "")
   if (length(code) == 1L && grepl("\\.do$", code, ignore.case = TRUE)) {
     return("stata")
   }
@@ -28,18 +28,18 @@ audit_replication_engine <- function(rep) {
 #' Display label for a replication entry
 #' @keywords internal
 audit_replication_label <- function(rep) {
-  label <- rep$label %||% rep$description %||% rep$id
-  as.character(label[[1]] %||% label)
+  label <- rep$label %|na|% rep$description %|na|% rep$id
+  as.character(label[[1]] %|na|% label)
 }
 
 #' Group id for paired R / Stata replications
 #' @keywords internal
 audit_replication_group <- function(rep) {
-  grp <- as.character(rep$group %||% "")
+  grp <- as.character(rep$group %|na|% "")
   if (nzchar(grp)) {
     return(grp)
   }
-  as.character(rep$id %||% "")
+  as.character(rep$id %|na|% "")
 }
 
 #' Whether a proprietary / system engine is available on PATH
@@ -48,7 +48,7 @@ audit_replication_group <- function(rep) {
 #' treated as available here; their absence is handled by the usual run path.
 #' @keywords internal
 system_engine_available <- function(display_name) {
-  nm <- tolower(trimws(as.character(display_name[[1]] %||% display_name)))
+  nm <- tolower(trimws(as.character(display_name[[1]] %|na|% display_name)))
   if (!nzchar(nm)) {
     return(TRUE)
   }
@@ -80,10 +80,10 @@ audit_step_skip_reason <- function(rep) {
   }
   label <- audit_replication_label(rep)
   if (!nzchar(label)) {
-    label <- as.character(rep$id %||% "Step")
+    label <- as.character(rep$id %|na|% "Step")
   }
 
-  if (isTRUE(rep$incomplete %||% FALSE)) {
+  if (isTRUE(rep$incomplete %|na|% FALSE)) {
     eng <- step_required_engine(rep)
     if (!is.null(eng)) {
       return(missing_engine_message(label, eng, mode = "not_available"))
@@ -92,7 +92,7 @@ audit_step_skip_reason <- function(rep) {
     if (!is.null(data_tok)) {
       return(missing_data_message(label, data_tok, mode = "not_available"))
     }
-    reason <- as.character(rep$blocked_reason %||% "")
+    reason <- as.character(rep$blocked_reason %|na|% "")
     if (!nzchar(reason)) {
       reason <- "marked incomplete in replication.yml (no reason given)"
     }
@@ -186,7 +186,7 @@ audit_progress_category <- function(
 #' @return Character scalar label.
 #' @keywords internal
 audit_progress_console_label <- function(category) {
-  cat <- as.character(category[[1]] %||% "")
+  cat <- as.character(category[[1]] %|na|% "")
   switch(
     cat,
     replicating = "ok",
@@ -278,12 +278,12 @@ audit_progress_counts <- function(summary = NULL, results = NULL) {
     return(empty)
   }
   # Prefer baked progress from audit_summary.json (Shiny health bar path).
-  prog <- summary$progress %||% NULL
+  prog <- summary$progress %|na|% NULL
   if (is.list(prog) && length(prog)) {
     out <- empty
     for (nm in names(empty)) {
       if (nm %in% names(prog)) {
-        val <- as.integer(prog[[nm]][[1]] %||% prog[[nm]] %||% 0L)
+        val <- as.integer(prog[[nm]][[1]] %|na|% prog[[nm]] %|na|% 0L)
         if (length(val) == 1L && !is.na(val)) {
           out[[nm]] <- max(0L, val)
         }
@@ -296,13 +296,13 @@ audit_progress_counts <- function(summary = NULL, results = NULL) {
       return(out)
     }
   }
-  n_ok <- as.integer(summary$success %||% 0L)
-  n_timeout <- as.integer(summary$timed_out %||% 0L)
-  n_sub <- as.integer(summary$substantive_failed %||% 0L)
-  n_miss <- as.integer(summary$missing_engine %||% 0L)
-  n_fail <- as.integer(summary$failed %||% 0L)
-  n_skip <- as.integer(summary$skipped %||% 0L)
-  n_runs <- as.integer(summary$runs %||% 0L)
+  n_ok <- as.integer(summary$success %|na|% 0L)
+  n_timeout <- as.integer(summary$timed_out %|na|% 0L)
+  n_sub <- as.integer(summary$substantive_failed %|na|% 0L)
+  n_miss <- as.integer(summary$missing_engine %|na|% 0L)
+  n_fail <- as.integer(summary$failed %|na|% 0L)
+  n_skip <- as.integer(summary$skipped %|na|% 0L)
+  n_runs <- as.integer(summary$runs %|na|% 0L)
 
   other_fails <- max(0L, n_fail - n_timeout - n_sub)
   other_skips <- max(0L, n_skip - n_miss)
@@ -327,7 +327,7 @@ audit_progress_counts <- function(summary = NULL, results = NULL) {
 #' @return Character scalar for the Error column.
 #' @keywords internal
 audit_timeout_message <- function(patience, detail = NULL) {
-  patience <- as.numeric(patience[[1]] %||% patience)
+  patience <- as.numeric(patience[[1]] %|na|% patience)
   if (!is.finite(patience) || patience <= 0) {
     patience <- NA_real_
   }
@@ -340,7 +340,7 @@ audit_timeout_message <- function(patience, detail = NULL) {
   } else {
     "Timed out (audit cap)"
   }
-  detail <- trimws(as.character(detail %||% ""))
+  detail <- trimws(as.character(detail %|na|% ""))
   if (!nzchar(detail)) {
     return(cap)
   }
@@ -367,10 +367,10 @@ audit_jobs_from_replications <- function(reps) {
   }
 
   reps <- reps[vapply(reps, function(x) {
-    is.list(x) && !is.null(x$id) && nzchar(as.character(x$id[[1]] %||% x$id))
+    is.list(x) && !is.null(x$id) && nzchar(as.character(x$id[[1]] %|na|% x$id))
   }, logical(1))]
   reps <- reps[vapply(reps, function(x) {
-    type <- tolower(as.character(x$type %||% ""))
+    type <- tolower(as.character(x$type %|na|% ""))
     type %in% c("figure", "table", "step", "prep", "pipeline", "transform")
   }, logical(1))]
   if (!length(reps)) {
@@ -392,7 +392,7 @@ audit_jobs_from_replications <- function(reps) {
       }
       rep <- eng_reps[[1]]
       skip_reason <- audit_step_skip_reason(rep)
-      type <- tolower(as.character(rep$type %||% ""))
+      type <- tolower(as.character(rep$type %|na|% ""))
       # Runnable audit targets remain display sinks; blocked pipeline / transform
       # steps are still listed so they appear as Skipped rather than vanishing.
       if (is.null(skip_reason) && !type %in% c("figure", "table")) {
@@ -403,7 +403,7 @@ audit_jobs_from_replications <- function(reps) {
         what = as.character(rep$id),
         engine = eng,
         label = audit_replication_label(rep),
-        type = as.character(rep$type %||% ""),
+        type = as.character(rep$type %|na|% ""),
         skip_reason = if (is.null(skip_reason)) {
           NA_character_
         } else {
@@ -460,7 +460,7 @@ audit_runtime_category <- function(seconds) {
 #' @return Character scalar (may be empty when category is missing).
 #' @keywords internal
 audit_runtime_advice <- function(category, seconds = NULL) {
-  cat <- tolower(trimws(as.character(category[[1L]] %||% "")))
+  cat <- tolower(trimws(as.character(category[[1L]] %|na|% "")))
   secs <- if (!is.null(seconds) && length(seconds)) {
     as.numeric(seconds[[1L]])
   } else {
@@ -537,7 +537,7 @@ lookup_replication_audit_runtime <- function(
     return(empty)
   }
   doi_norm <- normalize_doi(doi)
-  what <- as.character(what[[1L]] %||% what)
+  what <- as.character(what[[1L]] %|na|% what)
   results <- snap$results
   results$doi_norm <- vapply(results$doi, normalize_doi, character(1))
   sub <- results[results$doi_norm == doi_norm, , drop = FALSE]
@@ -560,7 +560,7 @@ lookup_replication_audit_runtime <- function(
       drop = FALSE
     ]
   }
-  eng <- tolower(trimws(as.character(engine[[1L]] %||% "")))
+  eng <- tolower(trimws(as.character(engine[[1L]] %|na|% "")))
   if (nzchar(eng) && nrow(hit)) {
     eng_hit <- hit[tolower(as.character(hit$engine)) == eng, , drop = FALSE]
     if (nrow(eng_hit)) {
@@ -592,7 +592,7 @@ lookup_replication_audit_runtime <- function(
   if ((!is.finite(timeout_seconds) || timeout_seconds <= 0) &&
       isTRUE(timed_out) &&
       !is.null(snap$patience)) {
-    timeout_seconds <- as.numeric(snap$patience[[1L]] %||% snap$patience)
+    timeout_seconds <- as.numeric(snap$patience[[1L]] %|na|% snap$patience)
   }
   bake_seconds <- tryCatch(
     lookup_study_replication_timing(study_root, what),
@@ -621,7 +621,7 @@ lookup_replication_audit_runtime <- function(
   category <- if (isTRUE(timed_out)) {
     "slow"
   } else if ("runtime_category" %in% names(row) &&
-    nzchar(as.character(row$runtime_category[[1L]] %||% ""))) {
+    nzchar(as.character(row$runtime_category[[1L]] %|na|% ""))) {
     as.character(row$runtime_category[[1L]])
   } else {
     audit_runtime_category(advice_seconds)
@@ -634,7 +634,7 @@ lookup_replication_audit_runtime <- function(
     timed_out = timed_out,
     timeout_seconds = timeout_seconds,
     bake_seconds = bake_seconds,
-    object = as.character(row$object[[1L]] %||% what)
+    object = as.character(row$object[[1L]] %|na|% what)
   )
 }
 
@@ -664,7 +664,7 @@ lookup_replication_audit_engine_skip <- function(
     return(empty)
   }
   doi_norm <- normalize_doi(doi)
-  what <- as.character(what[[1L]] %||% what)
+  what <- as.character(what[[1L]] %|na|% what)
   results <- snap$results
   results$doi_norm <- vapply(results$doi, normalize_doi, character(1))
   sub <- results[results$doi_norm == doi_norm, , drop = FALSE]
@@ -682,7 +682,7 @@ lookup_replication_audit_engine_skip <- function(
       drop = FALSE
     ]
   }
-  eng <- tolower(trimws(as.character(engine[[1L]] %||% "")))
+  eng <- tolower(trimws(as.character(engine[[1L]] %|na|% "")))
   if (nzchar(eng) && nrow(hit)) {
     eng_hit <- hit[tolower(as.character(hit$engine)) == eng, , drop = FALSE]
     if (nrow(eng_hit)) {
@@ -698,10 +698,10 @@ lookup_replication_audit_engine_skip <- function(
   }
   reason <- ""
   if ("error_snippet" %in% names(skipped)) {
-    reason <- as.character(skipped$error_snippet[[1L]] %||% "")
+    reason <- as.character(skipped$error_snippet[[1L]] %|na|% "")
   }
   if (!nzchar(reason) && "skip_reason" %in% names(skipped)) {
-    reason <- as.character(skipped$skip_reason[[1L]] %||% "")
+    reason <- as.character(skipped$skip_reason[[1L]] %|na|% "")
   }
   list(
     skipped_engine = audit_reason_is_missing_engine(reason) ||
@@ -743,14 +743,14 @@ audit_run_one <- function(
   folder = NULL,
   substantive = TRUE
 ) {
-  patience <- as.numeric(patience[[1]] %||% patience)
+  patience <- as.numeric(patience[[1]] %|na|% patience)
   if (!is.finite(patience) || patience <= 0) {
     stop("patience must be a positive number of seconds.", call. = FALSE)
   }
 
   # Align Stata processx waits with the audit cap (do not raise above patience).
   old_stata_timeout <- getOption("replicateEverything.stata_timeout", NULL)
-  if (identical(tolower(as.character(engine[[1]] %||% "")), "stata")) {
+  if (identical(tolower(as.character(engine[[1]] %|na|% "")), "stata")) {
     options(replicateEverything.stata_timeout = as.integer(ceiling(patience)))
     on.exit(
       options(replicateEverything.stata_timeout = old_stata_timeout),
@@ -802,7 +802,7 @@ audit_run_one <- function(
     )
     if (isTRUE(sub$checked)) {
       substantive_ok <- isTRUE(sub$ok)
-      substantive_message <- sub$message %||% ""
+      substantive_message <- sub$message %|na|% ""
     }
   }
 
@@ -947,15 +947,15 @@ audit_everything <- function(
 
   for (i in seq_len(nrow(index))) {
     row <- index[i, , drop = FALSE]
-    doi_raw <- as.character(row$doi[[1]] %||% "")
+    doi_raw <- as.character(row$doi[[1]] %|na|% "")
     doi <- if (nzchar(trimws(doi_raw))) {
       normalize_doi(doi_raw)
-    } else if ("handle" %in% names(row) && nzchar(trimws(as.character(row$handle[[1]] %||% "")))) {
+    } else if ("handle" %in% names(row) && nzchar(trimws(as.character(row$handle[[1]] %|na|% "")))) {
       as.character(row$handle[[1]])
     } else {
       normalize_doi(doi_raw)
     }
-    title <- as.character(row$title[[1]] %||% doi)
+    title <- as.character(row$title[[1]] %|na|% doi)
     folder <- if ("folder" %in% names(row)) row$folder[[1]] else NULL
     repo <- if ("repo" %in% names(row)) row$repo[[1]] else NULL
 
@@ -984,7 +984,7 @@ audit_everything <- function(
       error = function(e) e
     )
 
-    folder_chr <- as.character(folder %||% "")
+    folder_chr <- as.character(folder %|na|% "")
     if (is.na(folder_chr) || identical(folder_chr, "NULL")) {
       folder_chr <- ""
     }
@@ -1043,7 +1043,7 @@ audit_everything <- function(
       label <- job$label[[1]]
       type <- job$type[[1]]
       skip_reason <- if ("skip_reason" %in% names(job)) {
-        as.character(job$skip_reason[[1]] %||% "")
+        as.character(job$skip_reason[[1]] %|na|% "")
       } else {
         ""
       }
@@ -1105,7 +1105,7 @@ audit_everything <- function(
         ""
       } else if (isTRUE(run$timed_out)) {
         audit_timeout_message(
-          run$timeout_seconds %||% patience,
+          run$timeout_seconds %|na|% patience,
           if (!is.null(run$error)) conditionMessage(run$error) else NULL
         )
       } else if (isFALSE(run$substantive_ok) && isTRUE(run$run_ok)) {
@@ -1144,7 +1144,7 @@ audit_everything <- function(
         runtime_category = audit_runtime_category(run$seconds),
         timed_out = run$timed_out,
         skipped = FALSE,
-        timeout_seconds = as.numeric(run$timeout_seconds %||% patience),
+        timeout_seconds = as.numeric(run$timeout_seconds %|na|% patience),
         error_snippet = err_snippet,
         stringsAsFactors = FALSE
       )
@@ -1175,9 +1175,9 @@ audit_everything <- function(
     na.rm = TRUE
   )
   progress_counts <- audit_progress_counts(results = results_df)
-  n_missing_engine <- as.integer(progress_counts[["missing_engine"]] %||% 0L)
+  n_missing_engine <- as.integer(progress_counts[["missing_engine"]] %|na|% 0L)
 
-  meta_root <- registry_root %||% getOption("replicateEverything.registry_root", NULL)
+  meta_root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
   missing_source <- tryCatch(
     registry_source_repository_gaps(registry_root = meta_root, index = index),
     error = function(e) character(0)
@@ -1207,7 +1207,7 @@ audit_everything <- function(
     class = "audit_everything"
   )
 
-  root <- registry_root %||% getOption("replicateEverything.registry_root", NULL)
+  root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
   if (!is.null(root) && nzchar(root)) {
     tryCatch(
       write_registry_audit_record(out, registry_root = root),
@@ -1277,7 +1277,7 @@ print.audit_everything <- function(x, ...) {
     ),
     sep = ""
   )
-  missing_src <- sm$missing_source_repository %||% character(0)
+  missing_src <- sm$missing_source_repository %|na|% character(0)
   if (length(missing_src) > 0L) {
     cat(
       "Metadata gaps -- missing paper.source_repository (",
@@ -1326,7 +1326,7 @@ print.audit_everything <- function(x, ...) {
           cat(sprintf("    - %s\n", row$error_snippet[[1]]))
         } else {
           tag <- if (isTRUE(row$timed_out[[1]])) {
-            cap <- row$timeout_seconds[[1]] %||% x$patience
+            cap <- row$timeout_seconds[[1]] %|na|% x$patience
             sprintf(" [timed out after %gs audit cap]", as.numeric(cap))
           } else if (isFALSE(row$substantive_ok[[1]]) && isTRUE(row$run_ok[[1]])) {
             " [substantive]"
@@ -1354,7 +1354,7 @@ print.audit_everything <- function(x, ...) {
 #' @return Character path, or \code{""} if the registry root is unknown.
 #' @keywords internal
 registry_audit_summary_path <- function(registry_root = NULL) {
-  root <- registry_root %||% getOption("replicateEverything.registry_root", NULL)
+  root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
   if (is.null(root) || !nzchar(root)) {
     root <- auto_detect_registry_root()
   }
@@ -1370,7 +1370,7 @@ registry_audit_summary_path <- function(registry_root = NULL) {
 #' @return Character path, or \code{""} if the registry root is unknown.
 #' @keywords internal
 registry_audit_rds_path <- function(registry_root = NULL) {
-  root <- registry_root %||% getOption("replicateEverything.registry_root", NULL)
+  root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
   if (is.null(root) || !nzchar(root)) {
     root <- auto_detect_registry_root()
   }
@@ -1405,7 +1405,7 @@ write_registry_audit_record <- function(audit, registry_root = NULL) {
   prior <- read_registry_audit_jobs(registry_root)
   new_rows <- audit_results_to_jobs_rows(
     audit$results,
-    checked_at = audit$finished_at %||% Sys.time(),
+    checked_at = audit$finished_at %|na|% Sys.time(),
     source = "audit",
     prior_jobs = prior
   )
@@ -1483,7 +1483,7 @@ audit_registry_root_candidates <- function(registry_root = NULL) {
 audit_everything_qmd <- function(registry_root = NULL) {
   # An explicit root must not fall through to a sibling live registry
   # (tests and tempfile stores would otherwise recompile the real report).
-  roots <- if (!is.null(registry_root) && nzchar(as.character(registry_root[[1]] %||% ""))) {
+  roots <- if (!is.null(registry_root) && nzchar(as.character(registry_root[[1]] %|na|% ""))) {
     as.character(registry_root[[1]])
   } else {
     audit_registry_root_candidates(NULL)
@@ -1508,7 +1508,7 @@ audit_everything_qmd <- function(registry_root = NULL) {
 #' is absent.
 #' @keywords internal
 registry_audit_report_html_path <- function(registry_root = NULL) {
-  roots <- if (!is.null(registry_root) && nzchar(as.character(registry_root[[1]] %||% ""))) {
+  roots <- if (!is.null(registry_root) && nzchar(as.character(registry_root[[1]] %|na|% ""))) {
     as.character(registry_root[[1]])
   } else {
     audit_registry_root_candidates(NULL)

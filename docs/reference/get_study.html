@@ -17,7 +17,7 @@ the working directory contains replication.yml.'><meta property="og:image" conte
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@ the working directory contains replication.yml.'><meta property="og:image" conte
 step counts, related studies, and gap tags from the study
 <code>replication.yml</code>, resolved once. Pass a journal DOI, registry handle
 (e.g. <code>"rep-template"</code>), or <code>"local"</code> / <code>"here"</code> / a study
-path (see <code>resolve_doi_input()</code>). Omit <code>doi</code> (or pass <code>NULL</code>) when
+path (see <code><a href="resolve_doi_input.html">resolve_doi_input()</a></code>). Omit <code>doi</code> (or pass <code>NULL</code>) when
 the working directory contains <code>replication.yml</code>.</p>
     </div>
 
@@ -80,7 +80,7 @@ the working directory contains <code>replication.yml</code>.</p>
 
 <dl><dt id="arg-doi">doi<a class="anchor" aria-label="anchor" href="#arg-doi"></a></dt>
 <dd><p>Character. DOI, registry handle, or <code>"local"</code> /
-<code>"here"</code> / study path (see <code>resolve_doi_input()</code>). Defaults to the
+<code>"here"</code> / study path (see <code><a href="resolve_doi_input.html">resolve_doi_input()</a></code>). Defaults to the
 working-directory study when omitted.</p></dd>
 
 
@@ -102,9 +102,9 @@ working-directory study when omitted.</p></dd>
 console overview, use the handle to:</p><ul><li><p>Inspect fields programmatically (<code>st$doi</code>, <code>st$handle</code>,
 <code>st$title</code>, <code>st$languages</code>, <code>st$step_counts</code>,
 <code>st$related</code>, <code>st$gaps</code>, <code>st$repo</code>, ...).</p></li>
-<li><p>Feed DOI / handle strings into other consumer verbs — e.g.
+<li><p>Feed DOI / handle strings into other consumer verbs – e.g.
 <code><a href="list_replications.html">list_replications()</a></code>, <code><a href="run_replication.html">run_replication()</a></code>, <code><a href="check_and_bake_study.html">check_and_bake_study()</a></code>
-(via a local path), <code><a href="describe_study_dag.html">describe_study_dag()</a></code>, <code><a href="get_code.html">get_code()</a></code> — which take
+(via a local path), <code><a href="describe_study_dag.html">describe_study_dag()</a></code>, <code><a href="get_code.html">get_code()</a></code> – which take
 character keys, not the handle object itself:
 <code>list_replications(st$doi)</code> or <code>describe_study_dag(st$handle)</code>.</p></li>
 <li><p>Filter or join against <code><a href="load_index.html">load_index()</a></code> / <code><a href="search_papers.html">search_papers()</a></code> results,

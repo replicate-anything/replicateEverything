@@ -1,7 +1,7 @@
 #' Format a DOI or path for use in maintainer hint code
 #' @keywords internal
 hint_quote_study <- function(doi) {
-  d <- as.character(doi[[1]] %||% doi)
+  d <- as.character(doi[[1]] %|na|% doi)
   shQuote(d, type = "sh")
 }
 
@@ -72,13 +72,13 @@ maintainer_dependency_hint <- function(
   )
 
   if (!is.null(audit) && !is.null(audit$dependencies)) {
-    pkg_block <- audit$dependencies$package %||% NULL
+    pkg_block <- audit$dependencies$package %|na|% NULL
     if (!is.null(pkg_block) && !isTRUE(pkg_block$ok)) {
       lines <- c(
         lines,
         paste0(
           "Study package not installed: ",
-          paste(pkg_block$missing %||% pkg_block$required, collapse = ", ")
+          paste(pkg_block$missing %|na|% pkg_block$required, collapse = ", ")
         )
       )
     }
@@ -86,7 +86,7 @@ maintainer_dependency_hint <- function(
     for (eng in c("r", "python", "stata")) {
       block <- deps[[eng]]
       if (is.null(block)) next
-      missing <- block$missing %||% character(0)
+      missing <- block$missing %|na|% character(0)
       if (length(missing) == 0L || isTRUE(block$ok)) next
       label <- switch(eng, r = "R", python = "Python", stata = "Stata", eng)
       lines <- c(lines, paste0(label, " missing: ", paste(missing, collapse = ", ")))
@@ -112,7 +112,7 @@ maintainer_dependency_hint <- function(
     "",
     "Build display artifacts after dependencies are satisfied:",
     if (identical(kind, "package") && !is.null(package)) {
-      paste0("  ", build_fn, "(", shQuote(as.character(package[[1]] %||% package), type = "sh"), ", install_deps = TRUE)")
+      paste0("  ", build_fn, "(", shQuote(as.character(package[[1]] %|na|% package), type = "sh"), ", install_deps = TRUE)")
     } else if (identical(kind, "package") && !is.null(audit$dependencies$package$required)) {
       paste0("  ", build_fn, "(", shQuote(audit$dependencies$package$required[[1]], type = "sh"), ", install_deps = TRUE)")
     } else {

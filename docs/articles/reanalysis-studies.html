@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,7 +139,8 @@ format step: replicateEverything sources that file locally so
 different path.</p>
 <p>In the base Fearon &amp; Laitin study, Stata table steps read
 <code>data/repdata.dta</code> directly; R steps use the shared
-<code>analysis_data</code> output.</p>
+<code>analysis_data</code> output. Running the R table does not require
+Stata: readiness is scoped to the engine of the step being run.</p>
 </div>
 <div class="section level2">
 <h2 id="execution-semantics">Execution semantics<a class="anchor" aria-label="anchor" href="#execution-semantics"></a>

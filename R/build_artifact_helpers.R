@@ -114,7 +114,7 @@ build_display_artifact_entries <- function(
           rds = "rds",
           result$format
         ),
-        engine = result$engine %||% result$language %||% NULL
+        engine = result$engine %|na|% result$language %|na|% NULL
       )
     }, error = function(e) {
       msg <- if (!is.null(study_root) && nzchar(study_root)) {

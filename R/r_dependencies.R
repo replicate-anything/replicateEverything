@@ -29,9 +29,9 @@ parse_r_dependency_item <- function(item) {
     )
   }
 
-  name <- trimws(as.character(item$name %||% item$package %||% ""))
-  github <- trimws(as.character(item$github %||% ""))
-  url <- trimws(as.character(item$url %||% ""))
+  name <- trimws(as.character(item$name %|na|% item$package %|na|% ""))
+  github <- trimws(as.character(item$github %|na|% ""))
+  url <- trimws(as.character(item$url %|na|% ""))
 
   if (!nzchar(name)) {
     stop(
@@ -86,9 +86,9 @@ parse_r_dependency_specs <- function(raw) {
 #' @keywords internal
 study_declared_r_dependency_specs <- function(meta) {
   chunks <- list(
-    meta$paper$dependencies %||% NULL,
-    meta$r_dependencies %||% NULL,
-    meta$paper$r_dependencies %||% NULL
+    meta$paper$dependencies %|na|% NULL,
+    meta$r_dependencies %|na|% NULL,
+    meta$paper$r_dependencies %|na|% NULL
   )
   specs <- list()
   seen <- character(0)
@@ -167,7 +167,7 @@ undeclared_non_cran_message <- function(packages) {
 #' @param available Optional precomputed available-packages matrix.
 #' @keywords internal
 is_cran_package_name <- function(package, available = NULL) {
-  package <- as.character(package[[1]] %||% package)
+  package <- as.character(package[[1]] %|na|% package)
   if (!nzchar(package)) {
     return(FALSE)
   }

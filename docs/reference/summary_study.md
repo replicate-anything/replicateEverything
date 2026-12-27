@@ -16,8 +16,9 @@ summary_study(doi = NULL, repo = NULL, folder = NULL, ...)
 - doi:
 
   Character. DOI, registry handle, or `"local"` / `"here"` / study path
-  (see `resolve_doi_input()`). Defaults to the working-directory study
-  when omitted.
+  (see
+  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
+  Defaults to the working-directory study when omitted.
 
 - repo:
 

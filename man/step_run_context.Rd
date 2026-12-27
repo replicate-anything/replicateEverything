@@ -8,7 +8,7 @@ step_run_context(step, meta, ctx)
 }
 \description{
 Inherited steps always redirect \code{base_url} / \code{materials_repo} to
-the parent study — including on cold hosts where the parent is not checked
+the parent study -- including on cold hosts where the parent is not checked
 out locally (Shiny). Only \code{local_root} is conditional on a local base.
 }
 \keyword{internal}

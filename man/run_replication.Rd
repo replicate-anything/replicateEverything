@@ -19,7 +19,7 @@ run_replication(
 \arguments{
 \item{doi}{Character. DOI, registry handle, or local study path (see
 \code{\link[=resolve_doi_input]{resolve_doi_input()}}). Pass \code{"local"} or \code{"here"} (or omit /
-\code{NULL}) to run against the study in the current working directory —
+\code{NULL}) to run against the study in the current working directory --
 no registry lookup is needed.}
 
 \item{what}{Character. Step or replication identifier (e.g. \code{"tab_1"}),
@@ -79,7 +79,7 @@ run_replication("rep-template", "tab_1", format = TRUE)
 run_replication("10.1177/00491241211036161", "everything")
 
 # setwd() to a checked-out study repo (or open its RStudio project) and
-# run a step against it directly — no DOI or registry lookup required.
+# run a step against it directly -- no DOI or registry lookup required.
 setwd("path/to/rep-my-study")
 run_replication(what = "tab_1")
 run_replication("local", "tab_1")

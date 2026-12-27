@@ -26,6 +26,6 @@ back to \code{https://doi.org/...}.
 }
 \details{
 \code{paper.study_url} is the GitHub study repository and is intentionally
-ignored here — use the Shiny Repo column / study materials link for that.
+ignored here -- use the Shiny Repo column / study materials link for that.
 }
 \keyword{internal}

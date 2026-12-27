@@ -10,7 +10,7 @@ NULL
 #' @return Logical.
 #' @keywords internal
 is_package_replication <- function(meta) {
-  pkg <- meta$paper$package %||% NULL
+  pkg <- meta$paper$package %|na|% NULL
   if (is.null(pkg) || !nzchar(as.character(pkg[[1]]))) {
     return(FALSE)
   }
@@ -28,19 +28,19 @@ is_package_replication <- function(meta) {
 #' Bare function names (legacy package yaml) return `FALSE`.
 #' @keywords internal
 yaml_meta_uses_file_code_paths <- function(meta) {
-  steps <- meta$steps %||% meta$replications %||% list()
+  steps <- meta$steps %|na|% meta$replications %|na|% list()
   if (!length(steps)) {
     return(FALSE)
   }
   any(vapply(steps, function(step) {
-    code <- as.character(step$code[[1]] %||% step$code %||% "")
+    code <- as.character(step$code[[1]] %|na|% step$code %|na|% "")
     yaml_code_is_file_path(code)
   }, logical(1)))
 }
 
 #' @keywords internal
 yaml_code_is_file_path <- function(code) {
-  code <- as.character(code[[1]] %||% "")
+  code <- as.character(code[[1]] %|na|% "")
   if (!nzchar(code)) {
     return(FALSE)
   }
@@ -58,7 +58,7 @@ yaml_code_is_file_path <- function(code) {
 #' @return Character repo slug.
 #' @keywords internal
 package_repo_slug <- function(meta, ctx) {
-  from_meta <- meta$repo %||% meta$paper$package_repo %||% NULL
+  from_meta <- meta$repo %|na|% meta$paper$package_repo %|na|% NULL
   if (!is.null(from_meta) && nzchar(as.character(from_meta[[1]]))) {
     return(as.character(from_meta[[1]]))
   }
@@ -71,7 +71,7 @@ package_repo_slug <- function(meta, ctx) {
 #' @return Character branch, tag, or commit.
 #' @keywords internal
 package_repo_ref <- function(meta) {
-  ref <- meta$paper$package_ref %||% meta$package_ref %||% "main"
+  ref <- meta$paper$package_ref %|na|% meta$package_ref %|na|% "main"
   as.character(ref[[1]])
 }
 
@@ -98,12 +98,12 @@ yaml_display_entry_count <- function(parsed) {
   if (is.null(parsed) || !is.list(parsed)) {
     return(0L)
   }
-  steps <- parsed$steps %||% list()
+  steps <- parsed$steps %|na|% list()
   if (length(steps) == 0L) {
     return(0L)
   }
   sum(vapply(steps, function(x) {
-    type <- tolower(as.character(x$type %||% ""))
+    type <- tolower(as.character(x$type %|na|% ""))
     type %in% c("figure", "table")
   }, logical(1)))
 }
@@ -370,10 +370,10 @@ run_package_replication <- function(package, id, meta = NULL, install_deps = FAL
   entry <- find_package_yaml_entry(meta, id)
 
   make_name <- entry$code
-  if (is.null(make_name) || !nzchar(as.character(make_name[[1]] %||% make_name))) {
-    stop("Step '", entry$id %||% id, "' must declare code: (analysis function name).", call. = FALSE)
+  if (is.null(make_name) || !nzchar(as.character(make_name[[1]] %|na|% make_name))) {
+    stop("Step '", entry$id %|na|% id, "' must declare code: (analysis function name).", call. = FALSE)
   }
-  make_name <- as.character(make_name[[1]] %||% make_name)
+  make_name <- as.character(make_name[[1]] %|na|% make_name)
   if (!exists(make_name, envir = ns, inherits = FALSE, mode = "function")) {
     stop(
       "Function ", make_name, " not found in package ", package, ".",
@@ -406,7 +406,7 @@ run_package_replication <- function(package, id, meta = NULL, install_deps = FAL
     obj <- do.call(make_fn, args)
   }
 
-  fmt_name <- entry$format %||% NULL
+  fmt_name <- entry$format %|na|% NULL
   if (is.null(fmt_name) || !nzchar(as.character(fmt_name[[1]]))) {
     return(obj)
   }
@@ -436,7 +436,7 @@ get_code_from_package_repo <- function(
 ) {
   mode <- match.arg(mode)
   entry <- find_replication_entry(meta, what)
-  source_name <- as.character(entry$code[[1]] %||% entry$code %||% "")
+  source_name <- as.character(entry$code[[1]] %|na|% entry$code %|na|% "")
   if (!nzchar(source_name)) {
     stop("Step '", what, "' must declare code:.", call. = FALSE)
   }
@@ -472,7 +472,7 @@ get_code_from_package_repo <- function(
   )
   header <- header[!vapply(header, is.null, logical(1))]
 
-  deps <- meta$paper$dependencies %||% list()
+  deps <- meta$paper$dependencies %|na|% list()
   dep_lines <- vapply(deps, function(x) {
     pkg <- as.character(x)
     if (length(pkg) != 1L || !nzchar(pkg)) return("")
@@ -498,7 +498,7 @@ get_code_from_package_repo <- function(
     } else if (length(data_names) == 1L) {
       data_lines <- c(paste0("# data: ", data_names[[1]]), "")
     } else {
-      arg_names <- if (identical(as.character(entry$code[[1]] %||% entry$code), "make_table_2")) {
+      arg_names <- if (identical(as.character(entry$code[[1]] %|na|% entry$code), "make_table_2")) {
         c("survey", "labels")
       } else {
         as.character(data_names)
@@ -513,11 +513,11 @@ get_code_from_package_repo <- function(
     }
   }
 
-  make_fn <- as.character(entry$code[[1]] %||% entry$code %||% "")
+  make_fn <- as.character(entry$code[[1]] %|na|% entry$code %|na|% "")
   if (!nzchar(make_fn)) {
     stop("Step must declare code:.", call. = FALSE)
   }
-  fmt <- entry$format %||% NULL
+  fmt <- entry$format %|na|% NULL
   call_line <- if (is.null(data_names)) {
     paste0(make_fn, "()")
   } else if (length(data_names) == 1L && is_package_dataset_name(data_names[[1]])) {
@@ -686,7 +686,7 @@ replication_index_diagnostics <- function(doi, repo = NULL, folder = NULL) {
   }
 
   registry_sources <- list()
-  stub_path <- ctx$registry_stub_path %||% NULL
+  stub_path <- ctx$registry_stub_path %|na|% NULL
   if (!is.null(stub_path) && file.exists(stub_path)) {
     registry_sources[[length(registry_sources) + 1L]] <- source_entry(
       "local registry stub",
@@ -784,9 +784,9 @@ replication_index_diagnostics <- function(doi, repo = NULL, folder = NULL) {
 #' @keywords internal
 package_folder_candidates <- function(package, meta, ctx) {
   explicit <- c(
-    meta$paper$package_folder %||% NULL,
-    meta$paper$package_path %||% NULL,
-    meta$package_folder %||% NULL
+    meta$paper$package_folder %|na|% NULL,
+    meta$paper$package_path %|na|% NULL,
+    meta$package_folder %|na|% NULL
   )
   explicit <- vapply(explicit, function(x) {
     if (is.null(x)) return("")
@@ -820,7 +820,7 @@ package_folder_candidates <- function(package, meta, ctx) {
 #' @return Normalized path, or \code{NULL}.
 #' @keywords internal
 resolve_replication_package_path <- function(package, meta, ctx) {
-  explicit_path <- meta$paper$package_path %||% NULL
+  explicit_path <- meta$paper$package_path %|na|% NULL
   if (!is.null(explicit_path) && nzchar(as.character(explicit_path[[1]]))) {
     path <- as.character(explicit_path[[1]])
     if (dir.exists(path) && package_desc_matches(path, package)) {
@@ -903,7 +903,7 @@ installed_package_remote_sha <- function(package) {
   if (is.null(desc)) {
     return(NA_character_)
   }
-  sha <- desc$RemoteSha %||% NA_character_
+  sha <- desc$RemoteSha %|na|% NA_character_
   if (length(sha) != 1L || !nzchar(sha)) {
     return(NA_character_)
   }
@@ -1219,7 +1219,7 @@ study_package_sibling_path <- function(package, meta, ctx) {
   if (!is.null(path)) {
     return(path)
   }
-  folder <- meta$paper$package_folder %||% NULL
+  folder <- meta$paper$package_folder %|na|% NULL
   root <- getOption("replicateEverything.replication_packages_root", NULL)
   if (is.null(folder) || is.null(root) || !dir.exists(root)) {
     return(NULL)

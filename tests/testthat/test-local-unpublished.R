@@ -114,7 +114,7 @@ test_that("run_replication('local') works after setwd to an unpublished folder",
   write_unpublished_tab1_study(study, handle = "unpublished-local-run")
   withr::with_dir(study, {
     reps <- list_replications("local")
-    ids <- vapply(reps, function(r) as.character(r$id[[1]] %||% r$id), character(1))
+    ids <- vapply(reps, function(r) as.character(r$id[[1]] %|na|% r$id), character(1))
     expect_true("tab_1" %in% ids)
     fit <- run_replication("local", "tab_1")
     expect_s3_class(fit, "lm_robust")
@@ -129,12 +129,12 @@ test_that("local/here/omitted doi resolve to cwd study with replication.yml", {
   withr::with_dir(study, {
     for (key in list("local", "here", "HERE", NULL)) {
       reps <- list_replications(key)
-      ids <- vapply(reps, function(r) as.character(r$id[[1]] %||% r$id), character(1))
+      ids <- vapply(reps, function(r) as.character(r$id[[1]] %|na|% r$id), character(1))
       expect_true("tab_1" %in% ids, info = paste("key=", deparse(key)))
     }
     expect_true("tab_1" %in% vapply(
       list_replications(),
-      function(r) as.character(r$id[[1]] %||% r$id),
+      function(r) as.character(r$id[[1]] %|na|% r$id),
       character(1)
     ))
 

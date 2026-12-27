@@ -47,7 +47,7 @@ shiny_studies_languages_vec <- function(languages) {
   if (is.list(languages) || (is.character(languages) && length(languages) > 1L)) {
     parts <- trimws(as.character(unlist(languages, use.names = FALSE)))
   } else {
-    raw <- as.character(languages[[1]] %||% languages %||% "")
+    raw <- as.character(languages[[1]] %|na|% languages %|na|% "")
     if (!length(raw) || is.na(raw[[1]]) || !nzchar(raw[[1]])) {
       return(character(0))
     }
@@ -65,7 +65,7 @@ shiny_studies_collections_vec <- function(collections) {
   if (is.list(collections) || (is.character(collections) && length(collections) > 1L)) {
     parts <- trimws(as.character(unlist(collections, use.names = FALSE)))
   } else {
-    raw <- as.character(collections[[1]] %||% collections %||% "")
+    raw <- as.character(collections[[1]] %|na|% collections %|na|% "")
     if (!length(raw) || is.na(raw[[1]]) || !nzchar(raw[[1]])) {
       return(character(0))
     }
@@ -78,11 +78,11 @@ shiny_studies_collections_vec <- function(collections) {
 #' @noRd
 shiny_studies_citation_label <- function(authors, year, title) {
   author <- format_author_label(authors)
-  year_chr <- trimws(as.character(year %||% ""))
+  year_chr <- trimws(as.character(year %|na|% ""))
   if (!nzchar(year_chr) || identical(year_chr, "NA")) {
     year_chr <- ""
   }
-  title_chr <- trimws(as.character(title %||% ""))
+  title_chr <- trimws(as.character(title %|na|% ""))
   if (nzchar(year_chr)) {
     sprintf('%s (%s) "%s"', author, year_chr, title_chr)
   } else {
@@ -93,8 +93,8 @@ shiny_studies_citation_label <- function(authors, year, title) {
 #' Short title clip for Replicate dropdown labels (matches Shiny truncate_label)
 #' @noRd
 shiny_studies_truncate_label <- function(text, max_chars = 16L) {
-  text <- trimws(as.character(text %||% ""))
-  max_chars <- as.integer(max_chars[[1]] %||% 16L)
+  text <- trimws(as.character(text %|na|% ""))
+  max_chars <- as.integer(max_chars[[1]] %|na|% 16L)
   if (!nzchar(text) || !is.finite(max_chars) || max_chars < 1L) {
     return(text)
   }
@@ -115,7 +115,7 @@ shiny_studies_truncate_label <- function(text, max_chars = 16L) {
 #' @noRd
 shiny_studies_select_label <- function(authors, year, title) {
   author <- format_author_label(authors)
-  year_chr <- trimws(as.character(year %||% ""))
+  year_chr <- trimws(as.character(year %|na|% ""))
   if (!nzchar(year_chr) || identical(year_chr, "NA")) {
     year_chr <- ""
   }
@@ -161,13 +161,13 @@ shiny_study_audit_runtime_label <- function(
   timeout_seconds = NA_real_
 ) {
   if (isTRUE(timed_out)) {
-    cap <- suppressWarnings(as.numeric(timeout_seconds[[1]] %||% NA_real_))
+    cap <- suppressWarnings(as.numeric(timeout_seconds[[1]] %|na|% NA_real_))
     if (is.finite(cap) && cap > 0) {
       return(sprintf("timeout (%ss)", format(round(cap), scientific = FALSE)))
     }
     return("timeout")
   }
-  secs <- suppressWarnings(as.numeric(seconds[[1]] %||% NA_real_))
+  secs <- suppressWarnings(as.numeric(seconds[[1]] %|na|% NA_real_))
   if (!is.finite(secs) || secs < 0) {
     return("")
   }
@@ -194,12 +194,12 @@ shiny_study_audit_status <- function(jobs_subset) {
   }
 
   skipped <- if ("skipped" %in% names(jobs_subset)) {
-    isTRUE_vec(jobs_subset$skipped %||% FALSE)
+    isTRUE_vec(jobs_subset$skipped %|na|% FALSE)
   } else {
     rep(FALSE, nrow(jobs_subset))
   }
   timed_out <- if ("timed_out" %in% names(jobs_subset)) {
-    isTRUE_vec(jobs_subset$timed_out %||% FALSE)
+    isTRUE_vec(jobs_subset$timed_out %|na|% FALSE)
   } else {
     rep(FALSE, nrow(jobs_subset))
   }
@@ -276,9 +276,9 @@ shiny_studies_audit_status_map <- function(jobs) {
   if (is.null(jobs) || !is.data.frame(jobs) || nrow(jobs) < 1L) {
     return(out)
   }
-  doi <- as.character(jobs$doi %||% "")
+  doi <- as.character(jobs$doi %|na|% "")
   folder <- if ("folder" %in% names(jobs)) {
-    as.character(jobs$folder %||% "")
+    as.character(jobs$folder %|na|% "")
   } else {
     rep("", nrow(jobs))
   }
@@ -340,7 +340,7 @@ shiny_studies_audit_status_map_from_registry <- function(registry_root = NULL) {
 #' Look up a baked / mapped audit status for one Studies cache record
 #' @noRd
 shiny_studies_lookup_audit_status <- function(rec, audit_map = NULL) {
-  baked <- rec$audit %||% NULL
+  baked <- rec$audit %|na|% NULL
   if (is.list(baked) && isTRUE(baked$audited)) {
     return(baked)
   }
@@ -348,10 +348,10 @@ shiny_studies_lookup_audit_status <- function(rec, audit_map = NULL) {
     return(if (is.list(baked)) baked else shiny_study_audit_status_empty())
   }
   candidates <- unique(c(
-    as.character(rec$key %||% ""),
-    as.character(rec$doi %||% ""),
-    as.character(rec$handle %||% ""),
-    as.character(rec$folder %||% "")
+    as.character(rec$key %|na|% ""),
+    as.character(rec$doi %|na|% ""),
+    as.character(rec$handle %|na|% ""),
+    as.character(rec$folder %|na|% "")
   ))
   candidates <- candidates[nzchar(candidates)]
   for (k in candidates) {
@@ -377,7 +377,7 @@ shiny_studies_lookup_audit_status <- function(rec, audit_map = NULL) {
 #' @keywords internal
 shiny_studies_local_filter_keys <- function(local_root = NULL) {
   root <- local_root
-  if (is.null(root) || !nzchar(as.character(root %||% ""))) {
+  if (is.null(root) || !nzchar(as.character(root %|na|% ""))) {
     root <- tryCatch(find_local_study_root(), error = function(e) NULL)
   }
   if (is.null(root) || !dir.exists(root)) {
@@ -390,12 +390,12 @@ shiny_studies_local_filter_keys <- function(local_root = NULL) {
   keys <- character(0)
   if (is.list(meta) && is.list(meta$paper)) {
     paper <- meta$paper
-    doi <- trimws(as.character(paper$doi %||% ""))
+    doi <- trimws(as.character(paper$doi %|na|% ""))
     if (nzchar(doi)) {
       keys <- c(keys, tryCatch(normalize_doi(doi), error = function(e) doi))
     }
     handle <- trimws(as.character(
-      paper$study_handle %||% paper$handle %||% paper$study_folder %||% ""
+      paper$study_handle %|na|% paper$handle %|na|% paper$study_folder %|na|% ""
     ))
     if (nzchar(handle)) {
       keys <- c(keys, handle)
@@ -404,7 +404,7 @@ shiny_studies_local_filter_keys <- function(local_root = NULL) {
       registry_folder_from_paper(paper),
       error = function(e) ""
     )
-    if (nzchar(as.character(folder %||% ""))) {
+    if (nzchar(as.character(folder %|na|% ""))) {
       keys <- c(keys, as.character(folder))
     }
   }
@@ -449,7 +449,7 @@ shiny_studies_add_local_collection_choice <- function(choices, available = FALSE
   }
   if (is.list(choices)) {
     vals <- vapply(choices, function(x) {
-      as.character(x$value[[1]] %||% x$value %||% "")
+      as.character(x$value[[1]] %|na|% x$value %|na|% "")
     }, character(1))
     if (SHINY_STUDIES_LOCAL_COLLECTION %in% vals) {
       return(choices)
@@ -485,23 +485,23 @@ shiny_studies_bake_ui <- function(studies) {
   }
 
   select_choices <- lapply(studies, function(s) {
-    value <- as.character(s$key %||% s$doi %||% s$handle %||% s$folder %||% "")
+    value <- as.character(s$key %|na|% s$doi %|na|% s$handle %|na|% s$folder %|na|% "")
     if (!nzchar(value)) {
       return(NULL)
     }
     list(
       value = value,
       label = shiny_studies_select_label(
-        s$authors %||% "",
-        s$year %||% "",
-        s$title %||% ""
+        s$authors %|na|% "",
+        s$year %|na|% "",
+        s$title %|na|% ""
       )
     )
   })
   select_choices <- Filter(Negate(is.null), select_choices)
 
   cols <- unique(unlist(lapply(studies, function(s) {
-    shiny_studies_collections_vec(s$collections %||% character(0))
+    shiny_studies_collections_vec(s$collections %|na|% character(0))
   })))
   cols <- sort(cols[nzchar(cols) & !is.na(cols)])
   collection_choices <- c(
@@ -524,12 +524,12 @@ shiny_studies_named_choices <- function(pairs) {
     return(character(0))
   }
   vals <- vapply(pairs, function(x) {
-    as.character(x$value[[1]] %||% x$value %||% "")
+    as.character(x$value[[1]] %|na|% x$value %|na|% "")
   }, character(1))
   labs <- vapply(pairs, function(x) {
-    lab <- as.character(x$label[[1]] %||% x$label %||% "")
+    lab <- as.character(x$label[[1]] %|na|% x$label %|na|% "")
     if (!nzchar(lab)) {
-      lab <- as.character(x$value[[1]] %||% x$value %||% "")
+      lab <- as.character(x$value[[1]] %|na|% x$value %|na|% "")
     }
     lab
   }, character(1))
@@ -542,8 +542,8 @@ shiny_studies_named_choices <- function(pairs) {
 #' @return Named character vector.
 #' @keywords internal
 shiny_studies_select_choices <- function(cache) {
-  ui <- cache$ui %||% NULL
-  baked <- shiny_studies_named_choices(ui$select_choices %||% list())
+  ui <- cache$ui %|na|% NULL
+  baked <- shiny_studies_named_choices(ui$select_choices %|na|% list())
   if (length(baked)) {
     return(baked)
   }
@@ -556,8 +556,8 @@ shiny_studies_select_choices <- function(cache) {
 #' @return Named character vector.
 #' @keywords internal
 shiny_studies_collection_choices <- function(cache) {
-  ui <- cache$ui %||% NULL
-  baked <- shiny_studies_named_choices(ui$collection_choices %||% list())
+  ui <- cache$ui %|na|% NULL
+  baked <- shiny_studies_named_choices(ui$collection_choices %|na|% list())
   if (length(baked)) {
     return(baked)
   }
@@ -572,7 +572,7 @@ shiny_studies_notes_from_meta <- function(meta) {
   if (is.null(meta) || !is.list(meta)) {
     return(notes)
   }
-  stub_notes <- meta$notes %||% NULL
+  stub_notes <- meta$notes %|na|% NULL
   if (is.list(stub_notes)) {
     notes$data_unavailable <- isTRUE(stub_notes$data_unavailable)
     notes$missing_engine <- isTRUE(stub_notes$missing_engine)
@@ -591,7 +591,7 @@ shiny_studies_notes_from_meta <- function(meta) {
 #' Whether an audit skip / error snippet is a data-unavailable reason
 #' @noRd
 audit_reason_is_data_unavailable <- function(reason) {
-  txt <- as.character(reason[[1]] %||% reason %||% "")
+  txt <- as.character(reason[[1]] %|na|% reason %|na|% "")
   if (!nzchar(txt)) {
     return(FALSE)
   }
@@ -628,9 +628,9 @@ shiny_studies_gap_map_from_audit <- function(registry_root = NULL) {
   }
   for (i in seq_len(nrow(skipped))) {
     row <- skipped[i, , drop = FALSE]
-    key <- trimws(as.character(row$doi[[1]] %||% ""))
+    key <- trimws(as.character(row$doi[[1]] %|na|% ""))
     if (!nzchar(key)) {
-      key <- trimws(as.character(row$folder[[1]] %||% row$handle[[1]] %||% ""))
+      key <- trimws(as.character(row$folder[[1]] %|na|% row$handle[[1]] %|na|% ""))
     }
     if (!nzchar(key)) {
       next
@@ -640,12 +640,12 @@ shiny_studies_gap_map_from_audit <- function(registry_root = NULL) {
     }
     reason <- ""
     if ("error_snippet" %in% names(row)) {
-      reason <- as.character(row$error_snippet[[1]] %||% "")
+      reason <- as.character(row$error_snippet[[1]] %|na|% "")
     }
     if (!nzchar(reason) && "skip_reason" %in% names(row)) {
-      reason <- as.character(row$skip_reason[[1]] %||% "")
+      reason <- as.character(row$skip_reason[[1]] %|na|% "")
     }
-    cur <- out[[key]] %||% list(data_unavailable = FALSE, missing_engine = FALSE)
+    cur <- out[[key]] %|na|% list(data_unavailable = FALSE, missing_engine = FALSE)
     if (audit_reason_is_data_unavailable(reason)) {
       cur$data_unavailable <- TRUE
     }
@@ -682,16 +682,16 @@ shiny_studies_related_records <- function(keys, direction, index) {
   items <- resolve_related_studies(keys, direction = direction, index = index)
   lapply(items, function(item) {
     list(
-      key = as.character(item$key %||% ""),
-      title = as.character(item$title %||% item$label %||% ""),
-      doi = as.character(item$doi %||% ""),
-      repo = as.character(item$repo %||% ""),
+      key = as.character(item$key %|na|% ""),
+      title = as.character(item$title %|na|% item$label %|na|% ""),
+      doi = as.character(item$doi %|na|% ""),
+      repo = as.character(item$repo %|na|% ""),
       href = {
-        h <- item$href %||% NA_character_
+        h <- item$href %|na|% NA_character_
         if (length(h) != 1L || is.na(h)) "" else as.character(h)
       },
       in_registry = isTRUE(item$in_registry),
-      label = as.character(item$label %||% item$title %||% item$key %||% "")
+      label = as.character(item$label %|na|% item$title %|na|% item$key %|na|% "")
     )
   })
 }
@@ -730,7 +730,7 @@ shiny_studies_record_from_row <- function(
 
   languages <- shiny_studies_languages_vec(index_row_field(row, "languages", ""))
   if (length(languages) == 0L && is.list(meta)) {
-    languages <- shiny_studies_languages_vec(meta$languages %||% character(0))
+    languages <- shiny_studies_languages_vec(meta$languages %|na|% character(0))
   }
   engines <- shiny_studies_engine_flags(languages)
   if (!any(unlist(engines))) {
@@ -745,7 +745,7 @@ shiny_studies_record_from_row <- function(
   )
   if (length(collections) == 0L && is.list(meta)) {
     collections <- shiny_studies_collections_vec(
-      meta$collections %||% meta$paper$collections %||% character(0)
+      meta$collections %|na|% meta$paper$collections %|na|% character(0)
     )
   }
 
@@ -784,7 +784,7 @@ shiny_studies_record_from_row <- function(
   paper_study_url <- ""
   source_repositories <- character(0)
   if (is.list(meta) && is.list(meta$paper)) {
-    paper_study_url <- trimws(as.character(meta$paper$study_url %||% ""))
+    paper_study_url <- trimws(as.character(meta$paper$study_url %|na|% ""))
     source_repositories <- paper_source_repositories(paper = meta$paper)
   }
   if (!nzchar(study_url) && nzchar(paper_study_url)) {
@@ -911,10 +911,10 @@ build_shiny_studies_cache <- function(
   # Alphabetical by citation surname / year / title (Studies table order)
   ord <- order(
     vapply(studies, function(s) {
-      first_author_family(s$authors %||% "")
+      first_author_family(s$authors %|na|% "")
     }, character(1)),
-    vapply(studies, function(s) as.character(s$year %||% ""), character(1)),
-    vapply(studies, function(s) as.character(s$title %||% ""), character(1))
+    vapply(studies, function(s) as.character(s$year %|na|% ""), character(1)),
+    vapply(studies, function(s) as.character(s$title %|na|% ""), character(1))
   )
   studies <- studies[ord]
 
@@ -1014,7 +1014,7 @@ load_shiny_studies_cache <- function(registry_root = NULL, force = FALSE) {
     )
     if (!is.null(cache)) {
       source <- url
-      mtime <- as.character(cache$generated_at %||% "")
+      mtime <- as.character(cache$generated_at %|na|% "")
     }
   }
 
@@ -1062,7 +1062,7 @@ studies_table_data <- function(cache, collection = NULL, local_keys = NULL) {
     return(list())
   }
 
-  want <- trimws(as.character(collection %||% ""))
+  want <- trimws(as.character(collection %|na|% ""))
   if (
     !nzchar(want) ||
       identical(want, "__all_studies__") ||
@@ -1075,7 +1075,7 @@ studies_table_data <- function(cache, collection = NULL, local_keys = NULL) {
     identical(want, SHINY_STUDIES_LOCAL_COLLECTION) ||
       identical(tolower(want), "local")
   ) {
-    keys <- unique(trimws(as.character(local_keys %||% character(0))))
+    keys <- unique(trimws(as.character(local_keys %|na|% character(0))))
     keys <- keys[nzchar(keys)]
     if (!length(keys)) {
       return(list())
@@ -1092,10 +1092,10 @@ studies_table_data <- function(cache, collection = NULL, local_keys = NULL) {
     keys_all <- unique(c(keys, keys_norm))
     return(Filter(function(s) {
       candidates <- unique(c(
-        as.character(s$key %||% ""),
-        as.character(s$doi %||% ""),
-        as.character(s$handle %||% ""),
-        as.character(s$folder %||% "")
+        as.character(s$key %|na|% ""),
+        as.character(s$doi %|na|% ""),
+        as.character(s$handle %|na|% ""),
+        as.character(s$folder %|na|% "")
       ))
       candidates <- candidates[nzchar(candidates)]
       any(candidates %in% keys_all)
@@ -1103,7 +1103,7 @@ studies_table_data <- function(cache, collection = NULL, local_keys = NULL) {
   }
 
   Filter(function(s) {
-    cols <- shiny_studies_collections_vec(s$collections %||% character(0))
+    cols <- shiny_studies_collections_vec(s$collections %|na|% character(0))
     want %in% cols
   }, studies)
 }
@@ -1139,8 +1139,8 @@ shiny_studies_as_index_df <- function(cache) {
     )))
   }
   rows <- lapply(studies, function(s) {
-    engines <- s$engines %||% list()
-    langs <- shiny_studies_languages_vec(s$languages %||% character(0))
+    engines <- s$engines %|na|% list()
+    langs <- shiny_studies_languages_vec(s$languages %|na|% character(0))
     if (!length(langs)) {
       langs <- c(
         if (isTRUE(engines$r)) "r",
@@ -1151,30 +1151,30 @@ shiny_studies_as_index_df <- function(cache) {
       langs <- unlist(langs)
     }
     data.frame(
-      folder = as.character(s$folder %||% ""),
-      handle = as.character(s$handle %||% s$folder %||% ""),
-      doi = as.character(s$doi %||% ""),
-      title = as.character(s$title %||% ""),
-      journal = as.character(s$journal %||% ""),
-      year = as.character(s$year %||% ""),
-      authors = as.character(s$authors %||% ""),
-      repo = as.character(s$repo %||% ""),
+      folder = as.character(s$folder %|na|% ""),
+      handle = as.character(s$handle %|na|% s$folder %|na|% ""),
+      doi = as.character(s$doi %|na|% ""),
+      title = as.character(s$title %|na|% ""),
+      journal = as.character(s$journal %|na|% ""),
+      year = as.character(s$year %|na|% ""),
+      authors = as.character(s$authors %|na|% ""),
+      repo = as.character(s$repo %|na|% ""),
       collections = paste(
-        shiny_studies_collections_vec(s$collections %||% character(0)),
+        shiny_studies_collections_vec(s$collections %|na|% character(0)),
         collapse = "|"
       ),
-      maintainer_name = as.character(s$maintainer_name %||% ""),
-      maintainer_email = as.character(s$maintainer_email %||% ""),
+      maintainer_name = as.character(s$maintainer_name %|na|% ""),
+      maintainer_email = as.character(s$maintainer_email %|na|% ""),
       languages = paste(langs, collapse = ";"),
-      article_url = as.character(s$article_url %||% ""),
+      article_url = as.character(s$article_url %|na|% ""),
       related_upstream = encode_related_keys(
-        vapply(s$related_upstream %||% list(), function(x) {
-          as.character(x$key %||% "")
+        vapply(s$related_upstream %|na|% list(), function(x) {
+          as.character(x$key %|na|% "")
         }, character(1))
       ),
       related_downstream = encode_related_keys(
-        vapply(s$related_downstream %||% list(), function(x) {
-          as.character(x$key %||% "")
+        vapply(s$related_downstream %|na|% list(), function(x) {
+          as.character(x$key %|na|% "")
         }, character(1))
       ),
       data_unavailable = isTRUE(s$notes$data_unavailable),
@@ -1188,7 +1188,7 @@ shiny_studies_as_index_df <- function(cache) {
 #' Look up one study record in the Shiny Studies cache by DOI / handle / folder
 #' @noRd
 shiny_studies_find <- function(cache, key) {
-  key <- trimws(as.character(key %||% ""))
+  key <- trimws(as.character(key %|na|% ""))
   if (!nzchar(key)) {
     return(NULL)
   }
@@ -1200,10 +1200,10 @@ shiny_studies_find <- function(cache, key) {
   studies <- studies_table_data(cache)
   for (s in studies) {
     candidates <- c(
-      as.character(s$key %||% ""),
-      as.character(s$doi %||% ""),
-      as.character(s$handle %||% ""),
-      as.character(s$folder %||% "")
+      as.character(s$key %|na|% ""),
+      as.character(s$doi %|na|% ""),
+      as.character(s$handle %|na|% ""),
+      as.character(s$folder %|na|% "")
     )
     candidates <- unique(candidates[nzchar(candidates)])
     if (key %in% candidates || key_norm %in% candidates) {

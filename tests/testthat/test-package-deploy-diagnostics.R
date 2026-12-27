@@ -18,7 +18,7 @@ test_that("package_deploy_diagnostics detects deploy bundle stamp", {
   save_local_shiny(dest)
   out <- package_deploy_diagnostics(dest, print = FALSE)
   expect_equal(out$deploy_dir, normalizePath(dest, winslash = "/", mustWork = FALSE))
-  expect_true(nzchar(out$app_sha %||% ""))
+  expect_true(nzchar(out$app_sha %|na|% ""))
   expect_false(isTRUE(out$app_stale))
 })
 
@@ -34,7 +34,7 @@ test_that("write_shiny_deploy_options stamps version and library path", {
   expect_true(any(grepl("^# Deploy stamp:", lines)))
   expect_true(any(grepl("replicate_shiny.deploy_pkg_version", lines, fixed = TRUE)))
   expect_true(any(grepl("replicate_shiny.deploy_lib", lines, fixed = TRUE)))
-  expect_true(any(grepl(info$bundled_sha %||% "", lines, fixed = TRUE)))
+  expect_true(any(grepl(info$bundled_sha %|na|% "", lines, fixed = TRUE)))
 })
 
 test_that("package_deploy_diagnostics ignores legacy RemoteSha deploy stamp mismatch", {
@@ -45,7 +45,7 @@ test_that("package_deploy_diagnostics ignores legacy RemoteSha deploy stamp mism
 
   info <- package_build_info("replicateEverything")
   bundled <- info$bundled_sha
-  skip_if_not(nzchar(bundled %||% ""))
+  skip_if_not(nzchar(bundled %|na|% ""))
 
   writeLines("abc9999", file.path(dest, "BUNDLE_SHA"), useBytes = TRUE)
   writeLines(

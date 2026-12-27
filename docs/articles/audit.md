@@ -31,10 +31,14 @@ Key behaviour:
   estimates to published benchmarks in `truth/<id>.csv` (or the yaml
   `truth:` path). See the [Folder replication
   checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.html#substantive-published-value-checks).
-  Failures appear as `[substantive]` in the printed summary. After
-  upserting `audit_jobs.csv`, the audit **rewrites** each audited
+  A missing check on a table or figure **fails closed** unless yaml sets
+  `substantive_check: skip`. Coppock-style
+  `tests/substantive/ground_truth.R` layouts keep missing figure checks
+  unchecked. Failures appear as `[substantive]` in the printed summary.
+  After upserting `audit_jobs.csv`, the audit **rewrites** each audited
   study’s `registry/exhibit_toc/<folder>.json` so Shiny blue ticks
-  (`verified` / `substantive_ok`) refresh without a separate bake.
+  (`verified` / `substantive_ok`) refresh without a separate bake. Shiny
+  also shows last-checked dates from the jobs store.
 - **Related studies** are compiled when the registry index is rebuilt
   (\[refresh_registry()\] / internal index build): upstream from
   `paper.related` / `paper.extends`, downstream by reversing those
@@ -171,12 +175,13 @@ generated from `audit_everything.qmd`. After a successful registry store
 write — including a partial DOI audit — the package recompiles that HTML
 with `refresh: false`, so the render does not start a second live audit.
 If Quarto is missing, the audit still succeeds and a warning is printed.
+
 The HTML is generated, not hand-edited. A stale HTML date versus
 `last_checked_at` in `audit_jobs.csv` means the recompile hook failed.
 
 ``` r
 
-# Live audit from R; the store write recompiles docs/audit_everything.html
+# Live audit from R; store write recompiles the HTML
 audit <- audit_everything(patience = 20)
 
 # HTML only, from saved jobs / RDS (no live run).
@@ -185,7 +190,6 @@ audit <- audit_everything(patience = 20)
 # copy into docs/ (GitHub Pages publishes docs/ at the site root).
 #   quarto render audit_everything.qmd -P refresh:false
 #   copy audit_everything.html docs/audit_everything.html
-#   then delete the root leftover audit_everything.html
 quarto::quarto_render(
   audit_everything_qmd(),
   execute_params = list(refresh = FALSE)
@@ -202,7 +206,7 @@ Registry jobs feed the prebuilt exhibit TOC at
 |----|----|----|
 | Green | `build_ok` | Runnable audit passed (not timed out) |
 | Blue | `verified` ← `substantive_ok` | ≥1 published-value claim checked and all matched |
-| Muted | `NA` | No substantive script for that step, or not yet checked |
+| Muted | `NA` | Not yet checked, or a Coppock-style layout that leaves a missing figure check unchecked |
 
 Partial truth coverage is enough for a blue tick on that exhibit.
 Details and contributor layout: [Folder replication checklist —
@@ -304,7 +308,7 @@ results <- audit$results
 
 ``` r
 
-attempted <- sm$runs - (sm$skipped %||% 0L)
+attempted <- sm$runs - (sm$skipped %|na|% 0L)
 if (attempted > 0) {
   pct <- round(100 * sm$success / attempted, 1)
   cat(sprintf("**Pass rate (excluding skipped):** %s%%\n", pct))
@@ -602,10 +606,7 @@ file.copy(
   overwrite = TRUE
 )
 
-# Full HTML report: quarto render audit_everything.qmd -P refresh:false
-# then copy audit_everything.html to docs/audit_everything.html
-# and delete the root leftover audit_everything.html
-# (do not use --output-dir docs; that wipes docs/index.html)
+# Full HTML report: quarto render audit_everything.qmd (in the registry repo)
 ```
 
 After adding or updating registry stubs, maintainers typically run

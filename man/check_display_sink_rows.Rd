@@ -21,7 +21,7 @@ gitignored). Other transform steps with displayable \code{outputs:}
 (html/png/rds/svg/xlsx/csv/dta) must have those files on disk. Marker-only
 prep sinks (\code{.done}) are summarized in Display without a separate
 html/png. Inherited steps are checked against the parent study root (or
-pass when the parent is not local) — extensions must not commit parent
+pass when the parent is not local) -- extensions must not commit parent
 prep sinks.
 }
 \keyword{internal}

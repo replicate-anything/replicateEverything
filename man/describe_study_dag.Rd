@@ -35,7 +35,7 @@ st <- get_study("10.1017/S0003055403000534")
 describe_study_dag(st$doi)
 
 # setwd() to a checked-out study repo (or open its RStudio project) and
-# sanity-check the parsed DAG without any registry — no DOI needed.
+# sanity-check the parsed DAG without any registry -- no DOI needed.
 setwd("path/to/rep-my-study")
 describe_study_dag()
 describe_study_dag("local")

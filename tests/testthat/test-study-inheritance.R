@@ -351,8 +351,8 @@ test_that("artifact_lookup_candidates for inherited prep uses parent paths", {
   prep <- find_replication_entry(meta, "analysis_data")
   expect_true(is_inherited_step(prep))
   run_ctx <- step_run_context(prep, meta, ctx)
-  expect_true(grepl("rep-base-disp", run_ctx$local_root %||% ""))
-  expect_true(grepl("rep-base-disp", run_ctx$base_url %||% ""))
+  expect_true(grepl("rep-base-disp", run_ctx$local_root %|na|% ""))
+  expect_true(grepl("rep-base-disp", run_ctx$base_url %|na|% ""))
 
   # Direct candidate construction mirrors artifact_lookup_candidates routing.
   cands <- character(0)

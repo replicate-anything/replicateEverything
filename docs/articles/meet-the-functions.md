@@ -156,7 +156,12 @@ run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = T
 
 To reproduce an entire paper, set `what = "everything"`. The function
 runs every logical replication group (R by default where both engines
-exist).
+exist) and executes each shared ancestor once. When `language` is
+omitted,
+[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
+/
+[`render_replication()`](https://replicate-anything.github.io/replicateEverything/reference/render_replication.md)
+infer the step engine, so a bilingual R table does not require Stata.
 
 ``` r
 
@@ -202,7 +207,8 @@ run_shiny_app()
 
 [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
 copies `app.R` and assets into a directory for Shiny Server (it never
-overwrites an existing `local.R`).
+overwrites an existing `local.R`). Public deploys default to
+display-only (`live_run = FALSE`).
 
 ``` r
 
@@ -238,14 +244,18 @@ and clones study materials on demand.
 
 ### Maintainer setup (dependencies)
 
-Live Run and Shiny **probe** dependencies only. Maintainers install once
-with:
+Display,
+[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
+Live Run, and Shiny **probe** dependencies only. Maintainers install
+once with:
 
 ``` r
 
 check_study_compatibility("10.1017/S0003055426101749")
 install_dependencies("10.1017/S0003055426101749")
 install_dependencies("everywhere")                  # every study in the registry
+install_dependencies("everywhere", engines = "r")   # R packages only
 ```
 
 Build display outputs with \[build_study_outputs()\]. Full details:
@@ -333,7 +343,8 @@ registers with
 Do not ship
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-`load_artifact()`, or
+[`load_artifact()`](https://replicate-anything.github.io/replicateEverything/reference/load_artifact.md),
+or
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
 in the study — those verbs live only in **replicateEverything**.
 

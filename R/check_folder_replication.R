@@ -57,10 +57,10 @@ check_folder_replication <- function(
       class = c("folder_replication_check", "replication_check", "list")
     ))
   }
-  if (!is.null(meta$paper$extends %||% meta$extends)) {
+  if (!is.null(meta$paper$extends %|na|% meta$extends)) {
     meta <- tryCatch(
       merge_extended_study_meta(meta, paper_context(
-        meta$paper$study_handle %||% meta$paper$doi %||% basename(study_root)
+        meta$paper$study_handle %|na|% meta$paper$doi %|na|% basename(study_root)
       )),
       error = function(e) {
         checks <<- bind_check_results(
@@ -76,7 +76,7 @@ check_folder_replication <- function(
     check_result("replication_yml", TRUE, "Found replication.yml")
   )
 
-  paper <- meta$paper %||% list()
+  paper <- meta$paper %|na|% list()
   doi_ok <- !is.null(paper$doi) && nzchar(as.character(paper$doi[[1]]))
   handle_ok <- !is.null(paper$study_handle) && nzchar(as.character(paper$study_handle[[1]]))
   if (!doi_ok && !handle_ok) {
@@ -135,7 +135,7 @@ check_folder_replication <- function(
   display_reps <- folder_display_replications(meta)
   if (study_has_extension(meta)) {
     display_reps <- display_reps[vapply(display_reps, function(rep) {
-      code_rel <- as.character(rep$code[[1]] %||% "")
+      code_rel <- as.character(rep$code[[1]] %|na|% "")
       if (!nzchar(code_rel)) {
         return(FALSE)
       }
@@ -158,7 +158,7 @@ check_folder_replication <- function(
     rid <- rep$id
     missing <- character(0)
     for (field in c("id", "type", "code")) {
-      val <- rep[[field]] %||% NULL
+      val <- rep[[field]] %|na|% NULL
       if (is.null(val) || !nzchar(as.character(val[[1]]))) {
         missing <- c(missing, field)
       }

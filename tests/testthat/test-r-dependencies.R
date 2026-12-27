@@ -119,7 +119,7 @@ test_that("confirm_and_install_non_cran_r installs after interactive yes", {
   install_calls <- character(0)
   local_mocked_bindings(
     run_non_cran_r_install = function(spec) {
-      install_calls <<- c(install_calls, spec$github %||% spec$url)
+      install_calls <<- c(install_calls, spec$github %|na|% spec$url)
       invisible(TRUE)
     },
     .package = "replicateEverything"

@@ -17,7 +17,7 @@ Character vector of section titles (may be length 0; may include
 Reads optional root \code{sidebar:} from \code{replication.yml}. Each
 entry is a section heading string (e.g. \code{"SI Figures"}) or the
 reserved \code{"Steps"} token for the prep/transform block. Empty when
-omitted — Shiny then uses legacy type-run-length headings unless steps
+omitted -- Shiny then uses legacy type-run-length headings unless steps
 declare \code{family:}.
 }
 \keyword{internal}

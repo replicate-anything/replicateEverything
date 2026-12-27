@@ -39,7 +39,7 @@ via \code{\link[=build_registry_index]{build_registry_index()}}. Prefer the publ
 point for validate-then-sync.
 }
 \details{
-Stub and index files belong in the \strong{registry} repository only — not in the
+Stub and index files belong in the \strong{registry} repository only -- not in the
 study repo.
 }
 \keyword{internal}

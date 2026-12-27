@@ -12,7 +12,7 @@
 #'   \code{<table class="replication-table">}.
 #' @keywords internal
 latex_tabular_to_html <- function(tex, title = NULL) {
-  tex <- as.character(tex[[1]] %||% tex)
+  tex <- as.character(tex[[1]] %|na|% tex)
   if (!nzchar(tex)) {
     return('<p class="text-muted">No LaTeX table content.</p>')
   }
@@ -37,7 +37,7 @@ latex_tabular_to_html <- function(tex, title = NULL) {
     parts <- c(parts, paste0("<h3>", html_escape_text(as.character(title_use)[1]), "</h3>"))
   }
   if (!is.null(caption) && nzchar(caption) &&
-      !identical(trimws(caption), trimws(as.character(title_use %||% "")))) {
+      !identical(trimws(caption), trimws(as.character(title_use %|na|% "")))) {
     parts <- c(
       parts,
       paste0("<p class=\"text-muted\">", html_escape_text(caption), "</p>")
@@ -158,7 +158,7 @@ latex_split_cells <- function(row) {
 
 #' @keywords internal
 latex_split_on_token <- function(text, token) {
-  text <- as.character(text %||% "")
+  text <- as.character(text %|na|% "")
   n <- nchar(text)
   if (n < 1L) {
     return(character(0))
@@ -197,7 +197,7 @@ latex_split_on_token <- function(text, token) {
 
 #' @keywords internal
 latex_cell_to_html <- function(cell) {
-  cell <- trimws(as.character(cell %||% ""))
+  cell <- trimws(as.character(cell %|na|% ""))
   colspan <- 1L
   align <- NULL
 
@@ -226,7 +226,7 @@ latex_cell_to_html <- function(cell) {
     } else if (grepl("l", spec, fixed = TRUE)) {
       align <- "left"
     }
-    cell <- content %||% ""
+    cell <- content %|na|% ""
   }
 
   inner <- latex_inline_to_html(cell)
@@ -244,7 +244,7 @@ latex_cell_to_html <- function(cell) {
 #' Light inline LaTeX -> HTML (escape text; keep italics/bold).
 #' @keywords internal
 latex_inline_to_html <- function(text) {
-  text <- as.character(text %||% "")
+  text <- as.character(text %|na|% "")
   if (!nzchar(text)) {
     return("")
   }
@@ -254,13 +254,13 @@ latex_inline_to_html <- function(text) {
   n <- nchar(text)
   while (i <= n) {
     if (i + 7L <= n && substr(text, i, i + 7L) == "\\textit{") {
-      content <- latex_read_braced(text, i + 7L) %||% ""
+      content <- latex_read_braced(text, i + 7L) %|na|% ""
       out <- paste0(out, "<em>", latex_inline_to_html(content), "</em>")
       i <- i + 8L + nchar(content) + 1L
       next
     }
     if (i + 7L <= n && substr(text, i, i + 7L) == "\\textbf{") {
-      content <- latex_read_braced(text, i + 7L) %||% ""
+      content <- latex_read_braced(text, i + 7L) %|na|% ""
       out <- paste0(out, "<strong>", latex_inline_to_html(content), "</strong>")
       i <- i + 8L + nchar(content) + 1L
       next
@@ -276,7 +276,7 @@ latex_inline_to_html <- function(text) {
         cmd_len <- as.integer(attr(m, "match.length"))
         j <- i + 1L + cmd_len
         if (j <= n && substr(text, j, j) == "{") {
-          content <- latex_read_braced(text, j) %||% ""
+          content <- latex_read_braced(text, j) %|na|% ""
           out <- paste0(out, latex_inline_to_html(content))
           i <- j + nchar(content) + 2L
           next

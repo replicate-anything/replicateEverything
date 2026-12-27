@@ -128,8 +128,8 @@ print.validate_outputs_result <- function(x, ...) {
   if (is.data.frame(items) && nrow(items) > 0L) {
     for (i in seq_len(nrow(items))) {
       mark <- if (isTRUE(items$passed[[i]])) "[ok]" else "[x]"
-      path_bit <- as.character(items$path[[i]] %||% "")
-      msg <- as.character(items$message[[i]] %||% "")
+      path_bit <- as.character(items$path[[i]] %|na|% "")
+      msg <- as.character(items$message[[i]] %|na|% "")
       detail <- if (nzchar(path_bit)) {
         if (nzchar(msg) && !identical(msg, path_bit)) {
           paste0(path_bit, " (", msg, ")")
@@ -155,9 +155,9 @@ print.validate_outputs_result <- function(x, ...) {
 validate_outputs_item <- function(id, path = NA_character_, message = "present") {
   data.frame(
     id = as.character(id),
-    path = as.character(path %||% NA_character_),
+    path = as.character(path %|na|% NA_character_),
     passed = TRUE,
-    message = as.character(message %||% "present"),
+    message = as.character(message %|na|% "present"),
     stringsAsFactors = FALSE
   )
 }
@@ -191,7 +191,7 @@ validate_single_output <- function(doi, what, repo = NULL, folder = NULL, langua
       what = what,
       items = validate_outputs_item(
         what,
-        path = pkg_path %||% NA_character_,
+        path = pkg_path %|na|% NA_character_,
         message = "package artifact available"
       )
     ))
@@ -251,14 +251,14 @@ step_exempt_from_display_sink <- function(entry) {
   if (is.null(entry) || !is.list(entry)) {
     return(FALSE)
   }
-  if (isTRUE(entry$incomplete %||% FALSE)) {
+  if (isTRUE(entry$incomplete %|na|% FALSE)) {
     return(TRUE)
   }
-  if (nzchar(as.character(step_data_unavailable(entry) %||% ""))) {
+  if (nzchar(as.character(step_data_unavailable(entry) %|na|% ""))) {
     return(TRUE)
   }
   req <- tolower(trimws(as.character(
-    entry$requires_engine[[1]] %||% entry$requires_engine %||% ""
+    entry$requires_engine[[1]] %|na|% entry$requires_engine %|na|% ""
   )))
   nzchar(req) && !req %in% c("r", "stata", "python", "dataverse")
 }
@@ -285,8 +285,8 @@ check_display_sink_rows <- function(meta, study_root) {
     return(checks)
   }
   for (entry in entries) {
-    rid <- as.character(entry$id[[1]] %||% entry$id %||% "")
-    if (!nzchar(rid) || identical(as.character(entry$type %||% ""), "format")) {
+    rid <- as.character(entry$id[[1]] %|na|% entry$id %|na|% "")
+    if (!nzchar(rid) || identical(as.character(entry$type %|na|% ""), "format")) {
       next
     }
     if (step_exempt_from_display_sink(entry)) {
@@ -317,21 +317,21 @@ check_display_sink_rows <- function(meta, study_root) {
     } else {
       sink_root <- study_root
     }
-    rtype <- tolower(as.character(entry$type %||% ""))
+    rtype <- tolower(as.character(entry$type %|na|% ""))
     if (rtype %in% c("table", "figure")) {
       # Already covered by artifact_* checks; skip duplicate.
       next
     }
     if (is_dataverse_file_access_prep_step(entry, meta = meta) ||
-        is_dataverse_replication(entry, meta$paper %||% NULL)) {
+        is_dataverse_replication(entry, meta$paper %|na|% NULL)) {
       entries_dv <- tryCatch(
         dataverse_access_step_entries(entry, meta = meta),
         error = function(e) list()
       )
       ok <- length(entries_dv) > 0L &&
         all(vapply(entries_dv, function(e) {
-          nzchar(as.character(e$id %||% e$file_id %||% e$url %||% "")) &&
-            nzchar(as.character(e$path %||% ""))
+          nzchar(as.character(e$id %|na|% e$file_id %|na|% e$url %|na|% "")) &&
+            nzchar(as.character(e$path %|na|% ""))
         }, logical(1)))
       checks <- bind_check_results(
         checks,
@@ -364,7 +364,7 @@ check_display_sink_rows <- function(meta, study_root) {
     }
     outs <- character(0)
     if (!is.null(entry$outputs) && length(entry$outputs)) {
-      outs <- vapply(entry$outputs, function(x) as.character(x[[1]] %||% x), character(1))
+      outs <- vapply(entry$outputs, function(x) as.character(x[[1]] %|na|% x), character(1))
       outs <- outs[nzchar(outs)]
     }
     displayable <- outs[grepl(displayable_output_ext_regex(), outs, ignore.case = TRUE)]
@@ -610,7 +610,7 @@ validate_outputs <- function(
     }
     paper <- meta$paper
     study_doi <- study_lookup_from_paper(paper)
-    study_folder <- if (!is.null(paper$doi) && nzchar(as.character(paper$doi[[1]] %||% ""))) {
+    study_folder <- if (!is.null(paper$doi) && nzchar(as.character(paper$doi[[1]] %|na|% ""))) {
       doi_to_registry_folder(study_doi)
     } else {
       registry_folder_from_paper(paper)

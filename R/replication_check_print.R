@@ -32,7 +32,7 @@ print_replication_check <- function(x, label = "study") {
     return(invisible(x))
   }
   cat(if (isTRUE(x$ok)) "PASS" else "FAIL", " - ", label, " replication checklist\n", sep = "")
-  path <- x$study_path %||% x$package_path %||% NA_character_
+  path <- x$study_path %|na|% x$package_path %|na|% NA_character_
   if (!is.null(path) && length(path) == 1L && !is.na(path) && nzchar(path)) {
     cat("Location:", path, "\n")
   }
@@ -53,7 +53,7 @@ print_replication_check <- function(x, label = "study") {
 #' @return List of class \code{check_and_bake_toc}.
 #' @keywords internal
 check_and_bake_toc <- function(result) {
-  checks <- result$checks %||% NULL
+  checks <- result$checks %|na|% NULL
   if (!is.data.frame(checks) || nrow(checks) < 1L) {
     toc <- list(
       ok = isTRUE(result$ok),
@@ -62,15 +62,15 @@ check_and_bake_toc <- function(result) {
       n_total = 0L,
       failed = character(0),
       study_path = as.character(
-        result$study_path %||% result$package_path %||% ""
+        result$study_path %|na|% result$package_path %|na|% ""
       ),
-      folder = as.character(result$folder %||% "")
+      folder = as.character(result$folder %|na|% "")
     )
     return(structure(toc, class = c("check_and_bake_toc", "list")))
   }
-  passed <- as.logical(checks$passed %||% FALSE)
+  passed <- as.logical(checks$passed %|na|% FALSE)
   passed[is.na(passed)] <- FALSE
-  failed_names <- as.character(checks$check[!passed] %||% character(0))
+  failed_names <- as.character(checks$check[!passed] %|na|% character(0))
   toc <- list(
     ok = isTRUE(result$ok) || (length(failed_names) == 0L && all(passed)),
     n_pass = as.integer(sum(passed)),
@@ -78,9 +78,9 @@ check_and_bake_toc <- function(result) {
     n_total = as.integer(nrow(checks)),
     failed = failed_names,
     study_path = as.character(
-      result$study_path %||% result$package_path %||% ""
+      result$study_path %|na|% result$package_path %|na|% ""
     ),
-    folder = as.character(result$folder %||% "")
+    folder = as.character(result$folder %|na|% "")
   )
   structure(toc, class = c("check_and_bake_toc", "list"))
 }
@@ -96,19 +96,19 @@ format_check_and_bake_toc <- function(toc) {
     sprintf(
       "check_and_bake TOC: %s (%s/%s passed)",
       status,
-      as.integer(toc$n_pass %||% 0L),
-      as.integer(toc$n_total %||% 0L)
+      as.integer(toc$n_pass %|na|% 0L),
+      as.integer(toc$n_total %|na|% 0L)
     )
   )
-  path <- as.character(toc$study_path %||% "")
+  path <- as.character(toc$study_path %|na|% "")
   if (nzchar(path)) {
     lines <- c(lines, paste0("location: ", path))
   }
-  folder <- as.character(toc$folder %||% "")
+  folder <- as.character(toc$folder %|na|% "")
   if (nzchar(folder)) {
     lines <- c(lines, paste0("folder: ", folder))
   }
-  failed <- as.character(toc$failed %||% character(0))
+  failed <- as.character(toc$failed %|na|% character(0))
   if (length(failed)) {
     lines <- c(lines, paste0("failed: ", paste(failed, collapse = ", ")))
   } else {
@@ -124,7 +124,7 @@ format_check_and_bake_toc <- function(toc) {
 #' @return Path written, or \code{NULL} on skip / failure.
 #' @keywords internal
 write_check_and_bake_toc <- function(toc, study_root) {
-  root <- as.character(study_root %||% "")
+  root <- as.character(study_root %|na|% "")
   if (!nzchar(root) || !dir.exists(root)) {
     return(NULL)
   }
@@ -133,12 +133,12 @@ write_check_and_bake_toc <- function(toc, study_root) {
   path <- file.path(out_dir, "check_and_bake_toc.json")
   payload <- list(
     ok = isTRUE(toc$ok),
-    n_pass = as.integer(toc$n_pass %||% 0L),
-    n_fail = as.integer(toc$n_fail %||% 0L),
-    n_total = as.integer(toc$n_total %||% 0L),
-    failed = as.list(as.character(toc$failed %||% character(0))),
-    study_path = as.character(toc$study_path %||% ""),
-    folder = as.character(toc$folder %||% ""),
+    n_pass = as.integer(toc$n_pass %|na|% 0L),
+    n_fail = as.integer(toc$n_fail %|na|% 0L),
+    n_total = as.integer(toc$n_total %|na|% 0L),
+    failed = as.list(as.character(toc$failed %|na|% character(0))),
+    study_path = as.character(toc$study_path %|na|% ""),
+    folder = as.character(toc$folder %|na|% ""),
     generated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   )
   ok <- tryCatch({

@@ -56,8 +56,8 @@ list_replications <- function(
   wrap <- function(x) {
     as_replication_list(
       x,
-      doi = normalize_doi(meta$paper$doi %||% doi),
-      title = as.character(meta$paper$title %||% "")
+      doi = normalize_doi(meta$paper$doi %|na|% doi),
+      title = as.character(meta$paper$title %|na|% "")
     )
   }
 
@@ -146,7 +146,7 @@ list_replications <- function(
         return(wrap(study_reps))
       }
     }
-    if (length(meta$steps %||% list()) == 0L) {
+    if (length(meta$steps %|na|% list()) == 0L) {
       stop(missing_replication_steps_message(meta, ctx), call. = FALSE)
     }
   }
@@ -186,7 +186,7 @@ print.replication_list <- function(x, n = 20, ...) {
   }
 
   rows <- lapply(x, function(entry) {
-    label <- as.character(entry$label %||% entry$description %||% entry$id %||% "")
+    label <- as.character(entry$label %|na|% entry$description %|na|% entry$id %|na|% "")
     if (length(label) > 1L) {
       label <- label[[1]]
     }
@@ -194,8 +194,8 @@ print.replication_list <- function(x, n = 20, ...) {
       label <- paste0(substr(label, 1, 45L), "...")
     }
     data.frame(
-      id = as.character(entry$id %||% ""),
-      type = as.character(entry$type %||% ""),
+      id = as.character(entry$id %|na|% ""),
+      type = as.character(entry$type %|na|% ""),
       engine = replication_engine(entry),
       label = label,
       stringsAsFactors = FALSE
@@ -227,7 +227,7 @@ filter_replication_entries <- function(meta, include = c("display", "pipeline", 
     return(reps[vapply(reps, is_prep_entry, logical(1))])
   }
   reps[vapply(reps, function(x) {
-    type <- tolower(as.character(x$type %||% ""))
+    type <- tolower(as.character(x$type %|na|% ""))
     type %in% c("figure", "table")
   }, logical(1))]
 }
@@ -240,10 +240,10 @@ list_replication_groups_impl <- function(
   language = NULL,
   display_only = TRUE
 ) {
-  entries <- entries %||% collect_replication_entries(meta)
+  entries <- entries %|na|% collect_replication_entries(meta)
   if (display_only) {
     entries <- entries[vapply(entries, function(x) {
-      type <- as.character(x$type %||% "")
+      type <- as.character(x$type %|na|% "")
       type %in% c("figure", "table")
     }, logical(1))]
   }

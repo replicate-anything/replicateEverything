@@ -29,18 +29,26 @@ library(replicateEverything)
 run_shiny_app()
 ```
 
-This launches `inst/shiny` inside the installed package. The app uses
-the installed `replicateEverything` version and does not try to
-reinstall itself from GitHub
-([`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
-sets `replicate_shiny.auto_update_replicate_everything = FALSE`).
+This launches `inst/shiny` inside the installed package. Local
+[`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
+enables Live Run unless the caller sets otherwise. The app uses the
+installed `replicateEverything` version and does not reinstall itself
+from GitHub.
 
-On a bare Shiny Server deploy, auto-update of `replicateEverything`
-defaults to OFF. Opt in at startup with
+Selecting a study loads the registry exhibit TOC (or a local TOC) into
+the sidebar. It does not Display the first exhibit or build the Code
+viewer. Click **Display** to load the saved artifact. Click **Code** to
+open the read-only code viewer.
+
+Shiny auto-update of `replicateEverything` defaults to **OFF**,
+including on a Shiny Server deploy. Hosts that want a startup GitHub
+update must opt in with
 `options(replicate_shiny.auto_update_replicate_everything = TRUE)` or
 the alias `options(replicateEverything.shiny_auto_update = TRUE)`.
-Auto-update never runs from a user request handler. Public deploys also
-default to `live_run = FALSE`.
+Auto-update, when opted in, runs at app startup, never from a user
+request handler.
+[`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
+forces the option off.
 
 For local monorepo development (sibling `registry/` and study packages),
 copy `inst/shiny/local.R.example` to `local.R` in your working directory
@@ -64,9 +72,12 @@ dropdown pins an extra choice at the top: **“📂 Local study (this
 folder): \<title\>”**. Selecting it, or typing `local` into the DOI/path
 field and clicking **Go**, loads that study directly — no registry
 lookup or DOI required. Leaving the DOI/path field blank and clicking
-**Go** does the same thing (defaults to `"local"`). In production
-deployments with no local study checkout, the extra choice is simply
-absent and registry/DOI search is unaffected.
+**Go** does the same thing (defaults to `"local"`). This local-folder
+path is for **local** Shiny
+([`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)).
+Public hosted Shiny opens only registry studies. In production
+deployments with no local study checkout, the extra choice is absent and
+registry/DOI search is unaffected.
 
 ## Option 2: Copy for Shiny Server
 
@@ -94,27 +105,39 @@ updates.
 
 ### Display-only vs Live Run
 
-By default, deployed apps allow **Live Run** (same as local
-[`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)).
-For a public demo that should only show precomputed artifacts, deploy in
-display-only mode:
+Public
+[`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
+defaults to **display-only** (`live_run = FALSE`). The handlers also
+refuse Live Run when that flag is off. Display of baked artifacts still
+works. Local
+[`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
+still enables Live Run unless the caller sets otherwise.
 
 ``` r
 
+save_local_shiny("/srv/shiny/replicate")
+# same as:
 save_local_shiny("/srv/shiny/replicate", live_run = FALSE)
 ```
 
 This writes `deploy-options.R` with
 `options(replicate_shiny.live_run = FALSE)`. The app hides Run buttons
 and shows a grey banner that names the disabled engines
-(`Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps.`). Display of
-baked artifacts still works. Use `live_run = TRUE` (the default) when
-the server should execute replications on demand.
+(`Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps.`).
 
-On a host with R but not Stata or Python (typical WZB deploy), keep Live
-Run on and disable those engines:
+Keep public Live Run off until hosted isolation is in place. If a host
+later opts into Live Run, pass `live_run = TRUE` explicitly:
 
 ``` r
+
+save_local_shiny("/srv/shiny/replicate", live_run = TRUE)
+```
+
+On a host with R but not Stata or Python, Live Run can stay on for R and
+disable the other engines:
+
+``` r
+
 save_local_shiny(
   "/srv/shiny/replicate",
   live_run = TRUE,
@@ -122,12 +145,24 @@ save_local_shiny(
 )
 ```
 
-The grey banner then reads `Live Run on this server is deactivated for Stata and Python steps.` R steps
-keep a normal Run control.
+The grey banner then reads
+`Live Run on this server is deactivated for Stata and Python steps.` R
+steps keep a normal Run control.
 
 For local development, set `options(replicate_shiny.live_run = TRUE)` in
 `local.R` if you copied a display-only deploy bundle but want Live Run
 while developing (see `local.R.example`).
+
+Display,
+[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
+and Live Run do **not** install or upgrade study packages from GitHub.
+Maintainers install with
+[`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
+or `build_study_outputs(install_deps = TRUE)`. Shiny Live Run stays
+**leaf-only**: missing parent sinks fail closed rather than rebuilding
+the DAG. `run_replication(what = "everything")` in R still runs each
+shared ancestor once.
 
 ### Server update workflow
 
@@ -147,9 +182,9 @@ causes of “old code” after `install_github()`:
 4.  **`local.R` devtools::load_all** — if a sibling monorepo checkout
     exists, `local.R` or auto-detection can shadow the installed
     package.
-5.  **Stale GitHub cache** — use
-    `remotes::install_github(..., force = TRUE)` or `upgrade = "always"`
-    when in doubt.
+5.  **Stale GitHub cache** — reinstall `replicateEverything` on the host
+    when the installed package is behind. Study-package GitHub installs
+    (maintainer path only) use `upgrade = "never"`.
 
 **Checklist** (run on the Shiny server as the Shiny service user when
 possible):
@@ -160,7 +195,7 @@ possible):
 .libPaths()
 remotes::install_github(
   "replicate-anything/replicateEverything",
-  upgrade = "always",
+  upgrade = "never",
   force = TRUE
 )
 library(replicateEverything)
@@ -247,8 +282,13 @@ and `remotes::install_github(...)`:
 4.  **Clear stale study cache** when code-link fixes ship:
     `unlink(list.files(tools::R_user_dir("replicateEverything", "cache"), "study-repos", full.names = TRUE), recursive = TRUE)`
     Browser sessions materialize study repos under
-    `.../study-repos/<org_repo>/<ref>/`; sibling monorepo checkouts
-    (from `local.R`) take precedence when present.
+    `.../study-repos/<org_repo>/<sha>/` after the package pins the
+    looked-up commit (`archive/<sha>.zip`). If the remote SHA cannot be
+    verified, the cache is marked unverified. Sibling monorepo checkouts
+    (from `local.R`) take precedence when present. Hosted fetches
+    allowlist HTTPS hosts, reject zip entries that escape the study
+    root, and do not pass GitHub PATs or SSH material into study
+    execution.
 5.  **Optional code-viewer diagnostics:**
     `options(replicate_shiny.debug_code_viewer = TRUE)` in `local.R`
     shows the study root used on the Code tab.
@@ -280,10 +320,11 @@ The Shiny viewer uses the same mapping via
 `result`). Live runs may override `result` with
 `REPLICATE_STATA_RESULT`.
 
-Implementation lives in `R/code_links.R` (`build_code_file_graph()`,
-`render_code_html_with_links()`). A future `code_manifest:` block in
-`replication.yml` may point at Dataverse-hosted scripts (similar to the
-data manifest pattern).
+Implementation lives in `R/code_links.R`
+([`build_code_file_graph()`](https://replicate-anything.github.io/replicateEverything/reference/build_code_file_graph.md),
+[`render_code_html_with_links()`](https://replicate-anything.github.io/replicateEverything/reference/render_code_html_with_links.md)).
+A future `code_manifest:` block in `replication.yml` may point at
+Dataverse-hosted scripts (similar to the data manifest pattern).
 
 **Not yet parsed:** unquoted `do` paths with embedded spaces,
 `` `local' `` / compound double quotes, `source(file.path(...))`, and

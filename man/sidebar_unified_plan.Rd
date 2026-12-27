@@ -30,11 +30,11 @@ legacy \code{Data steps}) marks where the data block appears.
 \details{
 Behavior:
 \itemize{
-\item \code{sidebar:} omitted — legacy: data block first with heading
+\item \code{sidebar:} omitted -- legacy: data block first with heading
 \strong{Data steps}, then exhibit sections.
-\item \code{sidebar:} present with \code{Steps} — data block at that
+\item \code{sidebar:} present with \code{Steps} -- data block at that
 position, heading \strong{Steps}. Empty Steps (no data rows) is omitted.
-\item \code{sidebar:} present without \code{Steps} but data rows exist —
+\item \code{sidebar:} present without \code{Steps} but data rows exist --
 prepend data block at top (heading \strong{Steps}) so exhibit-only
 lists keep the old default.
 }

@@ -2,11 +2,11 @@
 % Please edit documentation in R/dataverse_manifest.R
 \name{run_dataverse_access_step}
 \alias{run_dataverse_access_step}
-\title{Run a Pattern B Dataverse access step (surgical file pulls → outputs/)}
+\title{Run a Pattern B Dataverse access step (surgical file pulls -> outputs/)}
 \usage{
 run_dataverse_access_step(rep, study_root, meta = NULL, force = TRUE)
 }
 \description{
-Run a Pattern B Dataverse access step (surgical file pulls → outputs/)
+Run a Pattern B Dataverse access step (surgical file pulls -> outputs/)
 }
 \keyword{internal}

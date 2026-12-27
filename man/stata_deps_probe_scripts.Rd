@@ -17,6 +17,6 @@ Character vector of absolute paths to probe \code{.do} files.
 \description{
 Studies may declare \code{stata_deps_probe: code/helpers/probe_stata_deps.do}
 in \code{replication.yml}. The probe must exit 0 when dependencies are
-satisfied and non-zero otherwise (check only — no network install).
+satisfied and non-zero otherwise (check only -- no network install).
 }
 \keyword{internal}

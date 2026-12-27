@@ -10,7 +10,7 @@
 #' @return Character vector of normalized language tokens (may be length 1+).
 #' @keywords internal
 step_path_languages <- function(step) {
-  raw <- step$languages %||% NULL
+  raw <- step$languages %|na|% NULL
   if (!is.null(raw) && length(raw) > 0L) {
     parts <- tolower(trimws(as.character(unlist(raw, use.names = FALSE))))
     parts <- parts[nzchar(parts)]
@@ -28,10 +28,10 @@ step_path_languages <- function(step) {
   eng <- tryCatch(
     replication_engine(step),
     error = function(e) {
-      tolower(as.character(step$engine[[1]] %||% step$engine %||% "r"))
+      tolower(as.character(step$engine[[1]] %|na|% step$engine %|na|% "r"))
     }
   )
-  eng <- tolower(as.character(eng[[1]] %||% "r"))
+  eng <- tolower(as.character(eng[[1]] %|na|% "r"))
   if (eng %in% c("py")) eng <- "python"
   if (eng %in% c("wolfram", "wolframscript")) eng <- "mathematica"
   if (!nzchar(eng)) eng <- "r"
@@ -42,13 +42,13 @@ step_path_languages <- function(step) {
   )
   req_tok <- ""
   if (!is.null(req) && nzchar(as.character(req))) {
-    req_tok <- tolower(trimws(as.character(req[[1]] %||% req)))
+    req_tok <- tolower(trimws(as.character(req[[1]] %|na|% req)))
     if (req_tok %in% c("wolfram", "wolframscript", "mathematica")) {
       req_tok <- "mathematica"
     }
   } else {
     raw_req <- tolower(as.character(
-      step$requires_engine[[1]] %||% step$requires_engine %||% ""
+      step$requires_engine[[1]] %|na|% step$requires_engine %|na|% ""
     ))
     if (raw_req %in% c("mathematica", "wolfram", "wolframscript")) {
       req_tok <- "mathematica"
@@ -67,7 +67,7 @@ step_path_languages <- function(step) {
 #' Display name for one language token
 #' @keywords internal
 language_display_name <- function(token) {
-  tok <- tolower(trimws(as.character(token[[1]] %||% "")))
+  tok <- tolower(trimws(as.character(token[[1]] %|na|% "")))
   switch(
     tok,
     r = "R",
@@ -92,7 +92,7 @@ language_display_name <- function(token) {
 #' @return Character scalar suitable for a Shiny path box.
 #' @keywords internal
 format_path_languages_label <- function(languages) {
-  langs <- unique(tolower(trimws(as.character(languages %||% character(0)))))
+  langs <- unique(tolower(trimws(as.character(languages %|na|% character(0)))))
   langs <- langs[nzchar(langs)]
   if (length(langs) == 0L) {
     return("")
@@ -123,7 +123,7 @@ step_path_note <- function(step) {
     return("")
   }
   short_prep_display_blurb(
-    step$path_note[[1]] %||% step$path_note %||% "",
+    step$path_note[[1]] %|na|% step$path_note %|na|% "",
     max_chars = 160L
   )
 }
@@ -147,7 +147,7 @@ group_uses_path_boxes <- function(entries) {
     return(FALSE)
   }
   has_multi_lang <- any(vapply(entries, function(x) {
-    raw <- x$languages %||% NULL
+    raw <- x$languages %|na|% NULL
     if (is.null(raw) || length(raw) == 0L) {
       return(FALSE)
     }
@@ -158,7 +158,7 @@ group_uses_path_boxes <- function(entries) {
   }
   engines <- vapply(entries, function(x) {
     tryCatch(replication_engine(x), error = function(e) {
-      tolower(as.character(x$engine[[1]] %||% x$engine %||% "r"))
+      tolower(as.character(x$engine[[1]] %|na|% x$engine %|na|% "r"))
     })
   }, character(1))
   length(unique(engines)) < length(engines)
@@ -172,7 +172,7 @@ group_uses_path_boxes <- function(entries) {
 #'
 #' @keywords internal
 entry_matches_path_language <- function(entry, language, paper_meta = NULL) {
-  if (is.null(language) || !nzchar(as.character(language[[1]] %||% ""))) {
+  if (is.null(language) || !nzchar(as.character(language[[1]] %|na|% ""))) {
     return(TRUE)
   }
   lang <- tolower(trimws(as.character(language[[1]])))
@@ -196,7 +196,7 @@ default_path_selector_language <- function(entries, paper_meta = NULL) {
     return("r")
   }
   runnable <- entries[!vapply(entries, function(x) {
-    isTRUE(x$incomplete %||% FALSE)
+    isTRUE(x$incomplete %|na|% FALSE)
   }, logical(1))]
   pool <- if (length(runnable) > 0L) runnable else entries
 
@@ -280,11 +280,11 @@ study_path_translation_notes <- function(entries) {
     return(character(0))
   }
   group_of <- vapply(entries, function(x) {
-    grp <- as.character(x$group[[1]] %||% x$group %||% "")
-    if (nzchar(grp)) grp else as.character(x$id[[1]] %||% x$id %||% "")
+    grp <- as.character(x$group[[1]] %|na|% x$group %|na|% "")
+    if (nzchar(grp)) grp else as.character(x$id[[1]] %|na|% x$id %|na|% "")
   }, character(1))
   is_system_engine <- vapply(entries, function(x) {
-    req <- tolower(trimws(as.character(x$requires_engine[[1]] %||% x$requires_engine %||% "")))
+    req <- tolower(trimws(as.character(x$requires_engine[[1]] %|na|% x$requires_engine %|na|% "")))
     nzchar(req) && !req %in% c("r", "stata", "python")
   }, logical(1))
 
@@ -329,12 +329,12 @@ replication_sidebar_data_order <- function(reps) {
     if (!is.list(x)) {
       next
     }
-    type <- tolower(as.character(x$type %||% ""))
+    type <- tolower(as.character(x$type %|na|% ""))
     if (!type %in% c("step", "prep", "pipeline", "transform")) {
       next
     }
-    grp <- as.character(x$group[[1]] %||% x$group %||% "")
-    id <- as.character(x$id[[1]] %||% x$id %||% "")
+    grp <- as.character(x$group[[1]] %|na|% x$group %|na|% "")
+    id <- as.character(x$id[[1]] %|na|% x$id %|na|% "")
     key <- if (nzchar(grp)) grp else id
     if (!nzchar(key)) {
       next
@@ -354,7 +354,7 @@ pick_path_entry <- function(entries, selector = NULL) {
   }
   group_entry_for_path_selector(
     list(entries = I(list(entries))),
-    selector %||% default_path_selector_language(entries)
+    selector %|na|% default_path_selector_language(entries)
   )
 }
 
@@ -373,7 +373,7 @@ group_entry_for_path_selector <- function(row, selector) {
   if (is.null(ents) || !length(ents)) {
     return(NULL)
   }
-  sel <- tolower(trimws(as.character(selector[[1]] %||% "")))
+  sel <- tolower(trimws(as.character(selector[[1]] %|na|% "")))
   if (sel %in% c("py")) sel <- "python"
   if (sel %in% c("wolfram", "wolframscript")) sel <- "mathematica"
 
@@ -391,7 +391,7 @@ group_entry_for_path_selector <- function(row, selector) {
       return(exact[[1]])
     }
     runnable <- matches[!vapply(matches, function(x) {
-      isTRUE(x$incomplete %||% FALSE)
+      isTRUE(x$incomplete %|na|% FALSE)
     }, logical(1))]
     if (length(runnable) >= 1L) {
       return(runnable[[1]])

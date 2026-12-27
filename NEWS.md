@@ -25,7 +25,10 @@
   step is missing on the machine.
 * Python and R Live Run use killable timeouts (`replicateEverything.python_timeout`,
   `replicateEverything.r_timeout`; default 900s). R may run in a `processx`
-  child when available. Stata `processx` kill is unchanged.
+  child when available. Stata `processx` kill is unchanged. The R child
+  loads the installed package namespace, or `pkgload` on a source tree, so
+  Live Run works from an installed library as well as from development
+  `load_all()`.
 * Missing substantive checks fail closed for table and figure steps unless
   yaml sets `substantive_check: skip`. Coppock-style
   `tests/substantive/ground_truth.R` layouts keep missing figure checks
@@ -43,12 +46,24 @@
   `build_dataverse_manifest_from_dataset()` stops with a clear message when
   `dataverse` is not installed.
 * Stata SMCL display escapes HTML via `html_escape_text()` when `htmltools`
-  is absent. Internal `%||%` documentation uses Rd name
-  `grapes-or-or-grapes` (`checkRd` fix).
+  is absent.
+* The internal NA-aware coalescing operator is now `%|na|%`, so it cannot
+  clash with base R `%||%` (NULL-only, present from R 4.4). `Depends`
+  stays `R (>= 4.1.0)`. Internal documentation uses Rd name
+  `grapes-or-na-or-grapes`.
 * [rewrite_audited_study_exhibit_tocs()] prefers
   `replicateEverything.study_folders_root` when resolving local study roots
   for registry exhibit TOC rebuilds (avoids wrong checkout when session
   options leak).
+* Shiny study select loads the registry exhibit TOC (or local TOC) and
+  leaves Output empty until Display. Display loads baked artifacts from
+  TOC `outputs:` when those files exist, without Live Run. The Code
+  viewer builds only when the Code tab is opened. highlight.js is served
+  from the app `www/` folder.
+* `run_replication(..., install_deps = TRUE)` installs missing packages
+  only when a maintainer has already set
+  `options(replicateEverything.install_dependencies = TRUE)` via
+  `install_dependencies()` or `build_study_outputs(install_deps = TRUE)`.
 
 # replicateEverything 0.7.67
 

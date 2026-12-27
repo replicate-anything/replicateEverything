@@ -11,7 +11,7 @@ logical product (e.g. a single tab_1 when both R and Stata exist)."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,8 +80,8 @@ logical product (e.g. a single <code>tab_1</code> when both R and Stata exist).<
 <dd><p>Character. DOI, registry handle, or local study path. Pass
 <code>"local"</code> or <code>"here"</code> (or omit / <code>NULL</code> / <code>""</code> /
 <code>"."</code>) to use the study in the current working directory when it
-contains <code>replication.yml</code> — no registry lookup is needed; see
-<code>resolve_doi_input()</code>. When omitted and no local yaml is found, errors
+contains <code>replication.yml</code> – no registry lookup is needed; see
+<code><a href="resolve_doi_input.html">resolve_doi_input()</a></code>. When omitted and no local yaml is found, errors
 clearly (does not fall through to the registry).</p></dd>
 
 
@@ -128,7 +128,7 @@ default), <code>"pipeline"</code> (transform / prep steps), or <code>"all"</code
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Working on a study repo checked out locally: setwd() to the study repo</span></span></span>
 <span class="r-in"><span><span class="co"># root (or open its RStudio project), then omit doi or pass "local" /</span></span></span>
-<span class="r-in"><span><span class="co"># "here" — no registry or DOI lookup required.</span></span></span>
+<span class="r-in"><span><span class="co"># "here" -- no registry or DOI lookup required.</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd</a></span><span class="op">(</span><span class="st">"path/to/rep-my-study"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">list_replications</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">list_replications</span><span class="op">(</span><span class="st">"local"</span><span class="op">)</span></span></span>

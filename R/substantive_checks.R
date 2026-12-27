@@ -147,12 +147,12 @@ resolve_step_truth_path <- function(study_root, what, meta = NULL) {
   step_truth <- ""
   if (is.list(meta) && !is.null(meta$steps)) {
     for (st in meta$steps) {
-      sid <- as.character(st$id[[1]] %||% st$id %||% "")
+      sid <- as.character(st$id[[1]] %|na|% st$id %|na|% "")
       if (!identical(sid, as.character(what))) {
         next
       }
-      cand <- st$truth %||% ""
-      step_truth <- as.character(cand[[1]] %||% cand %||% "")
+      cand <- st$truth %|na|% ""
+      step_truth <- as.character(cand[[1]] %|na|% cand %|na|% "")
       break
     }
   }
@@ -360,15 +360,15 @@ resolve_step_truth_mode <- function(study_root, what, meta = NULL) {
     return(NULL)
   }
   for (st in meta$steps) {
-    sid <- as.character(st$id[[1]] %||% st$id %||% "")
+    sid <- as.character(st$id[[1]] %|na|% st$id %|na|% "")
     if (!identical(sid, as.character(what))) {
       next
     }
-    mode <- st$truth_mode %||% st$truth_mode_default %||% NULL
+    mode <- st$truth_mode %|na|% st$truth_mode_default %|na|% NULL
     if (is.null(mode)) {
       return(NULL)
     }
-    mode <- tolower(trimws(as.character(mode[[1]] %||% mode)))
+    mode <- tolower(trimws(as.character(mode[[1]] %|na|% mode)))
     if (mode %in% c("published", "corrected")) {
       return(mode)
     }
@@ -533,19 +533,19 @@ step_skips_substantive_check <- function(meta, what) {
   if (is.null(meta)) {
     return(FALSE)
   }
-  steps <- meta$steps %||% meta$replications %||% list()
-  what <- as.character(what[[1]] %||% what)
+  steps <- meta$steps %|na|% meta$replications %|na|% list()
+  what <- as.character(what[[1]] %|na|% what)
   for (st in steps) {
-    sid <- as.character(st$id[[1]] %||% st$id %||% "")
-    grp <- as.character(st$group[[1]] %||% st$group %||% "")
+    sid <- as.character(st$id[[1]] %|na|% st$id %|na|% "")
+    grp <- as.character(st$group[[1]] %|na|% st$group %|na|% "")
     if (!identical(sid, what) && !identical(grp, what)) {
       next
     }
-    raw <- st$substantive_check %||% st$substantive %||% NULL
+    raw <- st$substantive_check %|na|% st$substantive %|na|% NULL
     if (is.null(raw)) {
       return(FALSE)
     }
-    val <- tolower(trimws(as.character(raw[[1]] %||% raw)))
+    val <- tolower(trimws(as.character(raw[[1]] %|na|% raw)))
     return(val %in% c("false", "skip", "no", "0", "off"))
   }
   FALSE
@@ -564,15 +564,15 @@ substantive_check_required <- function(study_root, what, meta = NULL) {
   if (is.null(meta)) {
     return(FALSE)
   }
-  steps <- meta$steps %||% meta$replications %||% list()
-  what <- as.character(what[[1]] %||% what)
+  steps <- meta$steps %|na|% meta$replications %|na|% list()
+  what <- as.character(what[[1]] %|na|% what)
   for (st in steps) {
-    sid <- as.character(st$id[[1]] %||% st$id %||% "")
-    grp <- as.character(st$group[[1]] %||% st$group %||% "")
+    sid <- as.character(st$id[[1]] %|na|% st$id %|na|% "")
+    grp <- as.character(st$group[[1]] %|na|% st$group %|na|% "")
     if (!identical(sid, what) && !identical(grp, what)) {
       next
     }
-    type <- tolower(as.character(st$type[[1]] %||% st$type %||% ""))
+    type <- tolower(as.character(st$type[[1]] %|na|% st$type %|na|% ""))
     return(type %in% c("table", "figure"))
   }
   FALSE
@@ -618,7 +618,7 @@ append_substantive_check_rows <- function(
       next
     }
 
-    obj <- objects[[rid]] %||% NULL
+    obj <- objects[[rid]] %|na|% NULL
     if (is.null(obj)) {
       checks <- bind_check_results(
         checks,
@@ -636,7 +636,7 @@ append_substantive_check_rows <- function(
 
     sub <- run_substantive_check(
       obj,
-      doi = doi %||% "",
+      doi = doi %|na|% "",
       what = rid,
       study_root = study_root
     )
@@ -648,7 +648,7 @@ append_substantive_check_rows <- function(
         if (isTRUE(sub$ok)) {
           "Published benchmark check passed"
         } else {
-          sub$message %||% "Published benchmark check failed"
+          sub$message %|na|% "Published benchmark check failed"
         }
       )
     )
@@ -704,7 +704,7 @@ run_substantive_check <- function(
   folder = NULL,
   truth = NULL
 ) {
-  study_root <- study_root %||% substantive_check_study_root(doi, repo = repo, folder = folder)
+  study_root <- study_root %|na|% substantive_check_study_root(doi, repo = repo, folder = folder)
   if (is.null(study_root) || !has_substantive_check(study_root, what)) {
     if (!is.null(study_root) && isTRUE(substantive_check_required(study_root, what))) {
       return(list(

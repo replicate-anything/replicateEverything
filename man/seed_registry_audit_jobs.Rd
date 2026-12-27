@@ -29,7 +29,7 @@ local artifacts for jobs not yet in the CSV.}
 Invisibly, list with \code{jobs} path, row counts, and summary paths.
 }
 \description{
-Populates missing study×step rows so the health bar is not empty before the
+Populates missing studyxstep rows so the health bar is not empty before the
 first full portfolio audit. Existing \code{source = "audit"} rows are kept;
 bake/artifact rows only fill gaps (or refresh provisional bake rows).
 }

@@ -2,11 +2,11 @@
 % Please edit documentation in R/registry_audit_store.R
 \name{audit_jobs_row_key}
 \alias{audit_jobs_row_key}
-\title{Stable upsert key for a job row (doi × object × engine)}
+\title{Stable upsert key for a job row (doi x object x engine)}
 \usage{
 audit_jobs_row_key(doi, object, engine)
 }
 \description{
-Stable upsert key for a job row (doi × object × engine)
+Stable upsert key for a job row (doi x object x engine)
 }
 \keyword{internal}

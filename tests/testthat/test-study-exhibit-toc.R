@@ -192,9 +192,9 @@ test_that("Acemoglu study exhibit TOC builds and writes to registry", {
     registry_root = registry_root
   )
   expect_true(length(toc$steps) >= 8L)
-  types <- vapply(toc$steps, function(x) as.character(x$type %||% ""), character(1))
+  types <- vapply(toc$steps, function(x) as.character(x$type %|na|% ""), character(1))
   expect_true(any(types == "table"))
-  engines <- unique(vapply(toc$steps, function(x) as.character(x$engine %||% ""), character(1)))
+  engines <- unique(vapply(toc$steps, function(x) as.character(x$engine %|na|% ""), character(1)))
   expect_true("r" %in% engines)
   expect_true("stata" %in% engines)
 
@@ -294,4 +294,65 @@ test_that("rewrite_audited_study_exhibit_tocs writes registry TOC", {
   tab1 <- toc$steps[[1]]
   expect_true(isTRUE(tab1$build_ok))
   expect_true(isTRUE(tab1$verified))
+})
+
+test_that("Display loads a fixture TOC artifact without running analysis", {
+  monorepo_root <- normalizePath(
+    file.path(testthat::test_path(".."), "..", ".."),
+    winslash = "/",
+    mustWork = FALSE
+  )
+  study_dir <- file.path(monorepo_root, "rep-10.1017-S0003055403000534")
+  toc_path <- file.path(
+    monorepo_root, "registry", "exhibit_toc", "10.1017_s0003055403000534.json"
+  )
+  skip_if_not(dir.exists(study_dir), "Fearon study repo missing")
+  skip_if_not(file.exists(toc_path), "Fearon exhibit TOC missing")
+  skip_if_not(
+    file.exists(file.path(study_dir, "outputs", "tab_1.html")),
+    "Fearon tab_1.html missing"
+  )
+
+  withr::local_options(list(
+    replicateEverything.registry_root = file.path(monorepo_root, "registry"),
+    replicateEverything.study_folders_root = monorepo_root,
+    replicateEverything.use_sibling_packages = TRUE
+  ))
+
+  toc_t <- system.time({
+    toc <- load_study_exhibit_toc(
+      doi = "10.1017/S0003055403000534",
+      folder = "10.1017_s0003055403000534",
+      registry_root = file.path(monorepo_root, "registry")
+    )
+  })[["elapsed"]]
+  expect_s3_class(toc, "study_exhibit_toc")
+  expect_true(toc_t < 2)
+
+  local_mocked_bindings(
+    run_replication = function(...) stop("Display must not run analysis"),
+    run_live_display = function(...) stop("Display must not Live Run"),
+    .package = "replicateEverything"
+  )
+  loaded <- load_display_artifact_from_exhibit_toc(
+    "10.1017/S0003055403000534",
+    "tab_1",
+    language = "r",
+    folder = "10.1017_s0003055403000534"
+  )
+  expect_false(artifact_content_missing(loaded))
+  expect_true(is.character(loaded) || inherits(loaded, "html"))
+
+  disp_t <- system.time({
+    out <- load_replication_for_display(
+      "10.1017/S0003055403000534",
+      "tab_1",
+      prefer = "artifact",
+      fallback_live = FALSE,
+      folder = "10.1017_s0003055403000534"
+    )
+  })[["elapsed"]]
+  expect_true(out$ok)
+  expect_equal(out$source, "artifact")
+  expect_true(disp_t < 5)
 })

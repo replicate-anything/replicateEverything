@@ -13,7 +13,7 @@
 study_data_root <- function(ctx = NULL) {
   root <- NULL
   if (!is.null(ctx) && is.list(ctx) && !is.null(ctx$study_data_root)) {
-    root <- as.character(ctx$study_data_root[[1]] %||% ctx$study_data_root)
+    root <- as.character(ctx$study_data_root[[1]] %|na|% ctx$study_data_root)
   }
   if (is.null(root) || !nzchar(root)) {
     root <- getOption("replicateEverything.study_data_root", NULL)
@@ -38,8 +38,8 @@ study_data_root <- function(ctx = NULL) {
 #' @keywords internal
 study_data_folder_name <- function(meta, ctx = NULL) {
   study_name <- c(
-    meta$paper$study_folder %||% NULL,
-    meta$study_folder %||% NULL
+    meta$paper$study_folder %|na|% NULL,
+    meta$study_folder %|na|% NULL
   )
   for (item in study_name) {
     if (!is.null(item) && length(item) > 0L) {

@@ -20,7 +20,7 @@ Analysis or display object (format_* applied when declared).
 }
 \description{
 Prefers a legacy study-package \code{run_replication()} only when present.
-New study packages should not ship that verb — this function calls
+New study packages should not ship that verb -- this function calls
 exported \verb{make_*} / \verb{format_*} (and prep helpers) from the package namespace.
 }
 \keyword{internal}

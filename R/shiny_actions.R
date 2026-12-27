@@ -20,14 +20,14 @@ shiny_runtime_estimate_seconds <- function(rt) {
     return(NA_real_)
   }
   bake <- suppressWarnings(as.numeric(
-    rt$bake_seconds[[1L]] %||% rt$bake_seconds %||% NA_real_
+    rt$bake_seconds[[1L]] %|na|% rt$bake_seconds %|na|% NA_real_
   ))
   secs <- suppressWarnings(as.numeric(
-    rt$seconds[[1L]] %||% rt$seconds %||% NA_real_
+    rt$seconds[[1L]] %|na|% rt$seconds %|na|% NA_real_
   ))
   # timeout_seconds is the audit cap / patience, not a completion time.
   cap <- suppressWarnings(as.numeric(
-    rt$timeout_seconds[[1L]] %||% rt$timeout_seconds %||% NA_real_
+    rt$timeout_seconds[[1L]] %|na|% rt$timeout_seconds %|na|% NA_real_
   ))
   if (isTRUE(rt$timed_out)) {
     if (is.finite(bake) && bake > 0) {
@@ -55,7 +55,7 @@ shiny_runtime_estimate_seconds <- function(rt) {
 #' @return Character scalar.
 #' @keywords internal
 format_run_duration_short <- function(seconds) {
-  seconds <- suppressWarnings(as.numeric(seconds[[1L]] %||% seconds))
+  seconds <- suppressWarnings(as.numeric(seconds[[1L]] %|na|% seconds))
   if (!is.finite(seconds) || seconds <= 0) {
     return("an extended run")
   }
@@ -78,7 +78,7 @@ format_run_duration_short <- function(seconds) {
 #' @keywords internal
 shiny_live_run_estimate_limit_seconds <- function() {
   raw <- getOption("replicate_shiny.wzb_live_run_max_seconds", 600)
-  secs <- suppressWarnings(as.numeric(raw[[1L]] %||% raw))
+  secs <- suppressWarnings(as.numeric(raw[[1L]] %|na|% raw))
   if (!is.finite(secs) || secs <= 0) {
     return(Inf)
   }
@@ -132,19 +132,31 @@ shiny_step_display_chrome <- function(
   repo = NULL,
   folder = NULL
 ) {
-  meta <- tryCatch(
-    get_replication_meta(doi, repo = repo, folder = folder),
+  entry <- tryCatch(
+    exhibit_toc_display_entry(
+      doi,
+      what,
+      language = language,
+      folder = folder,
+      registry_repo = repo %|na|% DEFAULT_REGISTRY_REPO
+    ),
     error = function(e) NULL
   )
-  entry <- if (!is.null(meta)) {
-    tryCatch(
-      find_replication_entry(meta, what, language = language),
+  if (is.null(entry)) {
+    meta <- tryCatch(
+      get_replication_meta(doi, repo = repo, folder = folder),
       error = function(e) NULL
     )
-  } else {
-    NULL
+    entry <- if (!is.null(meta)) {
+      tryCatch(
+        find_replication_entry(meta, what, language = language),
+        error = function(e) NULL
+      )
+    } else {
+      NULL
+    }
   }
-  incomplete <- isTRUE(entry$incomplete[[1]] %||% entry$incomplete %||% FALSE)
+  incomplete <- isTRUE(entry$incomplete[[1]] %|na|% entry$incomplete %|na|% FALSE)
   output_exists <- tryCatch(
     step_display_output_exists(
       doi,
@@ -157,7 +169,7 @@ shiny_step_display_chrome <- function(
   )
 
   req_eng <- tolower(trimws(as.character(
-    entry$requires_engine[[1]] %||% entry$requires_engine %||% ""
+    entry$requires_engine[[1]] %|na|% entry$requires_engine %|na|% ""
   )))
   engine_available <- NULL
   audit_engine_skip <- FALSE
@@ -170,7 +182,7 @@ shiny_step_display_chrome <- function(
       lookup_replication_audit_engine_skip(
         doi,
         what,
-        engine = language %||% audit_replication_engine(entry)
+        engine = language %|na|% audit_replication_engine(entry)
       ),
       error = function(e) NULL
     )
@@ -179,7 +191,7 @@ shiny_step_display_chrome <- function(
 
   gap <- tryCatch(
     classify_shiny_run_gap(
-      entry %||% list(id = what),
+      entry %|na|% list(id = what),
       output_exists = isTRUE(output_exists),
       audit_skipped_engine = isTRUE(audit_engine_skip),
       engine_available = engine_available
@@ -195,11 +207,11 @@ shiny_step_display_chrome <- function(
 
   msg <- ""
   if (!isTRUE(displayable)) {
-    msg <- as.character(gap$message %||% "")
+    msg <- as.character(gap$message %|na|% "")
     if (!nzchar(msg)) {
       msg <- paste0(
         "Display unavailable: no baked sink for this step",
-        if (isTRUE(incomplete) || nzchar(as.character(gap$kind %||% ""))) {
+        if (isTRUE(incomplete) || nzchar(as.character(gap$kind %|na|% ""))) {
           " (incomplete / engine or data gap)"
         } else {
           ""
@@ -273,7 +285,7 @@ shiny_display_action <- function(
 
   if (!isTRUE(loaded$ok)) {
     loaded$chrome <- chrome
-    if (is.null(loaded$message) || !nzchar(as.character(loaded$message %||% ""))) {
+    if (is.null(loaded$message) || !nzchar(as.character(loaded$message %|na|% ""))) {
       loaded$message <- if (isTRUE(loaded$missing)) {
         "No precomputed artifact"
       } else if (!is.null(loaded$error)) {
@@ -288,7 +300,7 @@ shiny_display_action <- function(
   resolved <- resolve_replication_display(
     doi,
     what,
-    loaded$raw %||% loaded$value,
+    loaded$raw %|na|% loaded$value,
     language = language,
     source = "artifact",
     install_deps = FALSE,
@@ -299,14 +311,14 @@ shiny_display_action <- function(
   if (!isTRUE(resolved$ok)) {
     return(list(
       ok = FALSE,
-      error = resolved$error %||% simpleError("Display resolve failed"),
+      error = resolved$error %|na|% simpleError("Display resolve failed"),
       missing = isTRUE(resolved$missing),
       source = "artifact",
       message = if (isTRUE(resolved$missing)) {
         "No precomputed artifact"
       } else {
         replication_error_message(
-          resolved$error %||% simpleError("Display resolve failed")
+          resolved$error %|na|% simpleError("Display resolve failed")
         )
       },
       chrome = chrome
@@ -316,7 +328,7 @@ shiny_display_action <- function(
   list(
     ok = TRUE,
     value = resolved$value,
-    raw = loaded$raw %||% loaded$value,
+    raw = loaded$raw %|na|% loaded$value,
     source = "artifact",
     chrome = chrome
   )
@@ -370,7 +382,7 @@ shiny_run_action <- function(
     estimate_limit_seconds <- shiny_live_run_estimate_limit_seconds()
   } else {
     estimate_limit_seconds <- suppressWarnings(
-      as.numeric(estimate_limit_seconds[[1L]] %||% estimate_limit_seconds)
+      as.numeric(estimate_limit_seconds[[1L]] %|na|% estimate_limit_seconds)
     )
     if (!is.finite(estimate_limit_seconds) || estimate_limit_seconds <= 0) {
       estimate_limit_seconds <- Inf
@@ -423,7 +435,7 @@ shiny_run_action <- function(
     ))
   }
 
-  eng <- tolower(trimws(as.character(language[[1L]] %||% language %||% "")))
+  eng <- tolower(trimws(as.character(language[[1L]] %|na|% language %|na|% "")))
   if (!nzchar(eng) && !is.null(entry)) {
     eng <- tryCatch(audit_replication_engine(entry), error = function(e) "r")
   }
@@ -449,9 +461,9 @@ shiny_run_action <- function(
     repo = repo,
     folder = folder
   )
-  gap <- chrome$gap %||% list(kind = NULL)
+  gap <- chrome$gap %|na|% list(kind = NULL)
   if (identical(gap$kind, "padlock") || identical(gap$kind, "hammer")) {
-    msg <- as.character(gap$message %||% "Live Run unavailable for this step.")
+    msg <- as.character(gap$message %|na|% "Live Run unavailable for this step.")
     return(empty_ok(
       gate = "gap",
       skipped = TRUE,
@@ -463,7 +475,7 @@ shiny_run_action <- function(
   incomplete <- isTRUE(chrome$incomplete)
   if (isTRUE(incomplete)) {
     msg <- as.character(
-      entry$blocked_reason[[1]] %||% entry$blocked_reason %||%
+      entry$blocked_reason[[1]] %|na|% entry$blocked_reason %|na|%
         "This step is marked incomplete and cannot be run live."
     )
     return(empty_ok(
@@ -495,8 +507,8 @@ shiny_run_action <- function(
     )
     if (!is.null(compatibility$error) || !isTRUE(compatibility$ready)) {
       hint <- as.character(
-        compatibility$message %||%
-          compatibility$error %||%
+        compatibility$message %|na|%
+          compatibility$error %|na|%
           "Study compatibility check failed (not ready)"
       )
       return(empty_ok(
@@ -530,21 +542,21 @@ shiny_run_action <- function(
       audit_timed_out = TRUE,
       gap_kind = NULL,
       incomplete = FALSE,
-      timeout_seconds = rt$timeout_seconds %||% NA_real_,
-      seconds = rt$seconds %||% NA_real_,
-      bake_seconds = rt$bake_seconds %||% NA_real_
+      timeout_seconds = rt$timeout_seconds %|na|% NA_real_,
+      seconds = rt$seconds %|na|% NA_real_,
+      bake_seconds = rt$bake_seconds %|na|% NA_real_
     )
-    if (isTRUE(long_ind$show) && nzchar(long_ind$title %||% "")) {
+    if (isTRUE(long_ind$show) && nzchar(long_ind$title %|na|% "")) {
       progress_message <- paste0(
         "Running live replication... ",
         long_ind$title
       )
       long_run_warning <- long_ind$title
-    } else if (nzchar(rt$advice %||% "")) {
+    } else if (nzchar(rt$advice %|na|% "")) {
       progress_message <- paste0("Running live replication... ", rt$advice)
       long_run_warning <- rt$advice
     }
-  } else if (!is.null(rt) && isTRUE(rt$available) && nzchar(rt$advice %||% "")) {
+  } else if (!is.null(rt) && isTRUE(rt$available) && nzchar(rt$advice %|na|% "")) {
     progress_message <- paste0("Running live replication... ", rt$advice)
   }
 
@@ -632,7 +644,7 @@ shiny_run_action <- function(
   resolved <- resolve_replication_display(
     doi,
     what,
-    loaded$raw %||% loaded$value,
+    loaded$raw %|na|% loaded$value,
     language = language,
     source = "live",
     install_deps = isTRUE(install_deps),
@@ -643,13 +655,13 @@ shiny_run_action <- function(
   if (!isTRUE(resolved$ok)) {
     return(modifyList(preflight, list(
       ok = FALSE,
-      error = resolved$error %||% simpleError("Live display resolve failed"),
+      error = resolved$error %|na|% simpleError("Live display resolve failed"),
       missing = isTRUE(resolved$missing),
       message = if (isTRUE(resolved$missing)) {
         "Live Run returned no display value"
       } else {
         replication_error_message(
-          resolved$error %||% simpleError("Live display resolve failed")
+          resolved$error %|na|% simpleError("Live display resolve failed")
         )
       }
     )))
@@ -658,7 +670,7 @@ shiny_run_action <- function(
   modifyList(preflight, list(
     ok = TRUE,
     value = resolved$value,
-    raw = loaded$raw %||% loaded$value,
+    raw = loaded$raw %|na|% loaded$value,
     message = ""
   ))
 }

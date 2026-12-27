@@ -37,8 +37,8 @@ longer store exhibit TOCs.}
 TOC list or \code{NULL}.
 }
 \description{
-Preference order: explicit path → local
-\code{registry/exhibit_toc/<folder>.json} → remote registry GitHub raw.
+Preference order: explicit path -> local
+\code{registry/exhibit_toc/<folder>.json} -> remote registry GitHub raw.
 Returns \code{NULL} when absent so callers fall back to yaml-derived lists.
 Study-repo \code{outputs/study_exhibit_toc.json} is \strong{not} consulted.
 }

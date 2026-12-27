@@ -42,6 +42,11 @@ This launches `inst/shiny` inside the installed package. Local
 The app uses the installed `replicateEverything` version and does not
 reinstall itself from GitHub.
 
+Selecting a study loads the registry exhibit TOC (or a local TOC) into
+the sidebar. It does not Display the first exhibit or build the Code
+viewer. Click **Display** to load the saved artifact. Click **Code** to
+open the read-only code viewer.
+
 Shiny auto-update of `replicateEverything` defaults to **OFF**, including
 on a Shiny Server deploy. Hosts that want a startup GitHub update must
 opt in with `options(replicate_shiny.auto_update_replicate_everything = TRUE)`

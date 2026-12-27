@@ -15,7 +15,7 @@ register_study(
 )
 }
 \arguments{
-\item{location}{Study repo path or GitHub address. Defaults to \code{"."} — the
+\item{location}{Study repo path or GitHub address. Defaults to \code{"."} -- the
 current working directory. \code{"local"} and \code{"here"} are synonyms
 for that same study (the one \code{doi = "local"} / \code{"here"} resolves to for
 \code{\link[=list_replications]{list_replications()}} / \code{\link[=run_replication]{run_replication()}} / \code{\link[=get_code]{get_code()}}).}

@@ -8,7 +8,7 @@ is_dataverse_access_prep_step(prep, meta, ctx = NULL)
 }
 \description{
 Pattern C only (manifest / deposit_root / access_deposit / archive fetch).
-Pattern B surgical \code{access_data} → \code{outputs/*.dta} uses the normal
-data-file preview — do \strong{not} match bare \code{"access"} in the step id.
+Pattern B surgical \code{access_data} -> \code{outputs/*.dta} uses the normal
+data-file preview -- do \strong{not} match bare \code{"access"} in the step id.
 }
 \keyword{internal}

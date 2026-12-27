@@ -8,6 +8,6 @@ bind_replication_data_objects(env, data, data_paths)
 }
 \description{
 Lets analysis functions keep default arguments named after the data files
-(\code{data/wave2_survey.rda} → \code{wave2_survey}) without searching the tree.
+(\code{data/wave2_survey.rda} -> \code{wave2_survey}) without searching the tree.
 }
 \keyword{internal}

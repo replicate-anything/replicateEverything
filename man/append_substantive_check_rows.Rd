@@ -20,7 +20,7 @@ append_substantive_check_rows(
 \item{display_reps}{Display replication entries (tables and figures).}
 
 \item{objects}{Optional named list of analysis objects from live runs
-(step id → object). When provided, defined checks are executed.}
+(step id -> object). When provided, defined checks are executed.}
 
 \item{doi}{Study DOI for \code{\link[=run_substantive_check]{run_substantive_check()}}.}
 }

@@ -1,5 +1,5 @@
 # Killable Live Run worker. Invoked by run_live_display_in_child().
-# Do not use package helpers such as %||% until replicateEverything is loaded.
+# Do not use package helpers such as %|na|% until replicateEverything is loaded.
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 2L) {
   stop("r_live_worker.R needs job and result paths.", call. = FALSE)

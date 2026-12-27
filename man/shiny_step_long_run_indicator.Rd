@@ -41,6 +41,6 @@ Show when \strong{all} of:
 \item Registry audit marked the step as timed out
 \item The step is otherwise runnable (no padlock / wrench gap; not incomplete)
 }
-Generic across studies — any step matching these signals qualifies.
+Generic across studies -- any step matching these signals qualifies.
 }
 \keyword{internal}

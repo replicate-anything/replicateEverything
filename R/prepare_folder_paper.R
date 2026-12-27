@@ -199,8 +199,8 @@ sync_study_to_registry <- function(
 
   audit_out <- NULL
   if (isTRUE(audit)) {
-    doi <- as.character(row$doi[[1]] %||% "")
-    handle <- as.character(row$handle[[1]] %||% folder)
+    doi <- as.character(row$doi[[1]] %|na|% "")
+    handle <- as.character(row$handle[[1]] %|na|% folder)
     audit_target <- if (nzchar(trimws(doi))) {
       doi
     } else {
@@ -269,7 +269,7 @@ register_study <- function(
     return(invisible(result))
   }
 
-  study_root <- result$study_path %||% result$package_path
+  study_root <- result$study_path %|na|% result$package_path
   synced <- sync_study_to_registry(
     study_root,
     registry_root = registry_root,

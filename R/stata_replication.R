@@ -8,7 +8,7 @@
 #'   that is never dispatched by \code{run_replication()}).
 #' @keywords internal
 replication_engine <- function(rep, paper_meta = NULL) {
-  eng <- rep$engine %||% NULL
+  eng <- rep$engine %|na|% NULL
   if (!is.null(eng) && length(eng) > 0L) {
     value <- tolower(as.character(eng[[1]]))
     if (value %in% c("stata", "r", "python", "py", "dataverse")) {
@@ -21,7 +21,7 @@ replication_engine <- function(rep, paper_meta = NULL) {
   }
 
   if (!is.null(paper_meta)) {
-    lang <- paper_meta$language %||% NULL
+    lang <- paper_meta$language %|na|% NULL
     if (!is.null(lang) && length(lang) > 0L) {
       value <- tolower(as.character(lang[[1]]))
       if (value %in% c("stata", "r", "python", "py")) {
@@ -31,7 +31,7 @@ replication_engine <- function(rep, paper_meta = NULL) {
     }
   }
 
-  code <- as.character(rep$code %||% "")
+  code <- as.character(rep$code %|na|% "")
   if (length(code) == 1L) {
     if (grepl("\\.do$", code, ignore.case = TRUE)) {
       return("stata")
@@ -294,7 +294,7 @@ relocate_stata_batch_log <- function(from, to) {
 
 #' @keywords internal
 cleanup_stata_stray_batch_logs <- function(dirs, log_name, keep = NULL) {
-  keep <- keep %||% character(0)
+  keep <- keep %|na|% character(0)
   paths <- stata_stray_batch_log_paths(dirs, log_name)
   if (length(keep)) {
     keep <- normalizePath(keep, winslash = "/", mustWork = FALSE)
@@ -1050,11 +1050,11 @@ stata_deps_install_scripts <- function(study_root, meta = NULL, rep = NULL) {
 
   scripts <- character(0)
   if (!is.null(meta)) {
-    scripts <- c(scripts, collect_yaml_scripts(meta$paper$stata_dependencies %||% NULL))
-    scripts <- c(scripts, collect_yaml_scripts(meta$stata_dependencies %||% NULL))
+    scripts <- c(scripts, collect_yaml_scripts(meta$paper$stata_dependencies %|na|% NULL))
+    scripts <- c(scripts, collect_yaml_scripts(meta$stata_dependencies %|na|% NULL))
   }
   if (!is.null(rep)) {
-    scripts <- c(scripts, collect_yaml_scripts(rep$stata_dependencies %||% NULL))
+    scripts <- c(scripts, collect_yaml_scripts(rep$stata_dependencies %|na|% NULL))
   }
   scripts <- unique(scripts[nzchar(scripts)])
   if (length(scripts) > 0L) {
@@ -1084,7 +1084,7 @@ stata_deps_install_scripts <- function(study_root, meta = NULL, rep = NULL) {
 #' @keywords internal
 stata_deps_probe_scripts <- function(study_root, meta = NULL) {
   if (!is.null(study_root) && nzchar(study_root) && dir.exists(study_root)) {
-    meta <- complete_folder_study_meta(meta %||% list(), study_root)
+    meta <- complete_folder_study_meta(meta %|na|% list(), study_root)
   }
   collect <- function(items) {
     if (is.null(items) || length(items) == 0L) {
@@ -1107,8 +1107,8 @@ stata_deps_probe_scripts <- function(study_root, meta = NULL) {
 
   scripts <- character(0)
   if (!is.null(meta)) {
-    scripts <- c(scripts, collect(meta$stata_deps_probe %||% NULL))
-    scripts <- c(scripts, collect(meta$paper$stata_deps_probe %||% NULL))
+    scripts <- c(scripts, collect(meta$stata_deps_probe %|na|% NULL))
+    scripts <- c(scripts, collect(meta$paper$stata_deps_probe %|na|% NULL))
   }
   unique(scripts[nzchar(scripts)])
 }
@@ -1123,14 +1123,14 @@ stata_deps_probe_scripts <- function(study_root, meta = NULL) {
 #' @keywords internal
 stata_deps_package_names <- function(meta = NULL, study_root = NULL) {
   if (!is.null(study_root) && nzchar(study_root) && dir.exists(study_root)) {
-    meta <- complete_folder_study_meta(meta %||% list(), study_root)
+    meta <- complete_folder_study_meta(meta %|na|% list(), study_root)
   }
   if (is.null(meta)) {
     return(character(0))
   }
   pkgs <- c(
-    unlist(meta$stata_packages %||% list(), use.names = FALSE),
-    unlist(meta$paper$stata_packages %||% list(), use.names = FALSE)
+    unlist(meta$stata_packages %|na|% list(), use.names = FALSE),
+    unlist(meta$paper$stata_packages %|na|% list(), use.names = FALSE)
   )
   pkgs <- unique(na.omit(as.character(pkgs)))
   pkgs <- pkgs[nzchar(pkgs)]
@@ -1782,7 +1782,7 @@ install_stata_dependencies <- function(
       timeout = install_timeout,
       hint_context = list(study_root = study_root, meta = meta)
     )
-    status_lines <- stata_install_status_lines(run_result$log_path %||% NULL)
+    status_lines <- stata_install_status_lines(run_result$log_path %|na|% NULL)
     if (length(status_lines)) {
       message("  ", paste(status_lines, collapse = "\n  "))
     }
@@ -1819,7 +1819,7 @@ install_stata_dependencies <- function(
     return(invisible(TRUE))
   }
   if (isFALSE(post_check)) {
-    still_missing <- attr(post_check, "missing", exact = TRUE) %||% targets$packages
+    still_missing <- attr(post_check, "missing", exact = TRUE) %|na|% targets$packages
     warning(
       "Stata dependency install finished, but post-install validation still ",
       "reports missing package(s) using ", stata_label, ": ",
@@ -1867,28 +1867,28 @@ mark_stata_deps_installed <- function(deps_key) {
 
 stata_run_failed_message <- function(run, hint_context = NULL) {
   log_text <- paste(
-    run$stata_error %||% "",
-    run$log_tail %||% "",
+    run$stata_error %|na|% "",
+    run$log_tail %|na|% "",
     sep = "\n"
   )
   paste0(
     "Stata replication failed.\n",
     "Stata ran: ", if (isTRUE(run$ran)) "yes" else "no", "\n",
-    "Executable: ", run$stata_executable %||% "(unknown)", "\n",
+    "Executable: ", run$stata_executable %|na|% "(unknown)", "\n",
     if (!is.null(run$batch_args)) {
       paste0("Invocation: ", paste(run$batch_args, collapse = " "), "\n")
     } else {
       ""
     },
-    "Exit status: ", run$exit_status %||% "(unknown)", "\n",
-    "Do-file: ", run$do_path %||% "(unknown)", "\n",
-    "Working directory: ", run$workdir %||% "(unknown)", "\n",
+    "Exit status: ", run$exit_status %|na|% "(unknown)", "\n",
+    "Do-file: ", run$do_path %|na|% "(unknown)", "\n",
+    "Working directory: ", run$workdir %|na|% "(unknown)", "\n",
     if (!is.null(run$staging_dir) && nzchar(run$staging_dir)) {
       paste0("Staging directory: ", run$staging_dir, "\n")
     } else {
       ""
     },
-    "Log file: ", run$log_path %||% "(unknown)", "\n",
+    "Log file: ", run$log_path %|na|% "(unknown)", "\n",
     "Log exists: ", if (isTRUE(run$log_exists)) "yes" else "no", "\n",
     if (!is.null(run$stata_error)) {
       paste0("Stata error:\n", run$stata_error, "\n")
@@ -1902,8 +1902,8 @@ stata_run_failed_message <- function(run, hint_context = NULL) {
     },
     stata_dependency_hint(
       log_text,
-      study_root = hint_context$study_root %||% run$workdir %||% NULL,
-      meta = hint_context$meta %||% NULL
+      study_root = hint_context$study_root %|na|% run$workdir %|na|% NULL,
+      meta = hint_context$meta %|na|% NULL
     )
   )
 }
@@ -1923,21 +1923,21 @@ stata_output_missing_message <- function(output_path, study_root, run, staging_d
     "Expected Stata output not found.\n",
     "Expected file: ", output_path, "\n",
     "Stata ran: ", if (isTRUE(run$ran)) "yes" else "no", "\n",
-    "Executable: ", run$stata_executable %||% "(unknown)", "\n",
+    "Executable: ", run$stata_executable %|na|% "(unknown)", "\n",
     if (!is.null(run$batch_args)) {
       paste0("Invocation: ", paste(run$batch_args, collapse = " "), "\n")
     } else {
       ""
     },
-    "Exit status: ", run$exit_status %||% "(unknown)", "\n",
-    "Do-file: ", run$do_path %||% "(unknown)", "\n",
+    "Exit status: ", run$exit_status %|na|% "(unknown)", "\n",
+    "Do-file: ", run$do_path %|na|% "(unknown)", "\n",
     "Study folder (code): ", study_root, "\n",
     if (!is.null(run$staging_dir) && nzchar(run$staging_dir)) {
       paste0("Staging directory: ", run$staging_dir, "\n")
     } else {
       ""
     },
-    "Log file: ", run$log_path %||% "(unknown)", "\n",
+    "Log file: ", run$log_path %|na|% "(unknown)", "\n",
     "Log exists: ", if (isTRUE(run$log_exists)) "yes" else "no", "\n",
     if (length(staging_candidates)) {
       paste0(
@@ -2172,7 +2172,7 @@ stata_result_path <- function(object) {
     return(object)
   }
   if (is.list(object) && !is.data.frame(object)) {
-    path <- object$output_path %||% object$smcl_path %||% NULL
+    path <- object$output_path %|na|% object$smcl_path %|na|% NULL
     if (is.null(path)) {
       return(NULL)
     }

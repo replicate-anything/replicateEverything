@@ -55,7 +55,7 @@ read_data_file <- function(path, ctx, meta = NULL) {
   }
 
   local_path <- if (is_absolute_declared_path(path)) {
-    resolve_declared_path(path, ctx$local_root %||% getwd())
+    resolve_declared_path(path, ctx$local_root %|na|% getwd())
   } else if (!is.null(ctx$local_root)) {
     resolve_declared_path(path, ctx$local_root)
   } else {
@@ -85,7 +85,7 @@ read_data_file <- function(path, ctx, meta = NULL) {
 
   # Extension studies often read base outputs/ that are not in the extension repo.
   parent_base <- if (!is.null(meta)) {
-    meta$.extends_context$base_url %||% NULL
+    meta$.extends_context$base_url %|na|% NULL
   } else {
     NULL
   }

@@ -17,7 +17,7 @@ Invisibly, a list with paths \code{summary}, \code{rds}, and
 }
 \description{
 Upserts this audit's jobs into flat \code{audit_jobs.csv} (by
-doi × object × engine), then rebuilds derived \code{audit_summary.json}
+doi x object x engine), then rebuilds derived \code{audit_summary.json}
 and \code{audit_latest.rds} from the \strong{full} CSV so a one-DOI audit
 never wipes the portfolio health bar.
 }

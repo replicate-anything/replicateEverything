@@ -137,7 +137,7 @@ get_code <- function(
   if (is_stata_replication(rep, meta$paper)) {
     emit_get_code_usage_message(
       engine = engine,
-      type = rep$type %||% NULL,
+      type = rep$type %|na|% NULL,
       rep = rep,
       doi = doi,
       what = what
@@ -151,7 +151,7 @@ get_code <- function(
   if (is_python_replication(rep, meta$paper)) {
     emit_get_code_usage_message(
       engine = "python",
-      type = rep$type %||% NULL,
+      type = rep$type %|na|% NULL,
       rep = rep,
       doi = doi,
       what = what
@@ -177,7 +177,7 @@ get_code <- function(
 
   emit_get_code_usage_message(
     engine = engine,
-    type = rep$type %||% NULL,
+    type = rep$type %|na|% NULL,
     rep = rep,
     lines = lines,
     doi = doi,
@@ -193,7 +193,7 @@ get_code <- function(
 #' Mark script lines so [print.replication_code()] can \code{cat()} them
 #' @keywords internal
 as_replication_code <- function(lines) {
-  lines <- as.character(lines %||% character(0))
+  lines <- as.character(lines %|na|% character(0))
   structure(lines, class = c("replication_code", "character"))
 }
 
@@ -221,7 +221,7 @@ print.replication_code <- function(x, ...) {
 #' Noun for get_code / Code-tab run tips (table / figure / step / result)
 #' @keywords internal
 get_code_result_kind <- function(type = NULL) {
-  type <- tolower(as.character(type %||% "")[[1]])
+  type <- tolower(as.character(type %|na|% "")[[1]])
   if (identical(type, "table")) {
     "table"
   } else if (identical(type, "figure")) {
@@ -236,8 +236,8 @@ get_code_result_kind <- function(type = NULL) {
 #' Quoted args for run_replication / get_code examples
 #' @keywords internal
 get_code_tip_call_args <- function(doi = NULL, what = NULL) {
-  doi_s <- trimws(as.character(doi %||% "")[[1]])
-  what_s <- trimws(as.character(what %||% "")[[1]])
+  doi_s <- trimws(as.character(doi %|na|% "")[[1]])
+  what_s <- trimws(as.character(what %|na|% "")[[1]])
   list(
     doi = if (nzchar(doi_s)) shQuote(doi_s, type = "cmd") else "doi",
     what = if (nzchar(what_s)) shQuote(what_s, type = "cmd") else "what"
@@ -298,7 +298,7 @@ get_code_run_advice <- function(
   doi = NULL,
   what = NULL
 ) {
-  engine <- tolower(as.character(engine %||% "r")[[1]])
+  engine <- tolower(as.character(engine %|na|% "r")[[1]])
   if (!nzchar(engine)) {
     engine <- "r"
   }
@@ -309,7 +309,7 @@ get_code_run_advice <- function(
   )
 
   code_rel <- if (!is.null(rep)) {
-    as.character(rep$code[[1]] %||% rep$code %||% "")
+    as.character(rep$code[[1]] %|na|% rep$code %|na|% "")
   } else {
     ""
   }
@@ -378,7 +378,7 @@ get_code_usage_tip <- function(
   doi = NULL,
   what = NULL
 ) {
-  engine <- tolower(as.character(engine %||% "r")[[1]])
+  engine <- tolower(as.character(engine %|na|% "r")[[1]])
   if (!nzchar(engine)) {
     engine <- "r"
   }
@@ -494,8 +494,8 @@ detect_analysis_fn_name <- function(lines, what) {
 #' Format helper name from yaml or script definitions
 #' @keywords internal
 detect_format_fn_name <- function(rep, lines = NULL) {
-  what <- as.character(rep$id[[1]] %||% rep$id %||% "")
-  fmt_field <- as.character(rep$format[[1]] %||% rep$format %||% "")
+  what <- as.character(rep$id[[1]] %|na|% rep$id %|na|% "")
+  fmt_field <- as.character(rep$format[[1]] %|na|% rep$format %|na|% "")
   if (length(fmt_field) && nzchar(fmt_field[[1]])) {
     fmt_field <- fmt_field[[1]]
     if (!grepl("[/\\\\]|\\.R$", fmt_field, ignore.case = TRUE)) {
@@ -551,7 +551,7 @@ yaml_implied_call_lines <- function(rep, lines = NULL) {
   if (is.null(rep)) {
     return(character(0))
   }
-  what <- as.character(rep$id[[1]] %||% rep$id %||% "")
+  what <- as.character(rep$id[[1]] %|na|% rep$id %|na|% "")
   if (!nzchar(what)) {
     return(character(0))
   }
@@ -559,13 +559,13 @@ yaml_implied_call_lines <- function(rep, lines = NULL) {
   data_paths <- character(0)
   if (exists("replication_data_paths", mode = "function", inherits = TRUE)) {
     data_paths <- tryCatch(
-      as.character(replication_data_paths(rep) %||% character(0)),
+      as.character(replication_data_paths(rep) %|na|% character(0)),
       error = function(e) character(0)
     )
   }
   if (!length(data_paths)) {
     data_paths <- unique(as.character(unlist(
-      c(rep$data %||% list(), rep$inputs %||% list()),
+      c(rep$data %|na|% list(), rep$inputs %|na|% list()),
       use.names = FALSE
     )))
     data_paths <- data_paths[nzchar(data_paths)]
@@ -691,7 +691,7 @@ drop_stata_log_directives <- function(lines) {
 assemble_stata_display_code <- function(rep, read_code_file) {
   wrapper_raw <- read_code_file(rep$code)
 
-  stata_paths <- rep$stata_source %||% rep$stata_sources %||% NULL
+  stata_paths <- rep$stata_source %|na|% rep$stata_sources %|na|% NULL
   stata_paths <- as.character(unlist(stata_paths, use.names = FALSE))
   stata_paths <- stata_paths[nzchar(stata_paths)]
   if (!length(stata_paths)) {

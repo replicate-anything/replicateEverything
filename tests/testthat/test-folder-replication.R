@@ -125,7 +125,7 @@ test_that("enrich_folder_study_replication_meta merges stata fields from study r
   )
   ctx <- list(local_root = fixture_stata_study_root())
   enriched <- replicateEverything:::enrich_folder_study_replication_meta(stub, ctx)
-  expect_true(length(enriched$steps %||% list()) > 0L)
+  expect_true(length(enriched$steps %|na|% list()) > 0L)
   expect_equal(
     as.character(enriched$stata_packages[[1]]),
     "estout"

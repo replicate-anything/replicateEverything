@@ -78,7 +78,7 @@ registry_stub_from_folder_meta <- function(meta, study_folder = NULL, study_root
   study_repo <- if (!is.null(study_root)) {
     infer_study_repo_slug(study_root, meta)
   } else {
-    as.character((meta$repo %||% paper$study_repo)[[1]])
+    as.character((meta$repo %|na|% paper$study_repo)[[1]])
   }
   if (is.null(study_repo) || !nzchar(study_repo)) {
     stop("Could not infer study repo slug; set repo or paper.study_repo in replication.yml", call. = FALSE)
@@ -93,20 +93,20 @@ registry_stub_from_folder_meta <- function(meta, study_folder = NULL, study_root
   }
   stub_paper <- list(
     doi = paper$doi,
-    study_handle = paper$study_handle %||% paper$handle %||% NULL,
+    study_handle = paper$study_handle %|na|% paper$handle %|na|% NULL,
     title = paper$title,
-    journal = paper$journal %||% NULL,
-    year = paper$year %||% NULL,
+    journal = paper$journal %|na|% NULL,
+    year = paper$year %|na|% NULL,
     author = paper_bibtex_author(paper),
-    abstract = paper$abstract %||% NULL,
-    study_url = paper$study_url %||% NULL,
-    article_url = paper$article_url %||% paper$landing_url %||% paper$publisher_url %||% NULL,
+    abstract = paper$abstract %|na|% NULL,
+    study_url = paper$study_url %|na|% NULL,
+    article_url = paper$article_url %|na|% paper$landing_url %|na|% paper$publisher_url %|na|% NULL,
     source_repository = source_repository,
-    related = paper$related %||% NULL,
-    extends = paper$extends %||% meta$extends %||% NULL,
+    related = paper$related %|na|% NULL,
+    extends = paper$extends %|na|% meta$extends %|na|% NULL,
     materials = "folder",
     study_repo = study_repo,
-    study_ref = as.character((paper$study_ref %||% "main")[[1]])
+    study_ref = as.character((paper$study_ref %|na|% "main")[[1]])
   )
   if (!is.null(study_folder) && nzchar(study_folder)) {
     stub_paper$study_folder <- study_folder
@@ -122,9 +122,9 @@ registry_stub_from_folder_meta <- function(meta, study_folder = NULL, study_root
 #' @keywords internal
 registry_stub_summary_fields <- function(meta) {
   out <- list()
-  maintainer <- meta$maintainer %||% list()
-  maintainer_name <- as.character(maintainer$name %||% maintainer$Name %||% "")
-  maintainer_email <- as.character(maintainer$email %||% maintainer$Email %||% "")
+  maintainer <- meta$maintainer %|na|% list()
+  maintainer_name <- as.character(maintainer$name %|na|% maintainer$Name %|na|% "")
+  maintainer_email <- as.character(maintainer$email %|na|% maintainer$Email %|na|% "")
   if (nzchar(maintainer_name) || nzchar(maintainer_email)) {
     maintainer_out <- list(
       name = if (nzchar(maintainer_name)) maintainer_name else NULL,
@@ -135,7 +135,7 @@ registry_stub_summary_fields <- function(meta) {
       out$maintainer <- maintainer_out
     }
   }
-  collections <- meta$collections %||% meta$paper$collections %||% character(0)
+  collections <- meta$collections %|na|% meta$paper$collections %|na|% character(0)
   collections <- unique(na.omit(as.character(unlist(collections, use.names = FALSE))))
   collections <- collections[nzchar(collections)]
   if (length(collections) > 0L) {
@@ -168,8 +168,8 @@ registry_stub_summary_fields <- function(meta) {
 #' @keywords internal
 folder_study_run_options <- function(study_root, meta, registry_root = NULL) {
   paper <- meta$paper
-  if (is.null(paper$doi) || !nzchar(as.character(paper$doi[[1]] %||% ""))) {
-    doi <- as.character(paper$study_handle[[1]] %||% paper$study_handle %||% "")
+  if (is.null(paper$doi) || !nzchar(as.character(paper$doi[[1]] %|na|% ""))) {
+    doi <- as.character(paper$study_handle[[1]] %|na|% paper$study_handle %|na|% "")
     folder <- doi
   } else {
     doi <- normalize_doi(paper$doi)
@@ -185,8 +185,8 @@ folder_study_run_options <- function(study_root, meta, registry_root = NULL) {
   local_index <- data.frame(
     folder = folder,
     doi = doi,
-    title = as.character(paper$title[[1]] %||% ""),
-    journal = as.character(paper$journal %||% ""),
+    title = as.character(paper$title[[1]] %|na|% ""),
+    journal = as.character(paper$journal %|na|% ""),
     year = normalize_registry_year(paper$year),
     authors = authors,
     repo = study_repo,
@@ -273,17 +273,17 @@ portable_path_in_text <- function(text, study_root = NULL) {
 folder_display_replications <- function(meta) {
   steps <- tryCatch(collect_study_step_entries(meta), error = function(e) list())
   from_steps <- steps[vapply(steps, function(x) {
-    is_display_step_type(x$type %||% "")
+    is_display_step_type(x$type %|na|% "")
   }, logical(1))]
   from_steps[vapply(from_steps, function(x) {
-    !isTRUE(x$incomplete %||% FALSE)
+    !isTRUE(x$incomplete %|na|% FALSE)
   }, logical(1))]
 }
 
 #' Infer GitHub slug for a folder-backed study
 #' @keywords internal
 infer_study_repo_slug <- function(study_root, meta) {
-  from_meta <- meta$repo %||% meta$paper$study_repo %||% NULL
+  from_meta <- meta$repo %|na|% meta$paper$study_repo %|na|% NULL
   if (!is.null(from_meta) && nzchar(as.character(from_meta[[1]]))) {
     return(as.character(from_meta[[1]]))
   }
@@ -300,10 +300,10 @@ infer_study_repo_slug <- function(study_root, meta) {
 #' so yaml remains the execute recipe for [get_code()] / Live Run tips.
 #' @keywords internal
 replication_data_paths <- function(rep) {
-  data <- rep$data %||% NULL
+  data <- rep$data %|na|% NULL
   if (is.null(data) || (is.list(data) && !length(data)) ||
       (is.character(data) && !any(nzchar(data)))) {
-    data <- rep$inputs %||% NULL
+    data <- rep$inputs %|na|% NULL
   }
   if (is.null(data)) {
     return(character(0))
@@ -516,11 +516,11 @@ study_declared_prep_output_rels <- function(rep) {
   if (!is_prep_entry(rep)) {
     return(character(0))
   }
-  outs <- rep$outputs %||% NULL
+  outs <- rep$outputs %|na|% NULL
   if (is.null(outs) || !length(outs)) {
     return(character(0))
   }
-  outs <- vapply(outs, function(x) as.character(x[[1]] %||% x), character(1))
+  outs <- vapply(outs, function(x) as.character(x[[1]] %|na|% x), character(1))
   outs <- trimws(outs)
   outs[nzchar(outs)]
 }
@@ -534,17 +534,17 @@ study_declared_prep_output_rels <- function(rep) {
 #' @param rep A single replication entry from \code{replication.yml}.
 #' @keywords internal
 study_declared_displayable_rels <- function(rep) {
-  outs <- rep$outputs %||% NULL
+  outs <- rep$outputs %|na|% NULL
   if (is.null(outs) || !length(outs)) {
     return(character(0))
   }
-  outs <- vapply(outs, function(x) as.character(x[[1]] %||% x), character(1))
+  outs <- vapply(outs, function(x) as.character(x[[1]] %|na|% x), character(1))
   outs <- outs[nzchar(outs)]
   outs <- outs[grepl(displayable_output_ext_regex(), outs, ignore.case = TRUE)]
   # Tables that also write non-HTML side products (csv, dta, ...): Display and
   # bake use the HTML sink only. Loading those together as multi-panels breaks
   # format_* (expects the analysis object) and table UI (raw / blank content).
-  if (identical(as.character(rep$type %||% ""), "table")) {
+  if (identical(as.character(rep$type %|na|% ""), "table")) {
     html <- outs[grepl("\\.html$", outs, ignore.case = TRUE)]
     if (length(html)) {
       return(html)
@@ -554,7 +554,7 @@ study_declared_displayable_rels <- function(rep) {
   # Display opens the saved figure and does not stack auxiliary sinks or call
   # format_* to redraw it. When both PNG and other images (e.g. PDF) are
   # listed, Display uses PNG only; other image types apply only if no PNG.
-  if (identical(as.character(rep$type %||% ""), "figure")) {
+  if (identical(as.character(rep$type %|na|% ""), "figure")) {
     images <- outs[grepl(figure_display_image_ext_regex(), outs, ignore.case = TRUE)]
     if (length(images)) {
       pngs <- images[grepl("\\.png$", images, ignore.case = TRUE)]
@@ -577,7 +577,7 @@ study_declared_displayable_rels <- function(rep) {
 #' @param rep A single replication entry from \code{replication.yml}.
 #' @keywords internal
 study_artifact_rel_candidates <- function(rep) {
-  id <- as.character(rep$id %||% "")
+  id <- as.character(rep$id %|na|% "")
   cands <- character(0)
   display <- study_declared_displayable_rels(rep)
   if (length(display)) {

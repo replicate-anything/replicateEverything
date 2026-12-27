@@ -17,6 +17,6 @@ Reads yaml \code{shiny_run:} (default \code{TRUE}). When \code{false}, the
 Shiny app greys out / disables Live Run for that step only. Display of baked
 sinks, the Code tab, and package APIs (\code{run_replication()}, bake,
 audit) are unchanged. Do \strong{not} use \code{incomplete: true} for this
-purpose — that also skips package Run / audit.
+purpose -- that also skips package Run / audit.
 }
 \keyword{internal}

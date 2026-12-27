@@ -12,7 +12,7 @@ is_cran_package_name(package, available = NULL)
 \item{available}{Optional precomputed available-packages matrix.}
 }
 \description{
-Uses \code{\link[utils:available.packages]{utils::available.packages()}} only — never guesses GitHub from a
+Uses \code{\link[utils:available.packages]{utils::available.packages()}} only -- never guesses GitHub from a
 failed install.
 }
 \keyword{internal}

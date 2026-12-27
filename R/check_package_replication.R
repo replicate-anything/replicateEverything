@@ -70,7 +70,7 @@ check_package_replication <- function(location, full_replication = FALSE) {
     check_result("replication_yml", TRUE, "Found replication.yml")
   )
 
-  paper <- meta$paper %||% list()
+  paper <- meta$paper %|na|% list()
   if (is.null(paper$doi) || !nzchar(as.character(paper$doi[[1]]))) {
     checks <- bind_check_results(
       checks,
@@ -97,7 +97,7 @@ check_package_replication <- function(location, full_replication = FALSE) {
 
   checks <- bind_check_results(checks, check_paper_source_repository(paper))
 
-  yml_pkg <- paper$package %||% NULL
+  yml_pkg <- paper$package %|na|% NULL
   if (is.null(yml_pkg) || !nzchar(as.character(yml_pkg[[1]]))) {
     checks <- bind_check_results(
       checks,
@@ -119,7 +119,7 @@ check_package_replication <- function(location, full_replication = FALSE) {
     )
   }
 
-  pkg_repo <- meta$repo %||% paper$package_repo %||% NULL
+  pkg_repo <- meta$repo %|na|% paper$package_repo %|na|% NULL
   if (is.null(pkg_repo) || !nzchar(as.character(pkg_repo[[1]]))) {
     checks <- bind_check_results(
       checks,
@@ -132,7 +132,7 @@ check_package_replication <- function(location, full_replication = FALSE) {
     )
   }
 
-  paper <- meta$paper %||% list()
+  paper <- meta$paper %|na|% list()
   doi_ok <- !is.null(paper$doi) && nzchar(as.character(paper$doi[[1]]))
 
   display_reps <- tryCatch(
@@ -159,15 +159,15 @@ check_package_replication <- function(location, full_replication = FALSE) {
 
   for (rep in display_reps) {
     rid <- rep$id
-    code_val <- as.character(rep$code[[1]] %||% rep$code %||% "")
+    code_val <- as.character(rep$code[[1]] %|na|% rep$code %|na|% "")
     fmt_child <- format_child_step(meta, rid)
     format_val <- as.character(
-      rep$format[[1]] %||% rep$format %||%
-        fmt_child$format[[1]] %||% fmt_child$code[[1]] %||% ""
+      rep$format[[1]] %|na|% rep$format %|na|%
+        fmt_child$format[[1]] %|na|% fmt_child$code[[1]] %|na|% ""
     )
     missing <- character(0)
-    if (!nzchar(as.character(rid %||% ""))) missing <- c(missing, "id")
-    if (!nzchar(as.character(rep$type %||% ""))) missing <- c(missing, "type")
+    if (!nzchar(as.character(rid %|na|% ""))) missing <- c(missing, "id")
+    if (!nzchar(as.character(rep$type %|na|% ""))) missing <- c(missing, "type")
     if (!nzchar(code_val)) missing <- c(missing, "code")
     if (!nzchar(format_val)) missing <- c(missing, "format")
     if (length(missing)) {
@@ -236,12 +236,12 @@ check_package_replication <- function(location, full_replication = FALSE) {
   }
 
   for (rep in display_reps) {
-    rid <- as.character(rep$id[[1]] %||% rep$id)
-    code_val <- as.character(rep$code[[1]] %||% rep$code %||% "")
+    rid <- as.character(rep$id[[1]] %|na|% rep$id)
+    code_val <- as.character(rep$code[[1]] %|na|% rep$code %|na|% "")
     fmt_child <- format_child_step(meta, rid)
     format_val <- as.character(
-      rep$format[[1]] %||% rep$format %||%
-        fmt_child$format[[1]] %||% fmt_child$code[[1]] %||% ""
+      rep$format[[1]] %|na|% rep$format %|na|%
+        fmt_child$format[[1]] %|na|% fmt_child$code[[1]] %|na|% ""
     )
     for (fn_name in unique(c(code_val, format_val))) {
       if (!nzchar(fn_name) || grepl("[/\\\\]|\\.R$", fn_name, ignore.case = TRUE)) {

@@ -155,18 +155,18 @@ script_has_make_call <- function(lines, what) {
 #' Preamble notes for the Shiny Code tab (prep is upstream)
 #' @keywords internal
 replication_code_display_preamble <- function(rep, meta = NULL) {
-  parents <- unique(as.character(unlist(rep$parents %||% list(), use.names = FALSE)))
+  parents <- unique(as.character(unlist(rep$parents %|na|% list(), use.names = FALSE)))
   parents <- parents[nzchar(parents)]
   inputs <- character(0)
   if (exists("replication_data_paths", mode = "function", inherits = TRUE)) {
     inputs <- tryCatch(
-      as.character(replication_data_paths(rep) %||% character(0)),
+      as.character(replication_data_paths(rep) %|na|% character(0)),
       error = function(e) character(0)
     )
   }
   if (!length(inputs)) {
     inputs <- unique(as.character(unlist(
-      c(rep$inputs %||% list(), rep$data %||% list()),
+      c(rep$inputs %|na|% list(), rep$data %|na|% list()),
       use.names = FALSE
     )))
   }
@@ -194,24 +194,24 @@ replication_code_display_preamble <- function(rep, meta = NULL) {
 #' format recipe. Stata/Python scripts omit this (no fake R call chains).
 #' @keywords internal
 replication_code_display_epilogue <- function(rep, lines, meta = NULL) {
-  type <- as.character(rep$type %||% "")
+  type <- as.character(rep$type %|na|% "")
   if (!type %in% c("table", "figure")) {
     return(character(0))
   }
   eng <- if (exists("replication_engine", mode = "function", inherits = TRUE)) {
     tryCatch(
-      replication_engine(rep, meta$paper %||% NULL),
+      replication_engine(rep, meta$paper %|na|% NULL),
       error = function(e) "r"
     )
   } else {
-    tolower(as.character(rep$engine %||% "r")[[1]])
+    tolower(as.character(rep$engine %|na|% "r")[[1]])
   }
   if (!identical(eng, "r")) {
     return(character(0))
   }
-  what <- as.character(rep$id[[1]] %||% rep$id)
+  what <- as.character(rep$id[[1]] %|na|% rep$id)
   make_name <- make_function_name(what)
-  format_rel <- as.character(rep$format[[1]] %||% rep$format %||% "")
+  format_rel <- as.character(rep$format[[1]] %|na|% rep$format %|na|% "")
   out <- character(0)
   if (!script_has_make_call(lines, what)) {
     recipe <- character(0)
@@ -276,19 +276,19 @@ check_replication_script_entries <- function(study_root, meta) {
   }
   rows <- list()
   for (rep in reps) {
-    type <- as.character(rep$type %||% "")
+    type <- as.character(rep$type %|na|% "")
     if (!type %in% c("table", "figure")) {
       next
     }
-    eng <- tolower(as.character(rep$engine %||% "r"))
-    code_rel <- as.character(rep$code[[1]] %||% rep$code %||% "")
+    eng <- tolower(as.character(rep$engine %|na|% "r"))
+    code_rel <- as.character(rep$code[[1]] %|na|% rep$code %|na|% "")
     if (!nzchar(code_rel) || !grepl("\\.R$", code_rel, ignore.case = TRUE)) {
       next
     }
     if (!eng %in% c("r", "")) {
       next
     }
-    rid <- as.character(rep$id[[1]] %||% rep$id)
+    rid <- as.character(rep$id[[1]] %|na|% rep$id)
     code_path <- file.path(study_root, code_rel)
     if (!file.exists(code_path)) {
       next

@@ -111,7 +111,7 @@ default_format_object <- function(object, rep, paper_meta = NULL) {
     if (is.data.frame(resolved)) {
       return(resolved)
     }
-    path <- object$path %||% NULL
+    path <- object$path %|na|% NULL
     if (!is.null(path) && nzchar(path) && file.exists(path)) {
       if (grepl("\\.(png|jpg|jpeg|gif|svg|pdf)$", path, ignore.case = TRUE)) {
         return(path)
@@ -186,12 +186,12 @@ format_script_path <- function(rep, meta = NULL) {
 #' the runner does not search the tree.
 #' @keywords internal
 source_study_helpers <- function(meta, ctx, env, install_deps = FALSE) {
-  root <- ctx$local_root %||% NULL
+  root <- ctx$local_root %|na|% NULL
   if (is.null(root) || !nzchar(as.character(root[[1]]))) {
     return(invisible(env))
   }
   root <- as.character(root[[1]])
-  declared <- meta$helpers %||% meta$paper$helpers %||% NULL
+  declared <- meta$helpers %|na|% meta$paper$helpers %|na|% NULL
   paths <- character(0)
   if (!is.null(declared)) {
     paths <- as.character(unlist(declared, use.names = FALSE))

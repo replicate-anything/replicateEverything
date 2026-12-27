@@ -133,9 +133,15 @@ run_replication("10.1017/S0003055403000534", what = "everything")
 ```
 
 For `what = "everything"`, upstream prep runs automatically (`given`
-defaults to `"nothing"`). For a single table or figure, the default is
-`"parents"` — use existing intermediate outputs when they are already on
-disk.
+defaults to `"nothing"`), and each shared ancestor runs once. For a
+single table or figure, the default is `"parents"` — use existing
+intermediate outputs when they are already on disk. Display,
+[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
+and
+[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
+do not install missing study packages; maintainers use
+[`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md).
 
 Pass `format = TRUE` for display-ready HTML or formatted plots; the
 default returns raw analysis objects (models, `ggplot`s, and so on).
@@ -200,7 +206,8 @@ the base repo; new analysis reads base `outputs/`. Details:
 ### Many languages, one entry point
 
 Studies may mix R, Stata, and Python. Pick the engine with `language =`
-when both exist. See
+when both exist. If `language` is omitted, the package infers the step
+engine, so an R table still runs when Stata is absent. See
 [`vignette("stata-replications")`](https://replicate-anything.github.io/replicateEverything/articles/stata-replications.md).
 
 ``` r

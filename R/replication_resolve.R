@@ -41,8 +41,8 @@ replication_engine_matches_language <- function(engine, language) {
   if (is.null(language) || !nzchar(as.character(language))) {
     return(TRUE)
   }
-  eng <- tolower(as.character(engine[[1]] %||% engine))
-  lang <- tolower(as.character(language[[1]] %||% language))
+  eng <- tolower(as.character(engine[[1]] %|na|% engine))
+  lang <- tolower(as.character(language[[1]] %|na|% language))
   if (identical(eng, lang)) {
     return(TRUE)
   }
@@ -88,11 +88,11 @@ resolve_replication_language <- function(meta, what, language = NULL) {
 #' @return Character scalar.
 #' @keywords internal
 replication_logical_id <- function(rep) {
-  grp <- as.character(rep$group %||% "")
+  grp <- as.character(rep$group %|na|% "")
   if (nzchar(grp)) {
     return(grp)
   }
-  as.character(rep$id %||% "")
+  as.character(rep$id %|na|% "")
 }
 
 #' Collect step entries from parsed metadata
@@ -104,11 +104,11 @@ replication_logical_id <- function(rep) {
 #' @return List of non-format step entries.
 #' @keywords internal
 collect_replication_entries <- function(meta) {
-  if (length(meta$steps %||% list()) == 0L && is_package_replication(meta)) {
+  if (length(meta$steps %|na|% list()) == 0L && is_package_replication(meta)) {
     pkg_entries <- package_replication_entries(meta)
     if (length(pkg_entries) > 0L) {
       return(pkg_entries[vapply(pkg_entries, function(x) {
-        !identical(as.character(x$type %||% ""), "format")
+        !identical(as.character(x$type %|na|% ""), "format")
       }, logical(1))])
     }
   }
@@ -156,7 +156,7 @@ default_replication_language <- function(entries, paper_meta = NULL) {
 #' @param paper_meta Optional paper metadata; defaults to \code{meta$paper}.
 #' @keywords internal
 find_replication_entry <- function(meta, what, language = NULL, paper_meta = NULL) {
-  paper_meta <- paper_meta %||% meta$paper %||% NULL
+  paper_meta <- paper_meta %|na|% meta$paper %|na|% NULL
   language <- resolve_replication_language(meta, what, language)
   entries <- collect_replication_entries(meta)
 
@@ -198,7 +198,7 @@ find_replication_entry <- function(meta, what, language = NULL, paper_meta = NUL
     stop("Replication ", what, " not found in metadata", call. = FALSE)
   }
 
-  lang <- language %||% default_replication_language(group_matches, paper_meta)
+  lang <- language %|na|% default_replication_language(group_matches, paper_meta)
   engine_matches <- group_matches[
     vapply(group_matches, function(x) {
       entry_matches_path_language(x, lang, paper_meta)
@@ -221,7 +221,7 @@ find_replication_entry <- function(meta, what, language = NULL, paper_meta = NUL
       return(exact[[1]])
     }
     runnable <- engine_matches[!vapply(engine_matches, function(x) {
-      isTRUE(x$incomplete %||% FALSE)
+      isTRUE(x$incomplete %|na|% FALSE)
     }, logical(1))]
     if (length(runnable) >= 1L) {
       return(runnable[[1]])

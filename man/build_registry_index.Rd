@@ -20,7 +20,7 @@ Reads every \verb{studies/*.yml} under a registry checkout and writes
 study columns. Upstream links come from stub
 \code{paper.related} / \code{paper.extends}; \code{related_downstream} is
 inferred by reversing those pointers across the registry. Also writes
-\code{\link[=build_shiny_studies_cache]{build_shiny_studies_cache()}} → \code{shiny_studies.json} for the Shiny
+\code{\link[=build_shiny_studies_cache]{build_shiny_studies_cache()}} -> \code{shiny_studies.json} for the Shiny
 Studies tab (no live yaml at list time).
 }
 \keyword{internal}

@@ -12,7 +12,7 @@ test_that("study_upstream_refs_from_meta reads related and extends", {
   )
   refs <- replicateEverything:::study_upstream_refs_from_meta(meta)
   expect_true(length(refs) >= 2L)
-  sources <- vapply(refs, function(r) as.character(r$source %||% ""), character(1))
+  sources <- vapply(refs, function(r) as.character(r$source %|na|% ""), character(1))
   expect_true("extends" %in% sources)
   expect_true("related" %in% sources)
 })

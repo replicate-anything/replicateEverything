@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -113,7 +113,8 @@ principles gate. There is one study path: root
 <h3 id="first-write-the-yaml-wiring">1. First write the yaml (wiring)<a class="anchor" aria-label="anchor" href="#first-write-the-yaml-wiring"></a>
 </h3>
 <p>Create <code>replication.yml</code> before filling the repo with
-materials. Declare paper metadata, <code>maintainer:</code>,
+materials. Declare paper metadata (<code>paper.author</code> in BibTeX
+<code>Family, Given</code> form), <code>maintainer:</code>,
 <code>collections:</code>, <code>languages:</code>, and a unified
 <code>steps:</code> DAG that points at originals (URLs, Dataverse file
 ids, <code>engine: dataverse</code>) rather than shipping binaries.</p>
@@ -147,7 +148,9 @@ download scripts — see <strong>Wire, do not ship</strong> below.</p>
 <code>outputs/</code> (plus <code>manifest.json</code>). Do not invent a
 parallel bake path in the study.</p>
 <p>Optional but valued: published-value checks under <code>truth/</code>
-+ <code>tests/substantive/</code> (partial coverage OK). See <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
++ <code>tests/substantive/</code> (partial coverage OK). A missing check
+on a table or figure fails closed unless yaml sets
+<code>substantive_check: skip</code>. See <a href="folder-replication-checklist.html#substantive-published-value-checks">Folder
 replication checklist — Substantive checks</a>.</p>
 </div>
 <div class="section level3">
@@ -180,7 +183,7 @@ not ship wholesale deposits or invent download helpers.</p>
 <input type="checkbox" id="w1"><label for="w1">Prefer <strong>yaml wiring</strong> (declared URLs / file ids / <code>engine: dataverse</code>) over shipping raw deposits</label>
 </li>
 <li>
-<input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code>engine: dataverse</code>, declared <code>dataverse.files</code>, <code><a href="../reference/run_replication.html">run_replication()</a></code>) over study-local <code>httr::GET</code> / <code>download.file</code> / unzip utilities</label>
+<input type="checkbox" id="w2"><label for="w2">Prefer package helpers (<code>engine: dataverse</code>, declared <code>dataverse.files</code>, <code><a href="../reference/run_replication.html">run_replication()</a></code>) over study-local <code><a href="https://httr.r-lib.org/reference/GET.html" class="external-link">httr::GET</a></code> / <code>download.file</code> / unzip utilities</label>
 </li>
 <li>
 <input type="checkbox" id="w3"><label for="w3">Thin runners and pure <code>make_*</code> / <code>format_*</code> only — do not reimplement package verbs in the study</label>

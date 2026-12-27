@@ -7,6 +7,7 @@
 Rplots.pdf
 /doc/
 /Meta/
+/build/
 *.log
 replicate_*.log
 re_tab1_test.log

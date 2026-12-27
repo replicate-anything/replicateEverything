@@ -13,7 +13,7 @@ step_shiny_run_enabled <- function(entry) {
   if (is.null(entry) || !is.list(entry)) {
     return(TRUE)
   }
-  raw <- entry$shiny_run[[1]] %||% entry$shiny_run %||% NULL
+  raw <- entry$shiny_run[[1]] %|na|% entry$shiny_run %|na|% NULL
   if (is.null(raw)) {
     return(TRUE)
   }
@@ -80,7 +80,7 @@ shiny_step_show_display <- function(
   if (isTRUE(output_exists)) {
     return(TRUE)
   }
-  kind <- tolower(trimws(as.character(gap_kind[[1L]] %||% "")))
+  kind <- tolower(trimws(as.character(gap_kind[[1L]] %|na|% "")))
   if (nzchar(kind)) {
     return(FALSE)
   }
@@ -115,12 +115,12 @@ format_long_run_warning <- function(
     }
   }
 
-  bake <- as.numeric(bake_seconds[[1L]] %||% NA_real_)
+  bake <- as.numeric(bake_seconds[[1L]] %|na|% NA_real_)
   bake_txt <- fmt_dur(bake)
 
-  cap <- as.numeric(timeout_seconds[[1L]] %||% NA_real_)
+  cap <- as.numeric(timeout_seconds[[1L]] %|na|% NA_real_)
   if (!is.finite(cap) || cap <= 0) {
-    cap <- as.numeric(seconds[[1L]] %||% NA_real_)
+    cap <- as.numeric(seconds[[1L]] %|na|% NA_real_)
   }
   # Prefer last successful bake duration when audit only hit the patience cap.
   if (is.finite(bake) && bake > 0 &&
@@ -129,7 +129,7 @@ format_long_run_warning <- function(
             abs(as.numeric(seconds) - cap) < 1))) {
     source_bit <- paste0("last successful bake took ", bake_txt)
   } else {
-    cap_txt <- fmt_dur(cap) %||% "the configured audit time limit"
+    cap_txt <- fmt_dur(cap) %|na|% "the configured audit time limit"
     source_bit <- paste0(
       "registry audit for this step hit the time cap (",
       cap_txt,
@@ -182,7 +182,7 @@ shiny_step_long_run_indicator <- function(
   seconds = NA_real_,
   bake_seconds = NA_real_
 ) {
-  kind <- tolower(trimws(as.character(gap_kind[[1L]] %||% "")))
+  kind <- tolower(trimws(as.character(gap_kind[[1L]] %|na|% "")))
   has_gap <- nzchar(kind)
   show <- isTRUE(output_exists) &&
     isTRUE(audit_timed_out) &&
@@ -203,8 +203,8 @@ shiny_step_long_run_indicator <- function(
     show = show,
     title = warning,
     message = warning,
-    timeout_seconds = as.numeric(timeout_seconds[[1L]] %||% NA_real_),
-    seconds = as.numeric(seconds[[1L]] %||% NA_real_),
-    bake_seconds = as.numeric(bake_seconds[[1L]] %||% NA_real_)
+    timeout_seconds = as.numeric(timeout_seconds[[1L]] %|na|% NA_real_),
+    seconds = as.numeric(seconds[[1L]] %|na|% NA_real_),
+    bake_seconds = as.numeric(bake_seconds[[1L]] %|na|% NA_real_)
   )
 }

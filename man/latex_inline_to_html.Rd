@@ -2,11 +2,11 @@
 % Please edit documentation in R/latex_tabular_to_html.R
 \name{latex_inline_to_html}
 \alias{latex_inline_to_html}
-\title{Light inline LaTeX → HTML (escape text; keep italics/bold).}
+\title{Light inline LaTeX -> HTML (escape text; keep italics/bold).}
 \usage{
 latex_inline_to_html(text)
 }
 \description{
-Light inline LaTeX → HTML (escape text; keep italics/bold).
+Light inline LaTeX -> HTML (escape text; keep italics/bold).
 }
 \keyword{internal}

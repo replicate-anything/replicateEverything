@@ -19,7 +19,7 @@ resolve_paper_path <- function(doi) {
     }, character(1))
     match_idx <- which(!is.na(normalized_index_dois) & normalized_index_dois == doi)
     if (length(match_idx) > 0L) {
-      folder_val <- as.character(index[["folder"]][[match_idx[[1]]]] %||% "")
+      folder_val <- as.character(index[["folder"]][[match_idx[[1]]]] %|na|% "")
       if (nzchar(folder_val)) {
         return(folder_val)
       }
@@ -29,7 +29,7 @@ resolve_paper_path <- function(doi) {
     handles <- tolower(as.character(index[["handle"]]))
     match_idx <- which(!is.na(handles) & handles == tolower(doi))
     if (length(match_idx) > 0L) {
-      folder_val <- as.character(index[["folder"]][[match_idx[[1]]]] %||% "")
+      folder_val <- as.character(index[["folder"]][[match_idx[[1]]]] %|na|% "")
       if (nzchar(folder_val)) {
         return(folder_val)
       }
@@ -49,9 +49,9 @@ resolve_paper_path <- function(doi) {
 #' @return Normalized path or \code{NULL}.
 #' @keywords internal
 local_yaml_root_for_doi <- function(doi, folder = NULL) {
-  doi_chr <- as.character(doi %||% "")
+  doi_chr <- as.character(doi %|na|% "")
   doi <- if (length(doi_chr) >= 1L) doi_chr[[1]] else ""
-  folder_chr <- as.character(folder %||% "")
+  folder_chr <- as.character(folder %|na|% "")
   folder <- if (length(folder_chr) >= 1L) folder_chr[[1]] else ""
   roots <- character(0)
   found <- tryCatch(resolve_local_study_folder(doi), error = function(e) NULL)
@@ -66,7 +66,7 @@ local_yaml_root_for_doi <- function(doi, folder = NULL) {
       if (is.null(folder_map[[key]])) {
         next
       }
-      mapped <- as.character(folder_map[[key]][[1]] %||% folder_map[[key]])
+      mapped <- as.character(folder_map[[key]][[1]] %|na|% folder_map[[key]])
       if (nzchar(mapped) && dir.exists(mapped)) {
         roots <- c(roots, mapped)
       }
@@ -100,13 +100,13 @@ local_yaml_root_for_doi <- function(doi, folder = NULL) {
 #' @keywords internal
 paper_context <- function(doi, repo = NULL, folder = NULL) {
   pinned_local <- NULL
-  raw <- unwrap_quoted_study_input(doi %||% "")
+  raw <- unwrap_quoted_study_input(doi %|na|% "")
   if (is.null(doi) || length(doi) == 0L || is_local_doi_query(raw)) {
     resolved <- resolve_doi_input(doi)
     doi <- resolved$doi
     pinned_local <- resolved$local_root
   } else {
-    doi_chr <- as.character(doi %||% "")
+    doi_chr <- as.character(doi %|na|% "")
     doi <- if (length(doi_chr) >= 1L) normalize_doi(doi_chr[[1]]) else ""
   }
   if (is.null(folder) || !nzchar(folder)) {
@@ -136,7 +136,7 @@ paper_context <- function(doi, repo = NULL, folder = NULL) {
     NULL
   }
 
-  local_root <- pinned_local %||% local_yaml_root_for_doi(doi, folder = folder)
+  local_root <- pinned_local %|na|% local_yaml_root_for_doi(doi, folder = folder)
   has_local_yaml <- !is.null(local_root)
 
   stub <- read_registry_stub_yaml(
@@ -180,8 +180,8 @@ paper_context <- function(doi, repo = NULL, folder = NULL) {
       paste0(study_ref, "/")
     )
   } else if (is_package_study) {
-    pkg_repo <- as.character((stub$repo %||% stub$paper$package_repo %||% index_repo)[[1]])
-    ref <- as.character((stub$paper$package_ref %||% stub$package_ref %||% "main")[[1]])
+    pkg_repo <- as.character((stub$repo %|na|% stub$paper$package_repo %|na|% index_repo)[[1]])
+    ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% "main")[[1]])
     if (!has_local_yaml) {
       local_root <- NULL
     }
@@ -216,7 +216,7 @@ paper_context <- function(doi, repo = NULL, folder = NULL) {
         if (!nzchar(key) || is.null(folder_map[[key]])) {
           next
         }
-        mapped <- as.character(folder_map[[key]][[1]] %||% folder_map[[key]])
+        mapped <- as.character(folder_map[[key]][[1]] %|na|% folder_map[[key]])
         if (nzchar(mapped) && dir.exists(mapped) &&
             file.exists(file.path(mapped, "replication.yml"))) {
           local_root <- normalizePath(mapped, winslash = "/", mustWork = FALSE)

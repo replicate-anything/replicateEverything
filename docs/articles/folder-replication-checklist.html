@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,6 +136,11 @@ folder</strong>. A maintainer with a local registry checkout writes
 <code>paper.doi</code> — full DOI URL (or
 <code>paper.study_handle</code> for unpublished local scaffolds)</li>
 <li><code>paper.title</code></li>
+<li>
+<code>paper.author</code> — BibTeX form,
+<code>Family, Given and Family, Given</code>. Do not store a duplicate
+<code>authors</code> field. After registry onboarding, display and sort
+read author names from the registry stub / index.</li>
 <li>
 <code>paper.source_repository</code> — URL of the original data /
 materials deposit; <strong>required</strong> for DOI / registry-bound
@@ -279,8 +284,11 @@ public file API); keep the full unzip under monorepo
 <span>  install_deps <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>This runs every table and figure, saves display files under
-<code>outputs/</code>, and writes
-<code>outputs/manifest.json</code>.</p>
+<code>outputs/</code>, and writes <code>outputs/manifest.json</code>. A
+tracked producer sink such as <code>outputs/deposit.csv</code> is
+<strong>not</strong> treated as ready when yaml
+<code>dataverse.files</code> / <code>data_files</code> inputs are
+missing.</p>
 <p>Confirm outputs exist before handoff:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/validate_outputs.html">validate_outputs</a></span><span class="op">(</span>location <span class="op">=</span> <span class="st">"."</span><span class="op">)</span></span></code></pre></div>
@@ -299,7 +307,7 @@ child step exists</li>
 </ul>
 <p>Run:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu">test_dir</span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="validate-contributor">3. Validate (contributor)<a class="anchor" aria-label="anchor" href="#validate-contributor"></a>
@@ -340,11 +348,13 @@ checkout:</p>
 <span>  registry_root <span class="op">=</span> <span class="st">"../registry"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>This validates the study, builds a lightweight stub from the study
-repo’s root <code>replication.yml</code> (<code>maintainer</code>,
-<code>collections</code>, <code>languages</code>, and repo pointers —
-never the full <code>steps:</code> list), writes it to
+repo’s root <code>replication.yml</code> (<code>paper.author</code>,
+<code>maintainer</code>, <code>collections</code>,
+<code>languages</code>, and repo pointers — never the full
+<code>steps:</code> list), writes it to
 <code>registry/studies/&lt;folder&gt;.yml</code>, and rebuilds
-<code>index.csv</code>.</p>
+<code>index.csv</code>. After this sync, author names for display and
+sort come from that registry stub / index.</p>
 <p>After registering several studies, light-refresh derived files (and
 optionally run a live audit):</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -355,7 +365,7 @@ optionally run a live audit):</p>
 <h3 id="tests-recommended-before-syncing">5. Tests (recommended before syncing)<a class="anchor" aria-label="anchor" href="#tests-recommended-before-syncing"></a>
 </h3>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu">test_dir</span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span></code></pre></div>
 <p>Run tests before <code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> so the checklist
 reflects a merge-ready study.</p>
 </div>
@@ -411,6 +421,11 @@ If the CSV lives elsewhere, set step <code>truth:</code> in yaml. The
 package does not search the tree and does not fall back to
 <code>ground_truth/</code>. Audit discovers the check by
 <code>tests/substantive/&lt;id&gt;.R</code>.</p>
+<p>Missing substantive checks <strong>fail closed</strong> for table and
+figure steps unless yaml sets <code>substantive_check: skip</code>.
+Coppock-style layouts that ship
+<code>tests/substantive/ground_truth.R</code> keep missing figure checks
+unchecked rather than failing the step.</p>
 <div class="section level4">
 <h4 id="csv-columns">CSV columns<a class="anchor" aria-label="anchor" href="#csv-columns"></a>
 </h4>
@@ -430,18 +445,18 @@ t1_x_se,X,se,0.3535534,7,0.00001,Template Table 1</code></pre>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># tests/substantive/tab_1.R</span></span>
 <span><span class="va">substantive_check_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu">load_step_truth</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_step_truth.html">load_step_truth</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>  <span class="va">got</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">truth</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu">model_term_stat</span><span class="op">(</span><span class="va">object</span>, term <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">term</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, statistic <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">statistic</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/model_term_stat.html">model_term_stat</a></span><span class="op">(</span><span class="va">object</span>, term <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">term</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, statistic <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">statistic</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span>  <span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu">compare_truth_claims</span><span class="op">(</span><span class="va">truth</span>, <span class="va">got</span>, label <span class="op">=</span> <span class="st">"Table 1"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/compare_truth_claims.html">compare_truth_claims</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">got</span>, label <span class="op">=</span> <span class="st">"Table 1"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p>When the package sources the script it injects
-<code>load_step_truth()</code>, <code>compare_truth_claims()</code>,
-<code>claim_matches()</code>, <code>model_term_stat()</code>,
-<code>truth_expected_column()</code>,
-<code>resolve_step_truth_path()</code>, and
-<code>check_glm_table_benchmark()</code>. Study-specific extraction
+<code><a href="../reference/load_step_truth.html">load_step_truth()</a></code>, <code><a href="../reference/compare_truth_claims.html">compare_truth_claims()</a></code>,
+<code><a href="../reference/claim_matches.html">claim_matches()</a></code>, <code><a href="../reference/model_term_stat.html">model_term_stat()</a></code>,
+<code><a href="../reference/truth_expected_column.html">truth_expected_column()</a></code>,
+<code><a href="../reference/resolve_step_truth_path.html">resolve_step_truth_path()</a></code>, and
+<code><a href="../reference/check_glm_table_benchmark.html">check_glm_table_benchmark()</a></code>. Study-specific extraction
 stays in the study repo. Gold files:
 <code>rep-template/truth/tab_1.csv</code> and
 <code>rep-template/tests/substantive/tab_1.R</code>.</p>
@@ -460,8 +475,11 @@ stays in the study repo. Gold files:
 <strong>all checked claims matched</strong>
 </li>
 <li>
-<strong>Muted <code>—</code></strong> = no substantive check for
-that step, or not yet audited</li>
+<strong>Muted <code>—</code></strong> = not yet audited, or a
+Coppock-style layout that leaves a missing figure check unchecked</li>
+<li>A missing check on a table or figure <strong>fails</strong> the
+audit unless yaml sets <code>substantive_check: skip</code>
+</li>
 </ul>
 <p>Partial truth still earns a blue tick for that exhibit. Uncovered
 exhibits stay muted.</p>
@@ -499,7 +517,7 @@ registry root is configured).</p>
 <code>full_replication = TRUE</code> runs defined checks during
 contributor bake. Call the same <code>substantive_check_*</code> from
 <code>tests/testthat/</code> for local
-<code>testthat::test_dir()</code>.</p>
+<code><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">testthat::test_dir()</a></code>.</p>
 </div>
 </div>
 <div class="section level3">

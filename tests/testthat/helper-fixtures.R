@@ -1,6 +1,9 @@
 # Tests must not recompile the live registry HTML report.
 options(replicateEverything.skip_audit_report_render = TRUE)
 
+# Internal NA-aware coalescing; not attached by library(replicateEverything).
+`%|na|%` <- get("%|na|%", envir = asNamespace("replicateEverything"), inherits = FALSE)
+
 fixture_doi <- function() {
   "10.9999/example"
 }

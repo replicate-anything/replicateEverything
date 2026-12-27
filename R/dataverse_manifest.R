@@ -1,7 +1,7 @@
 #' Normalize a Dataverse dataset identifier for API URLs
 #' @keywords internal
 normalize_dataverse_persistent_id <- function(dataset) {
-  dataset <- as.character(dataset[[1]] %||% dataset)
+  dataset <- as.character(dataset[[1]] %|na|% dataset)
   dataset <- trimws(dataset)
   if (grepl("^doi:", dataset, ignore.case = TRUE)) {
     return(dataset)
@@ -312,21 +312,21 @@ fetch_dataverse_file <- function(
   study_root = NULL,
   force = TRUE
 ) {
-  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %||% ""))) {
+  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %|na|% ""))) {
     study_root <- Sys.getenv("REPLICATE_STUDY_ROOT", unset = "")
     if (!nzchar(study_root)) {
       study_root <- "."
     }
   }
   study_root <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
-  rel <- gsub("\\\\", "/", as.character(path[[1]] %||% ""))
+  rel <- gsub("\\\\", "/", as.character(path[[1]] %|na|% ""))
   if (!nzchar(rel)) {
     stop("fetch_dataverse_file() needs path =.", call. = FALSE)
   }
   dest <- file.path(study_root, rel)
-  url <- as.character(url %||% "")
+  url <- as.character(url %|na|% "")
   if (!nzchar(url)) {
-    fid <- as.character(file_id %||% "")
+    fid <- as.character(file_id %|na|% "")
     if (!nzchar(fid)) {
       stop("fetch_dataverse_file() needs file_id = or url =.", call. = FALSE)
     }
@@ -350,7 +350,7 @@ fetch_dataverse_file <- function(
 #' @keywords internal
 dataverse_access_step_entries <- function(rep, meta = NULL) {
   entries <- list()
-  step_files <- rep$files %||% rep$dataverse$files %||% list()
+  step_files <- rep$files %|na|% rep$dataverse$files %|na|% list()
   if (is.data.frame(step_files)) {
     step_files <- split(step_files, seq_len(nrow(step_files)))
   }
@@ -358,7 +358,7 @@ dataverse_access_step_entries <- function(rep, meta = NULL) {
     if (is.null(entry) || !is.list(entry)) {
       next
     }
-    path <- as.character(entry$path %||% "")
+    path <- as.character(entry$path %|na|% "")
     if (!nzchar(path)) {
       next
     }
@@ -370,23 +370,23 @@ dataverse_access_step_entries <- function(rep, meta = NULL) {
 
   outs <- character(0)
   if (!is.null(rep$outputs) && length(rep$outputs)) {
-    outs <- vapply(rep$outputs, function(x) as.character(x[[1]] %||% x), character(1))
+    outs <- vapply(rep$outputs, function(x) as.character(x[[1]] %|na|% x), character(1))
     outs <- outs[nzchar(outs)]
   }
   fid <- as.character(
-    rep$file_id %||%
-      rep$dataverse$file_id %||% rep$dataverse$id %||%
-      meta$dataverse$file_id %||% meta$dataverse$id %||% ""
+    rep$file_id %|na|%
+      rep$dataverse$file_id %|na|% rep$dataverse$id %|na|%
+      meta$dataverse$file_id %|na|% meta$dataverse$id %|na|% ""
   )
   if (nzchar(fid) && length(outs) >= 1L) {
-    original <- rep$original %||% rep$dataverse$original %||%
-      meta$dataverse$original %||% TRUE
+    original <- rep$original %|na|% rep$dataverse$original %|na|%
+      meta$dataverse$original %|na|% TRUE
     return(list(list(
       path = outs[[1]],
       id = fid,
       file_id = fid,
       original = original,
-      url = as.character(rep$url %||% meta$dataverse$url %||% "")
+      url = as.character(rep$url %|na|% meta$dataverse$url %|na|% "")
     )))
   }
   list()
@@ -403,22 +403,22 @@ run_dataverse_access_step <- function(
   entries <- dataverse_access_step_entries(rep, meta = meta)
   if (!length(entries)) {
     stop(
-      "engine: dataverse step '", rep$id %||% "?",
+      "engine: dataverse step '", rep$id %|na|% "?",
       "' needs files: (path + id/url) or file_id + outputs:.",
       call. = FALSE
     )
   }
-  dv <- meta$dataverse %||% list()
+  dv <- meta$dataverse %|na|% list()
   server <- as.character(
-    rep$server %||% rep$dataverse$server %||% dv$server %||% "dataverse.harvard.edu"
+    rep$server %|na|% rep$dataverse$server %|na|% dv$server %|na|% "dataverse.harvard.edu"
   )
   written <- character(0)
   for (entry in entries) {
-    rel <- gsub("\\\\", "/", as.character(entry$path %||% ""))
-    fid <- as.character(entry$id %||% entry$file_id %||% "")
-    url <- as.character(entry$url %||% "")
+    rel <- gsub("\\\\", "/", as.character(entry$path %|na|% ""))
+    fid <- as.character(entry$id %|na|% entry$file_id %|na|% "")
+    url <- as.character(entry$url %|na|% "")
     original <- isTRUE(entry$original) ||
-      identical(tolower(as.character(entry$original %||% "")), "true") ||
+      identical(tolower(as.character(entry$original %|na|% "")), "true") ||
       (is.null(entry$original) && !nzchar(url))
     message("Fetching Dataverse file -> ", rel)
     written <- c(
@@ -470,7 +470,7 @@ access_dataverse_deposit_manifest_files <- function(
   written <- character(0)
   for (i in seq_len(nrow(manifest_df))) {
     row <- manifest_df[i, , drop = FALSE]
-    fid <- as.character(row$id[[1]] %||% "")
+    fid <- as.character(row$id[[1]] %|na|% "")
     if (!nzchar(fid) || identical(fid, "NA")) {
       next
     }
@@ -541,7 +541,7 @@ build_dataverse_manifest_from_dataset <- function(
 #' Read Dataverse config from study metadata or local replication.yml
 #' @keywords internal
 study_dataverse_config <- function(meta, ctx) {
-  dv <- meta$dataverse %||% list()
+  dv <- meta$dataverse %|na|% list()
   if (length(dv)) {
     return(dv)
   }
@@ -553,7 +553,7 @@ study_dataverse_config <- function(meta, ctx) {
     return(list())
   }
   full <- tryCatch(yaml::read_yaml(local_yml), error = function(e) NULL)
-  full$dataverse %||% list()
+  full$dataverse %|na|% list()
 }
 
 #' Summarize a Dataverse deposit for display-only prep steps
@@ -563,9 +563,9 @@ study_dataverse_config <- function(meta, ctx) {
 #' @keywords internal
 summarize_dataverse_deposit <- function(meta, ctx, prep = NULL) {
   dv <- study_dataverse_config(meta, ctx)
-  dataset <- as.character(dv$dataset %||% dv$doi %||% "")
-  server <- as.character(dv$server %||% "dataverse.harvard.edu")
-  deposit_rel <- as.character(dv$deposit_root %||% "outputs/deposit")
+  dataset <- as.character(dv$dataset %|na|% dv$doi %|na|% "")
+  server <- as.character(dv$server %|na|% "dataverse.harvard.edu")
+  deposit_rel <- as.character(dv$deposit_root %|na|% "outputs/deposit")
   if (!is.null(prep) && !is.null(prep$outputs) && length(prep$outputs)) {
     outs <- vapply(prep$outputs, function(x) as.character(x), character(1))
     deposit_rel <- dirname(outs[[1]])
@@ -579,7 +579,7 @@ summarize_dataverse_deposit <- function(meta, ctx, prep = NULL) {
     }
   }
 
-  manifest_rel <- as.character(dv$manifest %||% "")
+  manifest_rel <- as.character(dv$manifest %|na|% "")
   manifest_paths <- character(0)
   if (nzchar(manifest_rel)) {
     manifest_file <- if (!is.null(ctx$local_root)) {
@@ -629,7 +629,7 @@ summarize_dataverse_deposit <- function(meta, ctx, prep = NULL) {
       server = server,
       deposit_root = normalize_path_slashes(deposit_root),
       deposit_rel = deposit_rel,
-      fetch = as.character(dv$fetch %||% "archive_original"),
+      fetch = as.character(dv$fetch %|na|% "archive_original"),
       n_expected = length(manifest_paths),
       n_present = length(present),
       expected_paths = manifest_paths,
@@ -647,8 +647,8 @@ summarize_dataverse_deposit <- function(meta, ctx, prep = NULL) {
 format.dataverse_deposit_summary <- function(x, ...) {
   lines <- c(
     "Dataverse deposit access",
-    if (nzchar(x$dataset %||% "")) paste0("Dataset: ", x$dataset),
-    if (nzchar(x$server %||% "")) paste0("Server: ", x$server),
+    if (nzchar(x$dataset %|na|% "")) paste0("Dataset: ", x$dataset),
+    if (nzchar(x$server %|na|% "")) paste0("Server: ", x$server),
     paste0("Deposit root: ", x$deposit_root),
     paste0("Fetch mode: ", x$fetch),
     paste0("Expected files: ", x$n_expected),
@@ -688,20 +688,20 @@ is_dataverse_access_prep_step <- function(prep, meta, ctx = NULL) {
   if (is.null(prep) || !is.list(prep)) {
     return(FALSE)
   }
-  id <- tolower(as.character(prep$id %||% ""))
-  code <- tolower(as.character(prep$code %||% ""))
+  id <- tolower(as.character(prep$id %|na|% ""))
+  code <- tolower(as.character(prep$code %|na|% ""))
   if (grepl("access_deposit|deposit", id) ||
       grepl("access_deposit|deposit", code)) {
     return(TRUE)
   }
-  outs <- tolower(paste(unlist(prep$outputs %||% list()), collapse = " "))
+  outs <- tolower(paste(unlist(prep$outputs %|na|% list()), collapse = " "))
   if (grepl("deposit", outs)) {
     return(TRUE)
   }
   if (!is.null(ctx)) {
     dv <- study_dataverse_config(meta, ctx)
-    fetch <- tolower(as.character(dv$fetch %||% ""))
-    if (nzchar(as.character(dv$manifest %||% "")) &&
+    fetch <- tolower(as.character(dv$fetch %|na|% ""))
+    if (nzchar(as.character(dv$manifest %|na|% "")) &&
         grepl("archive|deposit", fetch)) {
       if (grepl("access|deposit|dataverse", id) || grepl("deposit", outs)) {
         return(TRUE)
@@ -717,19 +717,19 @@ is_dataverse_access_prep_step <- function(prep, meta, ctx = NULL) {
 #' fetched binary is gitignored and not on disk in this session.
 #' @keywords internal
 summarize_dataverse_file_access <- function(meta, ctx, prep = NULL) {
-  entries <- dataverse_access_step_entries(prep %||% list(), meta = meta)
-  dv <- meta$dataverse %||% list()
+  entries <- dataverse_access_step_entries(prep %|na|% list(), meta = meta)
+  dv <- meta$dataverse %|na|% list()
   server <- as.character(
-    prep$server %||% prep$dataverse$server %||% dv$server %||% "dataverse.harvard.edu"
+    prep$server %|na|% prep$dataverse$server %|na|% dv$server %|na|% "dataverse.harvard.edu"
   )
-  dataset <- as.character(dv$dataset %||% dv$doi %||% "")
+  dataset <- as.character(dv$dataset %|na|% dv$doi %|na|% "")
   rows <- lapply(entries, function(entry) {
-    fid <- as.character(entry$id %||% entry$file_id %||% "")
-    path <- as.character(entry$path %||% "")
+    fid <- as.character(entry$id %|na|% entry$file_id %|na|% "")
+    path <- as.character(entry$path %|na|% "")
     original <- isTRUE(entry$original) ||
-      identical(tolower(as.character(entry$original %||% "")), "true") ||
-      (is.null(entry$original) && !nzchar(as.character(entry$url %||% "")))
-    url <- as.character(entry$url %||% "")
+      identical(tolower(as.character(entry$original %|na|% "")), "true") ||
+      (is.null(entry$original) && !nzchar(as.character(entry$url %|na|% "")))
+    url <- as.character(entry$url %|na|% "")
     if (!nzchar(url) && nzchar(fid)) {
       url <- paste0(
         "https://", server, "/api/access/datafile/", fid,
@@ -746,7 +746,7 @@ summarize_dataverse_file_access <- function(meta, ctx, prep = NULL) {
       path = path,
       url = url,
       original = isTRUE(original),
-      present = nzchar(as.character(local_path %||% "")) &&
+      present = nzchar(as.character(local_path %|na|% "")) &&
         file.exists(as.character(local_path))
     )
   })
@@ -770,23 +770,23 @@ summarize_dataverse_file_access <- function(meta, ctx, prep = NULL) {
 format.dataverse_file_access_summary <- function(x, ...) {
   lines <- c(
     "Dataverse surgical file access",
-    if (nzchar(x$dataset %||% "")) paste0("Dataset: ", x$dataset),
-    if (nzchar(x$server %||% "")) paste0("Server: ", x$server),
+    if (nzchar(x$dataset %|na|% "")) paste0("Dataset: ", x$dataset),
+    if (nzchar(x$server %|na|% "")) paste0("Server: ", x$server),
     paste0(
       "Files: ", x$n_present, " of ", x$n_expected,
       " present on disk in this session"
     )
   )
-  for (f in x$files %||% list()) {
+  for (f in x$files %|na|% list()) {
     lines <- c(
       lines,
       paste0(
-        "  - ", f$path %||% "?",
-        if (nzchar(f$file_id %||% "")) paste0(" (file id ", f$file_id, ")") else "",
+        "  - ", f$path %|na|% "?",
+        if (nzchar(f$file_id %|na|% "")) paste0(" (file id ", f$file_id, ")") else "",
         if (isTRUE(f$present)) " [present]" else " [fetch on Run]"
       )
     )
-    if (nzchar(f$url %||% "")) {
+    if (nzchar(f$url %|na|% "")) {
       lines <- c(lines, paste0("    ", f$url))
     }
   }
@@ -806,14 +806,14 @@ is_dataverse_file_access_prep_step <- function(prep, meta = NULL) {
   if (is.null(prep) || !is.list(prep)) {
     return(FALSE)
   }
-  if (is_dataverse_replication(prep, meta$paper %||% NULL)) {
+  if (is_dataverse_replication(prep, meta$paper %|na|% NULL)) {
     return(TRUE)
   }
   fid <- as.character(
-    prep$file_id %||% prep$dataverse$file_id %||%
-      meta$dataverse$file_id %||% ""
+    prep$file_id %|na|% prep$dataverse$file_id %|na|%
+      meta$dataverse$file_id %|na|% ""
   )
-  outs <- tolower(paste(unlist(prep$outputs %||% list()), collapse = " "))
+  outs <- tolower(paste(unlist(prep$outputs %|na|% list()), collapse = " "))
   nzchar(fid) && grepl("\\.(dta|csv|rds|tab)$", outs)
 }
 
@@ -850,7 +850,7 @@ load_prep_step_display <- function(meta, ctx, prep) {
   }
   # Cold host / inherited parent: try remote Display sink under step context.
   rel <- if (!is.null(prep$outputs) && length(prep$outputs)) {
-    as.character(prep$outputs[[1]][[1]] %||% prep$outputs[[1]])
+    as.character(prep$outputs[[1]][[1]] %|na|% prep$outputs[[1]])
   } else {
     NA_character_
   }
@@ -870,7 +870,7 @@ load_prep_step_display <- function(meta, ctx, prep) {
   }
   structure(
     list(
-      path = path %||% NA_character_,
+      path = path %|na|% NA_character_,
       note = paste0(
         "Output not prepared for display yet",
         if (isTRUE(nzchar(rel))) paste0(": ", rel) else "",

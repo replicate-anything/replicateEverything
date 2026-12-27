@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,7 @@ for a tour of every main function.</p>
 <span><span class="co"># Run one figure or table</span></span>
 <span><span class="fu"><a href="../reference/run_replication.html">run_replication</a></span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, <span class="st">"fig_1"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Reproduce every registered result</span></span>
+<span><span class="co"># Reproduce every registered result (shared ancestors run once)</span></span>
 <span><span class="fu"><a href="../reference/run_replication.html">run_replication</a></span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, <span class="st">"everything"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -117,7 +117,10 @@ indexes studies with lightweight stub files in
 repositories</strong>, not inside the registry.</p>
 <p><code>replicateEverything</code> reads the stub, fetches the full
 <code>replication.yml</code> from the study repo, loads data, sources
-analysis scripts, and returns typed result objects.</p>
+analysis scripts, and returns typed result objects. Display,
+<code><a href="../reference/list_replications.html">list_replications()</a></code>, <code><a href="../reference/get_code.html">get_code()</a></code>, and the
+default <code><a href="../reference/run_replication.html">run_replication()</a></code> path do not install missing study
+packages.</p>
 <pre><code>Registry (index only)              Study repository
   studies/&lt;folder&gt;.yml  ───────►    replication.yml
   index.csv                        data/
@@ -157,7 +160,7 @@ at WZB. The package also bundles the app in
 <code>inst/shiny/</code>:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/run_shiny_app.html">run_shiny_app</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/path/to/shiny/replicate"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/path/to/shiny/replicate"</span><span class="op">)</span>  <span class="co"># public default: display-only</span></span></code></pre></div>
 <p>See
 <code><a href="../articles/shiny-app.html">vignette("shiny-app", package = "replicateEverything")</a></code> for
 deployment on Shiny Server.</p>

@@ -7,14 +7,14 @@ non_analytical_step_types <- function() {
 #' Whether a step type is a display sink (table / figure)
 #' @keywords internal
 is_display_step_type <- function(type) {
-  type <- tolower(as.character(type %||% ""))
+  type <- tolower(as.character(type %|na|% ""))
   type %in% c("table", "figure")
 }
 
 #' Whether a step type is a pipeline / transform step
 #' @keywords internal
 is_pipeline_step_type <- function(type) {
-  type <- tolower(as.character(type %||% ""))
+  type <- tolower(as.character(type %|na|% ""))
   type %in% c("step", "prep", "pipeline", "transform")
 }
 
@@ -24,12 +24,12 @@ step_parent_ids <- function(step) {
   # Use [[ ]] -- `$requires` would partial-match `requires_engine`.
   if (!is.null(step[["requires"]]) || !is.null(step[["depends_on"]])) {
     stop(
-      "Step '", as.character(step$id %||% "?"),
+      "Step '", as.character(step$id %|na|% "?"),
       "' uses requires:/depends_on:; use parents: only.",
       call. = FALSE
     )
   }
-  parents <- step$parents %||% list()
+  parents <- step$parents %|na|% list()
   if (length(parents) == 0L) {
     return(character(0))
   }
@@ -52,7 +52,7 @@ normalize_step_entry <- function(step) {
     )
   }
   id <- as.character(step$id)
-  type <- tolower(as.character(step$type %||% "step"))
+  type <- tolower(as.character(step$type %|na|% "step"))
   if (type %in% c("prep", "pipeline")) {
     type <- "transform"
   }
@@ -77,7 +77,7 @@ normalize_study_steps <- function(meta) {
       call. = FALSE
     )
   }
-  raw <- meta$steps %||% NULL
+  raw <- meta$steps %|na|% NULL
   if (is.null(raw) || length(raw) == 0L) {
     stop(
       "replication.yml must declare a non-empty steps: block.",
@@ -104,7 +104,7 @@ format_child_step <- function(meta, step_id) {
   matches <- steps[vapply(steps, function(x) {
     identical(as.character(x$id), fmt_id) ||
       (identical(as.character(x$type), "format") &&
-        identical(as.character(x$parent %||% ""), step_id))
+        identical(as.character(x$parent %|na|% ""), step_id))
   }, logical(1))]
   if (length(matches) == 0L) {
     return(NULL)
@@ -117,7 +117,7 @@ format_child_step <- function(meta, step_id) {
 step_declared_input_paths <- function(step) {
   collect <- character(0)
   for (field in c("inputs", "data")) {
-    val <- step[[field]] %||% NULL
+    val <- step[[field]] %|na|% NULL
     if (is.null(val) || length(val) == 0L) {
       next
     }
@@ -207,12 +207,12 @@ study_step_entries <- function(meta) {
 #' Relative output paths declared for a step (`outputs:` only)
 #' @keywords internal
 step_declared_output_paths <- function(step) {
-  outs <- step$outputs %||% NULL
+  outs <- step$outputs %|na|% NULL
   if (!is.null(outs) && length(outs) > 0L) {
     return(vapply(outs, function(x) as.character(x), character(1)))
   }
   id <- as.character(step$id)
-  type <- tolower(as.character(step$type %||% ""))
+  type <- tolower(as.character(step$type %|na|% ""))
   if (type %in% c("step", "prep", "pipeline", "transform")) {
     return(c(
       paste0("outputs/", id, ".rds"),

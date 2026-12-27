@@ -8,7 +8,7 @@
 #' @return Logical scalar.
 #' @keywords internal
 is_sidebar_steps_label <- function(label) {
-  val <- tolower(trimws(as.character(label[[1]] %||% label %||% "")))
+  val <- tolower(trimws(as.character(label[[1]] %|na|% label %|na|% "")))
   identical(val, "steps") || identical(val, "data steps")
 }
 
@@ -28,15 +28,15 @@ study_sidebar_section_labels <- function(meta) {
   if (is.null(meta) || !is.list(meta)) {
     return(character(0))
   }
-  raw <- meta$sidebar %||% NULL
+  raw <- meta$sidebar %|na|% NULL
   if (is.null(raw) || !length(raw)) {
     return(character(0))
   }
   labels <- vapply(raw, function(x) {
     if (is.list(x)) {
-      as.character(x$label[[1]] %||% x$title[[1]] %||% x$id[[1]] %||% x[[1]] %||% "")
+      as.character(x$label[[1]] %|na|% x$title[[1]] %|na|% x$id[[1]] %|na|% x[[1]] %|na|% "")
     } else {
-      as.character(x[[1]] %||% x)
+      as.character(x[[1]] %|na|% x)
     }
   }, character(1))
   labels <- trimws(labels)
@@ -90,7 +90,7 @@ sidebar_unified_plan <- function(
   exhibit_sections = list(),
   has_data = FALSE
 ) {
-  sidebar_labels <- as.character(sidebar_labels %||% character(0))
+  sidebar_labels <- as.character(sidebar_labels %|na|% character(0))
   sidebar_labels <- trimws(sidebar_labels)
   sidebar_labels <- sidebar_labels[nzchar(sidebar_labels)]
   has_data <- isTRUE(has_data)
@@ -98,7 +98,7 @@ sidebar_unified_plan <- function(
   sec_by_title <- list()
   sec_order <- character(0)
   for (sec in exhibit_sections) {
-    title <- as.character(sec$title %||% "")
+    title <- as.character(sec$title %|na|% "")
     if (!nzchar(title)) {
       next
     }
@@ -179,9 +179,9 @@ step_sidebar_family <- function(rep) {
     return("Tables")
   }
   fam <- if (is.data.frame(rep)) {
-    as.character(rep$family[[1]] %||% "")
+    as.character(rep$family[[1]] %|na|% "")
   } else if (is.list(rep)) {
-    as.character(rep$family[[1]] %||% rep$family %||% "")
+    as.character(rep$family[[1]] %|na|% rep$family %|na|% "")
   } else {
     ""
   }
@@ -190,9 +190,9 @@ step_sidebar_family <- function(rep) {
     return(fam)
   }
   typ <- if (is.data.frame(rep)) {
-    tolower(as.character(rep$type[[1]] %||% ""))
+    tolower(as.character(rep$type[[1]] %|na|% ""))
   } else if (is.list(rep)) {
-    tolower(as.character(rep$type[[1]] %||% rep$type %||% ""))
+    tolower(as.character(rep$type[[1]] %|na|% rep$type %|na|% ""))
   } else {
     ""
   }
@@ -226,7 +226,7 @@ study_uses_sidebar_sections <- function(meta = NULL, reps = NULL) {
     if (!"family" %in% names(reps)) {
       return(FALSE)
     }
-    fams <- as.character(reps$family %||% character(0))
+    fams <- as.character(reps$family %|na|% character(0))
     return(any(nzchar(trimws(fams))))
   }
   if (!is.list(reps) || !length(reps)) {
@@ -236,7 +236,7 @@ study_uses_sidebar_sections <- function(meta = NULL, reps = NULL) {
     if (!is.list(x)) {
       return(FALSE)
     }
-    fam <- as.character(x$family[[1]] %||% x$family %||% "")
+    fam <- as.character(x$family[[1]] %|na|% x$family %|na|% "")
     nzchar(trimws(fam))
   }, logical(1)))
 }
@@ -264,7 +264,7 @@ exhibit_sidebar_sections <- function(exhibit, sidebar_labels = character(0)) {
   for (i in seq_len(n)) {
     families[[i]] <- step_sidebar_family(exhibit[i, , drop = FALSE])
   }
-  sidebar_labels <- study_sidebar_exhibit_labels(as.character(sidebar_labels %||% character(0)))
+  sidebar_labels <- study_sidebar_exhibit_labels(as.character(sidebar_labels %|na|% character(0)))
 
   appearance <- unique(families)
   ordered <- character(0)

@@ -27,7 +27,7 @@ resolve_shiny_deploy_dest <- function(dest = getwd()) {
   if (missing(dest) || is.null(dest)) {
     return(cwd)
   }
-  dest <- as.character(dest[[1]] %||% dest)
+  dest <- as.character(dest[[1]] %|na|% dest)
   if (!nzchar(dest) || dest %in% c(".", "./")) {
     return(cwd)
   }
@@ -98,7 +98,7 @@ shiny_live_run_enabled <- function() {
 #'   \code{"r"}.
 #' @keywords internal
 normalize_shiny_live_run_engine <- function(engine = NULL) {
-  eng <- tolower(trimws(as.character(engine[[1L]] %||% engine %||% "")))
+  eng <- tolower(trimws(as.character(engine[[1L]] %|na|% engine %|na|% "")))
   if (!nzchar(eng) || identical(eng, "dataverse")) {
     return("r")
   }
@@ -280,7 +280,7 @@ shiny_live_run_disabled_banner_text <- function() {
 #' Serialize a character vector for deploy-options.R
 #' @keywords internal
 format_r_character_vector_literal <- function(x) {
-  x <- as.character(unlist(x, use.names = FALSE) %||% character(0))
+  x <- as.character(unlist(x, use.names = FALSE) %|na|% character(0))
   x <- x[!is.na(x)]
   if (!length(x)) {
     return("character(0)")
@@ -300,7 +300,7 @@ source_shiny_deploy_config <- function(dir) {
   if (isTRUE(getOption("replicate_shiny.deploy_config_loaded", FALSE))) {
     return(invisible(TRUE))
   }
-  dir <- as.character(dir[[1L]] %||% dir)
+  dir <- as.character(dir[[1L]] %|na|% dir)
   if (!length(dir) || !nzchar(dir) || !dir.exists(dir)) {
     return(invisible(FALSE))
   }
@@ -359,12 +359,12 @@ write_shiny_deploy_options <- function(
   package = "replicateEverything"
 ) {
   dest <- resolve_shiny_deploy_dest(dest)
-  feedback_file <- as.character(feedback_file[[1L]] %||% feedback_file)
+  feedback_file <- as.character(feedback_file[[1L]] %|na|% feedback_file)
   if (!nzchar(feedback_file)) {
     feedback_file <- SHINY_FEEDBACK_DEFAULT_FILE
   }
   disable_engines <- unique(vapply(
-    as.character(unlist(live_run_disable_engines, use.names = FALSE) %||% character(0)),
+    as.character(unlist(live_run_disable_engines, use.names = FALSE) %|na|% character(0)),
     normalize_shiny_live_run_engine,
     character(1),
     USE.NAMES = FALSE
@@ -373,13 +373,13 @@ write_shiny_deploy_options <- function(
 
   pkg_info <- package_build_info(package)
   lib_path <- package_library_path(package)
-  bundled_sha <- pkg_info$bundled_sha %||% pkg_info$sha
+  bundled_sha <- pkg_info$bundled_sha %|na|% pkg_info$sha
   stamp <- c(
     sprintf(
       "# Deploy stamp: %s %s (bundled %s)",
       package,
       pkg_info$version,
-      bundled_sha %||% "?"
+      bundled_sha %|na|% "?"
     ),
     sprintf("# Installed from: %s", if (nzchar(lib_path)) lib_path else "(unknown)"),
     sprintf(
@@ -393,7 +393,7 @@ write_shiny_deploy_options <- function(
 
   live_txt <- if (isTRUE(live_run)) "TRUE" else "FALSE"
   feedback_txt <- if (isTRUE(feedback_enabled)) "TRUE" else "FALSE"
-  limit_seconds <- suppressWarnings(as.numeric(wzb_live_run_max_seconds[[1L]] %||% wzb_live_run_max_seconds))
+  limit_seconds <- suppressWarnings(as.numeric(wzb_live_run_max_seconds[[1L]] %|na|% wzb_live_run_max_seconds))
   if (!is.finite(limit_seconds) || limit_seconds <= 0) {
     limit_txt <- "Inf"
   } else {
@@ -418,7 +418,7 @@ write_shiny_deploy_options <- function(
     ),
     sprintf(
       "options(replicate_shiny.deploy_pkg_sha = %s)",
-      encodeString(bundled_sha %||% "", quote = '"')
+      encodeString(bundled_sha %|na|% "", quote = '"')
     ),
     sprintf(
       "options(replicate_shiny.deploy_lib = %s)",
@@ -464,16 +464,16 @@ bake_shiny_app_deploy_options <- function(
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,
   wzb_live_run_max_seconds = 600
 ) {
-  app_path <- as.character(app_path[[1L]] %||% app_path)
+  app_path <- as.character(app_path[[1L]] %|na|% app_path)
   if (!nzchar(app_path) || !file.exists(app_path)) {
     stop("app.R not found for baking deploy options: ", app_path, call. = FALSE)
   }
-  feedback_file <- as.character(feedback_file[[1L]] %||% feedback_file)
+  feedback_file <- as.character(feedback_file[[1L]] %|na|% feedback_file)
   if (!nzchar(feedback_file)) {
     feedback_file <- SHINY_FEEDBACK_DEFAULT_FILE
   }
   disable_engines <- unique(vapply(
-    as.character(unlist(live_run_disable_engines, use.names = FALSE) %||% character(0)),
+    as.character(unlist(live_run_disable_engines, use.names = FALSE) %|na|% character(0)),
     normalize_shiny_live_run_engine,
     character(1),
     USE.NAMES = FALSE
@@ -481,7 +481,7 @@ bake_shiny_app_deploy_options <- function(
   disable_engines <- disable_engines[nzchar(disable_engines)]
   live_txt <- if (isTRUE(live_run)) "TRUE" else "FALSE"
   feedback_txt <- if (isTRUE(feedback_enabled)) "TRUE" else "FALSE"
-  limit_seconds <- suppressWarnings(as.numeric(wzb_live_run_max_seconds[[1L]] %||% wzb_live_run_max_seconds))
+  limit_seconds <- suppressWarnings(as.numeric(wzb_live_run_max_seconds[[1L]] %|na|% wzb_live_run_max_seconds))
   if (!is.finite(limit_seconds) || limit_seconds <= 0) {
     limit_txt <- "Inf"
   } else {
@@ -593,9 +593,9 @@ coerce_shiny_deep_link <- function(x) {
     return(list(doi = doi))
   }
   if (is.list(x) || (is.atomic(x) && !is.null(names(x)))) {
-    doi <- trimws(as.character(x[["doi"]] %||% x$doi %||% ""))
+    doi <- trimws(as.character(x[["doi"]] %|na|% x$doi %|na|% ""))
     if (!nzchar(doi)) {
-      doi <- trimws(as.character(x[["handle"]] %||% x$handle %||% ""))
+      doi <- trimws(as.character(x[["handle"]] %|na|% x$handle %|na|% ""))
     }
     if (!nzchar(doi)) {
       return(NULL)
@@ -620,7 +620,7 @@ coerce_shiny_deep_link <- function(x) {
 #' @return Character scalar for \code{?doi=} (no slash when a handle exists).
 #' @keywords internal
 shiny_deep_link_study_key <- function(key, index = NULL) {
-  key <- trimws(as.character(key %||% ""))
+  key <- trimws(as.character(key %|na|% ""))
   if (!nzchar(key)) {
     return("")
   }
@@ -632,7 +632,7 @@ shiny_deep_link_study_key <- function(key, index = NULL) {
     norm <- tryCatch(normalize_doi(key), error = function(e) tolower(key))
     hit <- NULL
     if ("doi" %in% names(index)) {
-      index_dois <- as.character(index$doi %||% "")
+      index_dois <- as.character(index$doi %|na|% "")
       normalized_index <- vapply(index_dois, function(x) {
         x <- trimws(x)
         if (!nzchar(x)) {
@@ -664,7 +664,7 @@ shiny_deep_link_study_key <- function(key, index = NULL) {
         error = function(e) gsub("_", "/", key, fixed = TRUE)
       )
       if ("doi" %in% names(index)) {
-        index_dois <- as.character(index$doi %||% "")
+        index_dois <- as.character(index$doi %|na|% "")
         normalized_index <- vapply(index_dois, function(x) {
           x <- trimws(x)
           if (!nzchar(x)) {
@@ -683,7 +683,7 @@ shiny_deep_link_study_key <- function(key, index = NULL) {
       }
     }
     if (!is.null(hit) && nrow(hit) > 0L) {
-      handle <- trimws(as.character(hit$handle[[1]] %||% hit$folder[[1]] %||% ""))
+      handle <- trimws(as.character(hit$handle[[1]] %|na|% hit$folder[[1]] %|na|% ""))
       if (nzchar(handle) && !grepl("/", handle, fixed = TRUE)) {
         return(handle)
       }
@@ -714,9 +714,9 @@ extract_shiny_deep_link <- function(query_list) {
   if (is.null(query_list) || !length(query_list)) {
     return(NULL)
   }
-  doi <- trimws(as.character(query_list$doi %||% ""))
+  doi <- trimws(as.character(query_list$doi %|na|% ""))
   if (!nzchar(doi)) {
-    doi <- trimws(as.character(query_list$handle %||% ""))
+    doi <- trimws(as.character(query_list$handle %|na|% ""))
   }
   if (!nzchar(doi)) {
     return(NULL)
@@ -854,7 +854,7 @@ save_local_shiny <- function(
     package = package
   )
   disable_engines <- unique(vapply(
-    as.character(unlist(live_run_disable_engines, use.names = FALSE) %||% character(0)),
+    as.character(unlist(live_run_disable_engines, use.names = FALSE) %|na|% character(0)),
     normalize_shiny_live_run_engine,
     character(1),
     USE.NAMES = FALSE
@@ -909,8 +909,8 @@ shiny_auto_update_enabled <- function() {
 #' @return One of \code{"current"}, \code{"outdated"}, or \code{"unknown"}.
 #' @keywords internal
 package_sha_update_status <- function(local_sha, remote_sha) {
-  local_sha <- as.character(local_sha[[1]] %||% NA_character_)
-  remote_sha <- as.character(remote_sha[[1]] %||% NA_character_)
+  local_sha <- as.character(local_sha[[1]] %|na|% NA_character_)
+  remote_sha <- as.character(remote_sha[[1]] %|na|% NA_character_)
   if (length(local_sha) != 1L || is.na(local_sha) || !nzchar(local_sha)) {
     local_sha <- NA_character_
   }
@@ -1031,7 +1031,7 @@ ensure_replicate_everything_current <- function(
   if (is.na(status$local_sha) || !nzchar(status$local_sha)) {
     # Fall back to bundled Shiny stamp when RemoteSha is absent.
     bundled <- tryCatch(package_bundled_sha(package), error = function(e) NA_character_)
-    if (nzchar(bundled %||% "")) {
+    if (nzchar(bundled %|na|% "")) {
       status$local_sha <- bundled
     }
   }
@@ -1074,7 +1074,7 @@ ensure_replicate_everything_current <- function(
   if (!isTRUE(ok)) {
     status$warning <- paste0(
       "Failed to auto-update ", package, " from GitHub (", repo, "@", ref,
-      "). Continuing with the installed version ", status$version %||% "?", "."
+      "). Continuing with the installed version ", status$version %|na|% "?", "."
     )
     warning(status$warning, call. = FALSE)
     return(finish(status))

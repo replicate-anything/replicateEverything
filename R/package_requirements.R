@@ -136,7 +136,7 @@ doi_to_registry_folder <- function(doi) {
 #' @keywords internal
 registry_stub_from_package_meta <- function(meta, package_folder = NULL) {
   paper <- meta$paper
-  pkg_repo <- as.character((meta$repo %||% paper$package_repo)[[1]])
+  pkg_repo <- as.character((meta$repo %|na|% paper$package_repo)[[1]])
   source_repositories <- paper_source_repositories(paper = paper)
   source_repository <- if (!length(source_repositories)) {
     NULL
@@ -148,13 +148,13 @@ registry_stub_from_package_meta <- function(meta, package_folder = NULL) {
   stub_paper <- list(
     doi = paper$doi,
     title = paper$title,
-    journal = paper$journal %||% NULL,
-    year = paper$year %||% NULL,
+    journal = paper$journal %|na|% NULL,
+    year = paper$year %|na|% NULL,
     author = paper_bibtex_author(paper),
     source_repository = source_repository,
     package = paper$package,
     package_repo = pkg_repo,
-    package_ref = as.character((paper$package_ref %||% "main")[[1]])
+    package_ref = as.character((paper$package_ref %|na|% "main")[[1]])
   )
   if (!is.null(package_folder) && nzchar(package_folder)) {
     stub_paper$package_folder <- package_folder

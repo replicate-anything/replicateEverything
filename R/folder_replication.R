@@ -302,7 +302,7 @@ study_input_error_message <- function(
     ),
     doi = paste0(
       "Could not interpret \"",
-      input %||% "",
+      input %|na|% "",
       "\" as a DOI or study path.\n\n",
       doi_hint,
       "\n",
@@ -335,7 +335,7 @@ study_input_error_message <- function(
 #' @return Character scalar (may be empty).
 #' @keywords internal
 study_location_input_hints <- function(loc) {
-  loc <- trimws(as.character(loc %||% ""))
+  loc <- trimws(as.character(loc %|na|% ""))
   if (!nzchar(loc)) {
     return("")
   }
@@ -426,7 +426,7 @@ study_location_clone_failure_message <- function(slug, loc = slug) {
 #' @return Normalized study path or \code{NULL}.
 #' @keywords internal
 try_resolve_study_from_registry_folder <- function(loc) {
-  loc <- trimws(as.character(loc %||% ""))
+  loc <- trimws(as.character(loc %|na|% ""))
   if (!nzchar(loc)) {
     return(NULL)
   }
@@ -450,7 +450,7 @@ try_resolve_study_from_registry_folder <- function(loc) {
   if (!is.null(idx) && "folder" %in% names(idx)) {
     row <- idx[idx$folder == loc, , drop = FALSE]
     if (nrow(row) > 0L && "repo" %in% names(row)) {
-      repo_slug <- as.character(row$repo[[1]] %||% "")
+      repo_slug <- as.character(row$repo[[1]] %|na|% "")
       if (nzchar(repo_slug)) {
         study_names <- c(study_names, basename(repo_slug))
       }
@@ -505,7 +505,7 @@ looks_like_study_alias <- function(x) {
 #' @return Normalized study path or \code{NULL}.
 #' @keywords internal
 try_resolve_study_by_common_alias <- function(loc) {
-  loc <- trimws(as.character(loc %||% ""))
+  loc <- trimws(as.character(loc %|na|% ""))
   if (!nzchar(loc)) {
     return(NULL)
   }
@@ -540,13 +540,13 @@ register_local_study_from_root <- function(local_root) {
   if (is.null(meta)) {
     stop("Local replication.yml not found.", call. = FALSE)
   }
-  paper <- meta$paper %||% list()
-  doi_raw <- paper$doi %||% NULL
-  if (!is.null(doi_raw) && nzchar(as.character(doi_raw[[1]] %||% doi_raw))) {
+  paper <- meta$paper %|na|% list()
+  doi_raw <- paper$doi %|na|% NULL
+  if (!is.null(doi_raw) && nzchar(as.character(doi_raw[[1]] %|na|% doi_raw))) {
     doi_out <- normalize_doi(doi_raw)
   } else {
-    handle <- paper$study_handle %||% basename(local_root)
-    doi_out <- as.character(handle[[1]] %||% handle)
+    handle <- paper$study_handle %|na|% basename(local_root)
+    doi_out <- as.character(handle[[1]] %|na|% handle)
   }
   configure_study_folder(doi_out, local_root)
   list(doi = doi_out, local_root = local_root, is_local = TRUE)
@@ -563,7 +563,7 @@ register_local_study_from_root <- function(local_root) {
 #' @keywords internal
 unwrap_quoted_study_input <- function(x) {
   if (is.null(x) || length(x) != 1L || is.na(x)) {
-    return(as.character(x %||% ""))
+    return(as.character(x %|na|% ""))
   }
   s <- trimws(as.character(x))
   pairs <- list(
@@ -615,7 +615,7 @@ resolve_local_or_here <- function(x) {
     return(getwd())
   }
   if (is.null(x) || length(x) != 1L || is.na(x)) {
-    return(as.character(x %||% ""))
+    return(as.character(x %|na|% ""))
   }
   trimws(unwrap_quoted_study_input(x))
 }
@@ -712,7 +712,7 @@ resolve_doi_input <- function(
   location = getwd(),
   allow_local = TRUE
 ) {
-  raw <- unwrap_quoted_study_input(doi %||% "")
+  raw <- unwrap_quoted_study_input(doi %|na|% "")
 
   # Local-study tokens before path heuristics so a cwd folder named "local"
   # / "here" does not steal the synonym.
@@ -877,7 +877,7 @@ is_folder_study_replication <- function(meta, ctx = NULL) {
   if (is_package_replication(meta)) {
     return(FALSE)
   }
-  layout <- meta$paper$materials %||% meta$materials %||% NULL
+  layout <- meta$paper$materials %|na|% meta$materials %|na|% NULL
   if (!is.null(layout) && identical(as.character(layout[[1]]), "folder")) {
     return(TRUE)
   }
@@ -895,15 +895,15 @@ study_repo_slug <- function(meta, ctx = NULL) {
   # Inherited-step run contexts set materials_repo to the base study; prefer that
   # over extension meta$repo when materializing or fetching remote files.
   if (!is.null(ctx)) {
-    mat <- ctx$materials_repo %||% NULL
+    mat <- ctx$materials_repo %|na|% NULL
     if (!is.null(mat)) {
-      mat <- as.character(mat[[1]] %||% mat)
+      mat <- as.character(mat[[1]] %|na|% mat)
       if (nzchar(mat) && !identical(mat, DEFAULT_REGISTRY_REPO)) {
         return(mat)
       }
     }
   }
-  from_meta <- meta$repo %||% meta$paper$study_repo %||% NULL
+  from_meta <- meta$repo %|na|% meta$paper$study_repo %|na|% NULL
   if (!is.null(from_meta) && nzchar(as.character(from_meta[[1]]))) {
     return(as.character(from_meta[[1]]))
   }
@@ -922,19 +922,19 @@ materials_repo_override <- function(meta, ctx) {
   if (is.null(ctx)) {
     return(FALSE)
   }
-  mat <- ctx$materials_repo %||% NULL
+  mat <- ctx$materials_repo %|na|% NULL
   if (is.null(mat)) {
     return(FALSE)
   }
-  mat <- as.character(mat[[1]] %||% mat)
+  mat <- as.character(mat[[1]] %|na|% mat)
   if (!nzchar(mat) || identical(mat, DEFAULT_REGISTRY_REPO)) {
     return(FALSE)
   }
-  from_meta <- meta$repo %||% meta$paper$study_repo %||% NULL
-  if (is.null(from_meta) || !nzchar(as.character(from_meta[[1]] %||% from_meta))) {
+  from_meta <- meta$repo %|na|% meta$paper$study_repo %|na|% NULL
+  if (is.null(from_meta) || !nzchar(as.character(from_meta[[1]] %|na|% from_meta))) {
     return(TRUE)
   }
-  !identical(mat, as.character(from_meta[[1]] %||% from_meta))
+  !identical(mat, as.character(from_meta[[1]] %|na|% from_meta))
 }
 
 #' Git ref for folder-backed study materials
@@ -946,12 +946,12 @@ materials_repo_override <- function(meta, ctx) {
 #' @keywords internal
 study_repo_ref <- function(meta, ctx = NULL) {
   if (!is.null(ctx)) {
-    mr <- ctx$materials_ref %||% NULL
-    if (!is.null(mr) && nzchar(as.character(mr[[1]] %||% mr))) {
-      return(as.character(mr[[1]] %||% mr))
+    mr <- ctx$materials_ref %|na|% NULL
+    if (!is.null(mr) && nzchar(as.character(mr[[1]] %|na|% mr))) {
+      return(as.character(mr[[1]] %|na|% mr))
     }
   }
-  ref <- meta$paper$study_ref %||% meta$study_ref %||% "main"
+  ref <- meta$paper$study_ref %|na|% meta$study_ref %|na|% "main"
   as.character(ref[[1]])
 }
 
@@ -1028,20 +1028,20 @@ merge_folder_study_meta_fields <- function(meta, study_meta) {
     length(chr) == 0L || all(!nzchar(chr))
   }
 
-  if (length(meta$steps %||% list()) == 0L) {
-    meta$steps <- study_meta$steps %||% list()
+  if (length(meta$steps %|na|% list()) == 0L) {
+    meta$steps <- study_meta$steps %|na|% list()
   }
   if (is.null(meta$paper)) {
     meta$paper <- list()
   }
-  if (length(meta$paper$dependencies %||% list()) == 0L) {
-    meta$paper$dependencies <- study_meta$paper$dependencies %||% list()
+  if (length(meta$paper$dependencies %|na|% list()) == 0L) {
+    meta$paper$dependencies <- study_meta$paper$dependencies %|na|% list()
   }
-  if (length(meta$paper$languages %||% list()) == 0L) {
-    meta$paper$languages <- study_meta$paper$languages %||% list()
+  if (length(meta$paper$languages %|na|% list()) == 0L) {
+    meta$paper$languages <- study_meta$paper$languages %|na|% list()
   }
-  if (length(meta$paper$python_dependencies %||% list()) == 0L) {
-    meta$paper$python_dependencies <- study_meta$paper$python_dependencies %||% list()
+  if (length(meta$paper$python_dependencies %|na|% list()) == 0L) {
+    meta$paper$python_dependencies <- study_meta$paper$python_dependencies %|na|% list()
   }
   for (field in c(
     "package",
@@ -1059,20 +1059,20 @@ merge_folder_study_meta_fields <- function(meta, study_meta) {
     "year",
     "journal"
   )) {
-    val <- meta$paper[[field]] %||% NULL
-    study_val <- study_meta$paper[[field]] %||% NULL
+    val <- meta$paper[[field]] %|na|% NULL
+    study_val <- study_meta$paper[[field]] %|na|% NULL
     if (paper_field_empty(val) && !is.null(study_val) && length(study_val) > 0L) {
       meta$paper[[field]] <- study_val
     }
   }
   if (is.null(meta$paper$extends) || length(meta$paper$extends) == 0L) {
-    study_ext <- study_meta$paper$extends %||% study_meta$extends %||% NULL
+    study_ext <- study_meta$paper$extends %|na|% study_meta$extends %|na|% NULL
     if (!is.null(study_ext) && length(study_ext) > 0L) {
       meta$paper$extends <- study_ext
     }
   }
   if (is.null(meta$extends) || length(meta$extends) == 0L) {
-    meta$extends <- study_meta$extends %||% study_meta$paper$extends %||% meta$extends
+    meta$extends <- study_meta$extends %|na|% study_meta$paper$extends %|na|% meta$extends
   }
   for (field in c(
     "languages",
@@ -1084,17 +1084,17 @@ merge_folder_study_meta_fields <- function(meta, study_meta) {
     "dataverse",
     "data_files"
   )) {
-    val <- meta[[field]] %||% NULL
+    val <- meta[[field]] %|na|% NULL
     if (is.null(val) || length(val) == 0L) {
-      study_val <- study_meta[[field]] %||% NULL
+      study_val <- study_meta[[field]] %|na|% NULL
       if (!is.null(study_val) && length(study_val) > 0L) {
         meta[[field]] <- study_val
       }
     }
   }
-  repo <- meta$repo %||% NULL
+  repo <- meta$repo %|na|% NULL
   if (is.null(repo) || length(repo) == 0L || !nzchar(as.character(repo[[1]]))) {
-    meta$repo <- study_meta$repo %||% repo
+    meta$repo <- study_meta$repo %|na|% repo
   }
   meta
 }
@@ -1143,15 +1143,15 @@ enrich_folder_study_replication_meta <- function(meta, ctx) {
   }
 
   # Stub already has steps (unusual) -- leave as-is.
-  if (length(meta$steps %||% list()) > 0L) {
+  if (length(meta$steps %|na|% list()) > 0L) {
     return(meta)
   }
 
   repo <- study_repo_slug(meta, ctx)
   if (
     is.null(repo) ||
-      !nzchar(as.character(repo[[1]] %||% repo)) ||
-      identical(as.character(repo[[1]] %||% repo), DEFAULT_REGISTRY_REPO)
+      !nzchar(as.character(repo[[1]] %|na|% repo)) ||
+      identical(as.character(repo[[1]] %|na|% repo), DEFAULT_REGISTRY_REPO)
   ) {
     return(meta)
   }
@@ -1172,14 +1172,14 @@ study_folder_candidates <- function(meta, ctx = NULL) {
   # search extension study_handle / DOI aliases (cold Shiny would hit the
   # extension checkout and fetch the wrong code).
   if (isTRUE(materials_repo_override(meta, ctx))) {
-    slug <- as.character(ctx$materials_repo[[1]] %||% ctx$materials_repo)
+    slug <- as.character(ctx$materials_repo[[1]] %|na|% ctx$materials_repo)
     return(unique(basename(slug)[nzchar(basename(slug))]))
   }
 
   explicit <- c(
-    meta$paper$study_folder %||% NULL,
-    meta$paper$study_path %||% NULL,
-    meta$study_folder %||% NULL
+    meta$paper$study_folder %|na|% NULL,
+    meta$paper$study_path %|na|% NULL,
+    meta$study_folder %|na|% NULL
   )
   explicit <- vapply(explicit, function(x) {
     if (is.null(x)) {
@@ -1198,11 +1198,11 @@ study_folder_candidates <- function(meta, ctx = NULL) {
   if (nzchar(repo_slug)) {
     derived <- c(derived, basename(repo_slug))
   }
-  paper_doi <- meta$paper$doi %||% NULL
+  paper_doi <- meta$paper$doi %|na|% NULL
   if (!is.null(paper_doi) && length(paper_doi) > 0L && nzchar(as.character(paper_doi[[1]]))) {
     derived <- c(derived, study_folder_from_doi(as.character(paper_doi[[1]])))
   }
-  paper_handle <- meta$paper$study_handle %||% NULL
+  paper_handle <- meta$paper$study_handle %|na|% NULL
   if (!is.null(paper_handle) && length(paper_handle) > 0L && nzchar(as.character(paper_handle[[1]]))) {
     derived <- c(derived, as.character(paper_handle[[1]]))
   }
@@ -1218,7 +1218,7 @@ study_folder_candidates <- function(meta, ctx = NULL) {
 #' @keywords internal
 study_folder_map_keys <- function(meta, ctx = NULL) {
   if (isTRUE(materials_repo_override(meta, ctx))) {
-    slug <- as.character(ctx$materials_repo[[1]] %||% ctx$materials_repo)
+    slug <- as.character(ctx$materials_repo[[1]] %|na|% ctx$materials_repo)
     return(unique(c(slug, basename(slug))[nzchar(c(slug, basename(slug)))]))
   }
   keys <- character(0)
@@ -1234,16 +1234,16 @@ study_folder_map_keys <- function(meta, ctx = NULL) {
   if (!is.null(doi) && nzchar(doi)) {
     keys <- c(keys, gsub("/", "_", doi, fixed = TRUE), study_folder_from_doi(doi))
   }
-  paper_handle <- meta$paper$study_handle %||% NULL
+  paper_handle <- meta$paper$study_handle %|na|% NULL
   if (!is.null(paper_handle) && length(paper_handle) > 0L) {
-    handle_val <- as.character(paper_handle[[1]] %||% paper_handle)
+    handle_val <- as.character(paper_handle[[1]] %|na|% paper_handle)
     if (nzchar(handle_val)) {
       keys <- c(keys, handle_val, tolower(handle_val))
     }
   }
   study_name <- c(
-    meta$paper$study_folder %||% NULL,
-    meta$study_folder %||% NULL
+    meta$paper$study_folder %|na|% NULL,
+    meta$study_folder %|na|% NULL
   )
   for (item in study_name) {
     if (!is.null(item) && length(item) > 0L) {
@@ -1276,7 +1276,7 @@ lookup_study_folders_option <- function(meta, ctx = NULL) {
     if (is.null(folder_map[[key]])) {
       next
     }
-    path <- as.character(folder_map[[key]][[1]] %||% folder_map[[key]])
+    path <- as.character(folder_map[[key]][[1]] %|na|% folder_map[[key]])
     if (!nzchar(path)) {
       next
     }
@@ -1420,11 +1420,11 @@ study_cache_checkout_dir <- function(
     cache_root <- getOption("replicateEverything.study_cache_root", default_study_cache_root())
   }
   safe_repo <- gsub("[^a-zA-Z0-9._-]", "_", repo)
-  sha <- as.character(sha[[1]] %||% "")
+  sha <- as.character(sha[[1]] %|na|% "")
   if (nzchar(sha) && !is.na(sha) && grepl("^[0-9a-fA-F]{7,40}$", sha)) {
     return(file.path(cache_root, safe_repo, tolower(sha)))
   }
-  safe_ref <- gsub("[^a-zA-Z0-9._-]", "_", as.character(ref[[1]] %||% "main"))
+  safe_ref <- gsub("[^a-zA-Z0-9._-]", "_", as.character(ref[[1]] %|na|% "main"))
   file.path(cache_root, safe_repo, paste0("unverified-", safe_ref))
 }
 
@@ -1490,7 +1490,7 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
   if (identical(repo, DEFAULT_REGISTRY_REPO)) {
     stop("Folder-backed study repository slug is invalid.", call. = FALSE)
   }
-  ref <- as.character(ref[[1]] %||% ref)
+  ref <- as.character(ref[[1]] %|na|% ref)
   if (!nzchar(ref)) {
     ref <- "main"
   }
@@ -1683,7 +1683,7 @@ ensure_study_folder_local <- function(meta, ctx = NULL) {
     keys <- study_folder_map_keys(meta, ctx)
     configured <- keys[keys %in% names(folder_map)]
     paths <- vapply(configured, function(key) {
-      as.character(folder_map[[key]][[1]] %||% folder_map[[key]])
+      as.character(folder_map[[key]][[1]] %|na|% folder_map[[key]])
     }, character(1))
     stop(
       "replicateEverything.study_folders is set for this study but the path could not be used.\n",
@@ -1700,7 +1700,7 @@ ensure_study_folder_local <- function(meta, ctx = NULL) {
   # When materials_repo points at a parent study, skip DOI / extension-local
   # fallbacks that would return the extension checkout.
   if (!materials_override) {
-    paper_doi <- meta$paper$doi %||% NULL
+    paper_doi <- meta$paper$doi %|na|% NULL
     if (is.null(paper_doi) && !is.null(ctx) && !is.null(ctx$doi)) {
       paper_doi <- ctx$doi
     }
@@ -1859,7 +1859,7 @@ infer_folder_study_stub <- function(doi, folder = NULL) {
         return(list(
           repo = slug,
           paper = list(
-            doi = row$doi[[1]] %||% doi,
+            doi = row$doi[[1]] %|na|% doi,
             materials = "folder",
             study_repo = slug,
             study_ref = "main"

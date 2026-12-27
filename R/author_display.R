@@ -7,7 +7,7 @@ is_author_middle_initial <- function(part) {
 #' Whether a bibliography author string uses BibTeX `and` separators
 #' @keywords internal
 author_string_is_bibtex <- function(authors_str) {
-  authors_str <- trimws(as.character(authors_str %||% ""))
+  authors_str <- trimws(as.character(authors_str %|na|% ""))
   grepl("\\sand\\s", authors_str, ignore.case = TRUE) ||
     grepl("^\\{.*\\}$", authors_str)
 }
@@ -18,7 +18,7 @@ author_string_is_bibtex <- function(authors_str) {
 #' comma-separated heuristic for legacy free-text strings.
 #' @keywords internal
 parse_author_names <- function(authors_str) {
-  authors_str <- trimws(as.character(authors_str %||% ""))
+  authors_str <- trimws(as.character(authors_str %|na|% ""))
   if (!nzchar(authors_str)) {
     return(character(0))
   }
@@ -60,7 +60,7 @@ parse_author_names <- function(authors_str) {
 #' Whether an author string is already in "Last, First ..." form
 #' @keywords internal
 author_name_has_comma_form <- function(name) {
-  name <- trimws(as.character(name %||% ""))
+  name <- trimws(as.character(name %|na|% ""))
   if (!nzchar(name) || !grepl(",", name, fixed = TRUE)) {
     return(FALSE)
   }
@@ -72,7 +72,7 @@ author_name_has_comma_form <- function(name) {
 #' Format one author as \code{Last, First [Middle ...]}
 #' @keywords internal
 format_author_name <- function(name) {
-  name <- trimws(as.character(name %||% ""))
+  name <- trimws(as.character(name %|na|% ""))
   if (!nzchar(name)) {
     return("Unknown")
   }
@@ -128,7 +128,7 @@ format_author_name <- function(name) {
 #' @return Character scalar.
 #' @keywords internal
 first_author_surname <- function(name) {
-  name <- trimws(as.character(name %||% ""))
+  name <- trimws(as.character(name %|na|% ""))
   if (!nzchar(name)) {
     return("Unknown")
   }
@@ -213,7 +213,7 @@ format_authors_summary <- function(authors_str) {
 #' Convert one author token to BibTeX `Family, Given`
 #' @keywords internal
 author_name_to_bibtex <- function(name) {
-  name <- trimws(as.character(name %||% ""))
+  name <- trimws(as.character(name %|na|% ""))
   if (!nzchar(name)) {
     return("")
   }
@@ -234,10 +234,10 @@ author_name_to_bibtex <- function(name) {
 #' the BibTeX value; they are not a second stored source of truth.
 #' @keywords internal
 paper_bibtex_author <- function(paper) {
-  paper <- paper %||% list()
+  paper <- paper %|na|% list()
   raw <- paper$author
-  if (is.null(raw) || (length(raw) == 1L && !nzchar(trimws(as.character(raw[[1]] %||% ""))))) {
-    raw <- paper$authors %||% ""
+  if (is.null(raw) || (length(raw) == 1L && !nzchar(trimws(as.character(raw[[1]] %|na|% ""))))) {
+    raw <- paper$authors %|na|% ""
   }
   authors_to_bibtex(raw)
 }
@@ -251,7 +251,7 @@ overlay_registry_study_author <- function(meta, ctx = NULL) {
   if (is.null(meta)) {
     return(meta)
   }
-  folder <- as.character((ctx$folder %||% "")[[1]] %||% "")
+  folder <- as.character((ctx$folder %|na|% "")[[1]] %|na|% "")
   if (!nzchar(folder) && !is.null(meta$paper)) {
     folder <- tryCatch(
       registry_folder_from_paper(meta$paper),
@@ -289,8 +289,8 @@ authors_to_bibtex <- function(authors) {
   }
   if (is.list(authors) && !is.null(names(authors)) &&
         all(c("family", "given") %in% names(authors))) {
-    family <- trimws(as.character(authors$family[[1]] %||% ""))
-    given <- trimws(as.character(authors$given[[1]] %||% ""))
+    family <- trimws(as.character(authors$family[[1]] %|na|% ""))
+    given <- trimws(as.character(authors$given[[1]] %|na|% ""))
     if (!nzchar(family)) {
       return("")
     }

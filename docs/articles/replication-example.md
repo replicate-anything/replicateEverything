@@ -22,7 +22,7 @@ list_replications("10.1177/00491241211036161")
 # Run one figure or table
 run_replication("10.1177/00491241211036161", "fig_1")
 
-# Reproduce every registered result
+# Reproduce every registered result (shared ancestors run once)
 run_replication("10.1177/00491241211036161", "everything")
 ```
 
@@ -35,7 +35,12 @@ repositories**, not inside the registry.
 
 `replicateEverything` reads the stub, fetches the full `replication.yml`
 from the study repo, loads data, sources analysis scripts, and returns
-typed result objects.
+typed result objects. Display,
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
+[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
+and the default
+[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
+path do not install missing study packages.
 
     Registry (index only)              Study repository
       studies/<folder>.yml  ───────►    replication.yml
@@ -76,7 +81,7 @@ package also bundles the app in `inst/shiny/`:
 ``` r
 
 run_shiny_app()
-save_local_shiny("/path/to/shiny/replicate")
+save_local_shiny("/path/to/shiny/replicate")  # public default: display-only
 ```
 
 See

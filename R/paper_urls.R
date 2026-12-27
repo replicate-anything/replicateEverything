@@ -17,17 +17,17 @@
 #' @keywords internal
 paper_article_url <- function(doi = NULL, paper = NULL, meta = NULL) {
   if (is.null(paper) && !is.null(meta)) {
-    paper <- meta$paper %||% NULL
+    paper <- meta$paper %|na|% NULL
   }
   if (!is.null(paper) && length(paper) > 0L) {
     # Paper landing pages only -- never paper.study_url (that is the GitHub
     # study repo and belongs in the Repo column, not DOI / journal links).
     for (field in c("article_url", "landing_url", "publisher_url")) {
-      val <- paper[[field]] %||% NULL
+      val <- paper[[field]] %|na|% NULL
       if (is.null(val)) {
         next
       }
-      url <- trimws(as.character(val[[1]] %||% val))
+      url <- trimws(as.character(val[[1]] %|na|% val))
       if (nzchar(url) && grepl("^https?://", url, ignore.case = TRUE)) {
         return(url)
       }
@@ -36,7 +36,7 @@ paper_article_url <- function(doi = NULL, paper = NULL, meta = NULL) {
 
   doi_val <- doi
   if ((is.null(doi_val) || !nzchar(trimws(as.character(doi_val)))) && !is.null(paper)) {
-    doi_val <- paper$doi %||% paper$study_handle %||% NULL
+    doi_val <- paper$doi %|na|% paper$study_handle %|na|% NULL
   }
   if (is.null(doi_val) || !nzchar(trimws(as.character(doi_val)))) {
     return(NULL)

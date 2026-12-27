@@ -278,7 +278,7 @@ See `vignette("folder-replication-checklist", package = "replicateEverything")`.
 | Registry health view (read-only) | `audit_report()` |
 | Shiny demo | `run_shiny_app()`, `save_local_shiny()` |
 
-Display, `get_code()`, `list_replications()`, and Live Run do not install packages. Maintainers opt in with `install_dependencies()` or `build_study_outputs(install_deps = TRUE)`. `run_replication(..., install_deps = TRUE)` remains available for a local interactive install.
+Display, `get_code()`, `list_replications()`, and Live Run do not install packages. `run_replication(..., install_deps = TRUE)` also does not install unless a maintainer has opted in with `install_dependencies()` or `build_study_outputs(install_deps = TRUE)`, which set `options(replicateEverything.install_dependencies = TRUE)`.
 
 ### AI skills
 

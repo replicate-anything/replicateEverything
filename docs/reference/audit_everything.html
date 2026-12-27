@@ -6,20 +6,24 @@ incomplete: true (or blocked by a missing requires_engine: /
 data_unavailable: gap) are recorded as Skipped with a reason
 and are not executed. Each runnable job is halted after patience
 seconds (the audit cap); timeout rows record timeout_seconds and an
-explicit audit-cap message. For a full HTML report, render
-audit_everything.qmd in the
-registry repository (see
-audit_everything_qmd())."><meta property="og:description" content="Walks the replication registry and attempts every table and figure in each
+explicit audit-cap message. After a successful registry store write
+(full or partial), the package recompiles the user-facing HTML report
+with Quarto (refresh: false). The report lives at
+docs/audit_everything.html in the
+registry repository
+(see audit_everything_qmd())."><meta property="og:description" content="Walks the replication registry and attempts every table and figure in each
 available engine (R and Stata where defined). Failures do not stop the audit;
 results are returned in a concise data frame. Yaml steps marked
 incomplete: true (or blocked by a missing requires_engine: /
 data_unavailable: gap) are recorded as Skipped with a reason
 and are not executed. Each runnable job is halted after patience
 seconds (the audit cap); timeout rows record timeout_seconds and an
-explicit audit-cap message. For a full HTML report, render
-audit_everything.qmd in the
-registry repository (see
-audit_everything_qmd())."><meta property="og:image" content="https://replicate-anything.github.io/replicateEverything/logo.png"><script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true });</script></head><body>
+explicit audit-cap message. After a successful registry store write
+(full or partial), the package recompiles the user-facing HTML report
+with Quarto (refresh: false). The report lives at
+docs/audit_everything.html in the
+registry repository
+(see audit_everything_qmd())."><meta property="og:image" content="https://replicate-anything.github.io/replicateEverything/logo.png"><script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true });</script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -27,7 +31,7 @@ audit_everything_qmd())."><meta property="og:image" content="https://replicate-a
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,10 +82,12 @@ results are returned in a concise data frame. Yaml steps marked
 <code>data_unavailable:</code> gap) are recorded as <strong>Skipped</strong> with a reason
 and are not executed. Each runnable job is halted after <code>patience</code>
 seconds (the audit cap); timeout rows record <code>timeout_seconds</code> and an
-explicit audit-cap message. For a full HTML report, render
-<code>audit_everything.qmd</code> in the
-<a href="https://github.com/replicate-anything/registry" class="external-link">registry repository</a> (see
-<code>audit_everything_qmd()</code>).</p>
+explicit audit-cap message. After a successful registry store write
+(full or partial), the package recompiles the user-facing HTML report
+with Quarto (<code>refresh: false</code>). The report lives at
+<code>docs/audit_everything.html</code> in the
+<a href="https://github.com/replicate-anything/registry" class="external-link">registry repository</a>
+(see <code><a href="audit_everything_qmd.html">audit_everything_qmd()</a></code>).</p>
     </div>
 
     <div class="section level2">
@@ -124,7 +130,7 @@ when <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-install-deps">install_deps<a class="anchor" aria-label="anchor" href="#arg-install-deps"></a></dt>
-<dd><p>Logical. Passed to <code>render_replication()</code>.</p></dd>
+<dd><p>Logical. Passed to <code><a href="render_replication.html">render_replication()</a></code>.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -139,7 +145,8 @@ CSV after the audit completes (one-DOI audits do not wipe other studies).
 Also rewrites each audited study's
 <code>registry/exhibit_toc/&lt;folder&gt;.json</code> when a study checkout is
 discoverable for yaml structure (Shiny blue ticks from
-<code>substantive_ok</code>).</p></dd>
+<code>substantive_ok</code>). After the store write, recompiles
+<code>docs/audit_everything.html</code> from saved jobs (no second live audit).</p></dd>
 
 
 <dt id="arg-substantive">substantive<a class="anchor" aria-label="anchor" href="#arg-substantive"></a></dt>

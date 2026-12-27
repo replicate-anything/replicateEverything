@@ -11,7 +11,7 @@ in a fixed folder. Existing local.R in dest is never overwritten."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,7 +66,7 @@ in a fixed folder. Existing <code>local.R</code> in <code>dest</code> is never o
 <span>  dest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">getwd</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"replicateEverything"</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  live_run <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  live_run <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  live_run_disable_engines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
 <span>  feedback_enabled <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  feedback_file <span class="op">=</span> <span class="st">"data/feedback.csv"</span>,</span>
@@ -91,8 +91,10 @@ in a fixed folder. Existing <code>local.R</code> in <code>dest</code> is never o
 
 
 <dt id="arg-live-run">live_run<a class="anchor" aria-label="anchor" href="#arg-live-run"></a></dt>
-<dd><p>If <code>TRUE</code> (default), deployed app shows Live Run controls;
-if <code>FALSE</code>, display-only deployment.</p></dd>
+<dd><p>If <code>TRUE</code>, deployed app shows Live Run controls;
+if <code>FALSE</code> (default), display-only deployment. Hosted isolation is
+not yet verified, so public deploys stay display-only unless an
+administrator opts in.</p></dd>
 
 
 <dt id="arg-live-run-disable-engines">live_run_disable_engines<a class="anchor" aria-label="anchor" href="#arg-live-run-disable-engines"></a></dt>

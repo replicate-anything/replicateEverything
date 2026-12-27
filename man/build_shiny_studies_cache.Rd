@@ -23,11 +23,11 @@ missing engine), compact audit status (pass / ground truth / runtime from
 registry audit artifacts), related upstream/downstream (dois, titles, urls),
 article and study/repo urls, plus a baked \code{ui} block (select /
 collection choices) so Shiny startup does not reassemble dropdowns.
-Intended for the Shiny Studies tab — no live yaml fetch at list time.
+Intended for the Shiny Studies tab -- no live yaml fetch at list time.
 }
 \details{
 Called from \code{\link[=build_registry_index]{build_registry_index()}}. Gap flags come from stub
 \code{notes:} (written by \code{\link[=sync_study_to_registry]{sync_study_to_registry()}}), declared languages
-(mathematica → missing engine), and the latest audit snapshot when present.
+(mathematica -> missing engine), and the latest audit snapshot when present.
 }
 \keyword{internal}

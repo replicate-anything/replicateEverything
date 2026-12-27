@@ -9,6 +9,7 @@ vignette: >
 
 ```{r, include = FALSE}
 library(replicateEverything)
+`%|na|%` <- getFromNamespace("%|na|%", "replicateEverything")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
@@ -77,7 +78,7 @@ List engines available for a study:
 
 ```{r, eval = FALSE}
 reps <- list_replications("10.1257/aer.91.5.1369")
-table(vapply(reps, function(x) x$engine %||% "r", character(1)))
+table(vapply(reps, function(x) x$engine %|na|% "r", character(1)))
 ```
 
 ## Running the same code in Stata yourself

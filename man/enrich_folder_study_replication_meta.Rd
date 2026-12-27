@@ -18,7 +18,7 @@ Updated metadata list.
 When the registry stub has no \code{steps:} and the study
 \code{replication.yml} cannot be fetched (missing/private GitHub repo, bad
 ref/path, or missing local checkout), raises a clear error naming the URL
-looked up — instead of returning the empty stub and letting
+looked up -- instead of returning the empty stub and letting
 \code{\link[=normalize_study_steps]{normalize_study_steps()}} report a misleading empty-\code{steps:} failure.
 }
 \keyword{internal}

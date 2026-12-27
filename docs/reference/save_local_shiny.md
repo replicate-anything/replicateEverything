@@ -12,7 +12,7 @@ save_local_shiny(
   dest = getwd(),
   package = "replicateEverything",
   overwrite = TRUE,
-  live_run = TRUE,
+  live_run = FALSE,
   live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = "data/feedback.csv",
@@ -37,7 +37,8 @@ save_local_shiny(
 - live_run:
 
   If `TRUE`, deployed app shows Live Run controls; if `FALSE` (default),
-  display-only deployment.
+  display-only deployment. Hosted isolation is not yet verified, so
+  public deploys stay display-only unless an administrator opts in.
 
 - live_run_disable_engines:
 

@@ -56,7 +56,7 @@ download_allow_hosts <- function(extra_hosts = NULL) {
 #' Parse a URL into scheme, host, and path
 #' @keywords internal
 parse_download_url <- function(url) {
-  url <- as.character(url[[1]] %||% "")
+  url <- as.character(url[[1]] %|na|% "")
   m <- regexec(
     "^(https?)://(\\[[^]]+\\]|[^/:]+)(?::([0-9]+))?(/.*)?$",
     url,
@@ -72,15 +72,15 @@ parse_download_url <- function(url) {
   list(
     scheme = tolower(hit[[2]]),
     host = tolower(host),
-    port = hit[[4]] %||% "",
-    path = hit[[5]] %||% ""
+    port = hit[[4]] %|na|% "",
+    path = hit[[5]] %|na|% ""
   )
 }
 
 #' Whether a hostname or literal IP is private / metadata
 #' @keywords internal
 host_is_private_or_metadata <- function(host) {
-  host <- tolower(trimws(as.character(host[[1]] %||% "")))
+  host <- tolower(trimws(as.character(host[[1]] %|na|% "")))
   if (!nzchar(host)) {
     return(TRUE)
   }
@@ -174,7 +174,7 @@ safe_http_get <- function(
 ) {
   current <- as.character(url[[1]])
   assert_download_url_allowed(current, extra_hosts = extra_hosts)
-  timeout <- as.numeric(timeout[[1]] %||% 20)
+  timeout <- as.numeric(timeout[[1]] %|na|% 20)
   if (!is.finite(timeout) || timeout <= 0) {
     timeout <- 20
   }

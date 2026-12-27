@@ -25,6 +25,6 @@ For each audited DOI with a discoverable local study root (yaml structure),
 rebuilds \code{registry/exhibit_toc/<folder>.json} from the full
 \code{audit_jobs.csv} so Shiny blue ticks (\code{verified} /
 \code{substantive_ok}) refresh without a separate bake. Soft-fails per
-study (missing checkout → skip).
+study (missing checkout -> skip).
 }
 \keyword{internal}

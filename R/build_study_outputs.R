@@ -49,7 +49,7 @@ build_study_outputs <- function(
   force_prep = FALSE,
   only_missing = FALSE
 ) {
-  loc <- trimws(as.character(location[[1]] %||% location))
+  loc <- trimws(as.character(location[[1]] %|na|% location))
   root <- tryCatch(
     resolve_study_root(location),
     error = function(e) NULL
@@ -312,7 +312,7 @@ build_folder_outputs_impl <- function(
 
   paper <- meta$paper
   if (is.null(paper$doi) || !nzchar(as.character(paper$doi[[1]]))) {
-    handle <- paper$study_handle %||% NULL
+    handle <- paper$study_handle %|na|% NULL
     if (is.null(handle) || !nzchar(as.character(handle[[1]]))) {
       stop("paper.doi or paper.study_handle is required in replication.yml", call. = FALSE)
     }
@@ -322,7 +322,7 @@ build_folder_outputs_impl <- function(
   }
   folder <- doi_to_registry_folder(doi)
 
-  if (!is.null(meta$paper$extends %||% meta$extends)) {
+  if (!is.null(meta$paper$extends %|na|% meta$extends)) {
     meta <- merge_extended_study_meta(
       meta,
       paper_context(doi, folder = folder)
@@ -336,7 +336,7 @@ build_folder_outputs_impl <- function(
   display_reps <- folder_display_replications(meta)
   if (study_has_extension(meta)) {
     display_reps <- display_reps[vapply(display_reps, function(rep) {
-      code_rel <- as.character(rep$code[[1]] %||% "")
+      code_rel <- as.character(rep$code[[1]] %|na|% "")
       nzchar(code_rel) && file.exists(file.path(study_root, code_rel))
     }, logical(1))]
   }

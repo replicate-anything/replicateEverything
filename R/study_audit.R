@@ -20,8 +20,8 @@ yaml_string_list <- function(...) {
 #' @keywords internal
 study_declared_languages <- function(meta) {
   raw <- yaml_string_list(
-    meta$languages %||% NULL,
-    meta$paper$languages %||% NULL
+    meta$languages %|na|% NULL,
+    meta$paper$languages %|na|% NULL
   )
   raw <- tolower(raw)
   raw[raw %in% c("py")] <- "python"
@@ -71,8 +71,8 @@ study_declared_r_packages <- function(meta) {
 #' @keywords internal
 study_declared_python_packages <- function(meta) {
   declared <- yaml_string_list(
-    meta$python_dependencies %||% NULL,
-    meta$paper$python_dependencies %||% NULL
+    meta$python_dependencies %|na|% NULL,
+    meta$paper$python_dependencies %|na|% NULL
   )
   if (length(declared) > 0L) {
     return(declared)
@@ -81,7 +81,7 @@ study_declared_python_packages <- function(meta) {
   entries <- tryCatch(collect_study_step_entries(meta), error = function(e) list())
   for (entry in entries) {
     if (identical(replication_engine(entry, meta$paper), "python")) {
-      deps <- c(deps, unlist(entry$dependencies %||% list(), use.names = FALSE))
+      deps <- c(deps, unlist(entry$dependencies %|na|% list(), use.names = FALSE))
     }
   }
   yaml_string_list(deps)
@@ -123,16 +123,16 @@ probe_stata_from_yaml <- function(meta, study_root = NULL) {
       ok = FALSE,
       required = stata_deps_package_names(meta),
       missing = "Stata executable",
-      probe = stata_deps_probe_label(study_root %||% "", meta = meta),
+      probe = stata_deps_probe_label(study_root %|na|% "", meta = meta),
       message = "Stata not found on PATH",
       stata_executable = NULL,
       stata_label = stata_label
     ))
   }
 
-  probe_label <- stata_deps_probe_label(study_root %||% "", meta = meta)
+  probe_label <- stata_deps_probe_label(study_root %|na|% "", meta = meta)
   pkgs <- stata_deps_package_names(meta)
-  needs_probe_file <- length(stata_deps_probe_scripts(study_root %||% ".", meta = meta)) > 0L
+  needs_probe_file <- length(stata_deps_probe_scripts(study_root %|na|% ".", meta = meta)) > 0L
 
   workdir <- study_root
   if (needs_probe_file && (is.null(workdir) || !dir.exists(workdir))) {
@@ -247,7 +247,7 @@ probe_python_from_yaml <- function(packages) {
 #' Load the full registry audit snapshot (cached per session)
 #' @keywords internal
 load_registry_audit_snapshot <- function(registry_root = NULL) {
-  cache_key <- registry_root %||% "_default"
+  cache_key <- registry_root %|na|% "_default"
   if (exists(cache_key, envir = .registry_audit_cache, inherits = FALSE)) {
     return(get(cache_key, envir = .registry_audit_cache))
   }
@@ -302,9 +302,9 @@ registry_job_last_checked_at <- function(
   if (is.null(jobs) || !is.data.frame(jobs) || nrow(jobs) < 1L) {
     return("")
   }
-  doi_norm <- tryCatch(normalize_doi(doi), error = function(e) trimws(as.character(doi %||% "")))
+  doi_norm <- tryCatch(normalize_doi(doi), error = function(e) trimws(as.character(doi %|na|% "")))
   jobs_doi <- vapply(
-    as.character(jobs$doi %||% ""),
+    as.character(jobs$doi %|na|% ""),
     function(d) tryCatch(normalize_doi(d), error = function(e) trimws(d)),
     character(1)
   )
@@ -312,21 +312,21 @@ registry_job_last_checked_at <- function(
   if (!nrow(sub)) {
     return("")
   }
-  if (!is.null(object) && nzchar(as.character(object[[1]] %||% ""))) {
+  if (!is.null(object) && nzchar(as.character(object[[1]] %|na|% ""))) {
     want <- as.character(object[[1]])
     hit <- sub[as.character(sub$object) == want, , drop = FALSE]
     if (nrow(hit)) {
       sub <- hit
     }
   }
-  if (!is.null(engine) && nzchar(as.character(engine[[1]] %||% "")) && nrow(sub)) {
+  if (!is.null(engine) && nzchar(as.character(engine[[1]] %|na|% "")) && nrow(sub)) {
     eng <- tolower(trimws(as.character(engine[[1]])))
     hit <- sub[tolower(as.character(sub$engine)) == eng, , drop = FALSE]
     if (nrow(hit)) {
       sub <- hit
     }
   }
-  stamps <- trimws(as.character(sub$last_checked_at %||% ""))
+  stamps <- trimws(as.character(sub$last_checked_at %|na|% ""))
   stamps <- stamps[nzchar(stamps) & !is.na(stamps) & stamps != "NA"]
   if (!length(stamps)) {
     return("")
@@ -340,7 +340,7 @@ format_audit_ui_date <- function(x) {
   if (inherits(x, "POSIXt")) {
     return(format(x, "%Y-%m-%d", tz = "UTC"))
   }
-  x <- trimws(as.character(x[[1]] %||% x %||% ""))
+  x <- trimws(as.character(x[[1]] %|na|% x %|na|% ""))
   if (!nzchar(x) || identical(x, "NA")) {
     return("")
   }
@@ -542,7 +542,7 @@ evaluate_study_compatibility <- function(
   study_root <- NULL
 
   if (identical(kind, "package")) {
-    pkg <- as.character(meta$paper$package[[1]] %||% "")
+    pkg <- as.character(meta$paper$package[[1]] %|na|% "")
     if (isTRUE(do_materialize)) {
       mat <- tryCatch(
         materialize_study(meta, ctx),
@@ -582,7 +582,7 @@ evaluate_study_compatibility <- function(
     study_root <- resolve_study_folder_path(meta, ctx)
 
     needs_stata_folder <- "stata" %in% active_langs &&
-      length(stata_deps_probe_scripts(study_root %||% ".", meta = meta)) > 0L
+      length(stata_deps_probe_scripts(study_root %|na|% ".", meta = meta)) > 0L
 
     if (
       isTRUE(do_materialize) &&
@@ -608,7 +608,7 @@ evaluate_study_compatibility <- function(
     ready <- FALSE
     install_needed <- TRUE
   }
-  if (identical(kind, "package") && !isTRUE(dependencies$package$ok %||% TRUE)) {
+  if (identical(kind, "package") && !isTRUE(dependencies$package$ok %|na|% TRUE)) {
     ready <- FALSE
     install_needed <- TRUE
   }
@@ -673,7 +673,7 @@ study_system_compatibility <- function(
       maintainer_dependency_hint(doi = doi, audit = compat),
       error = function(e) conditionMessage(e)
     )
-    compat$message <- as.character(hint %||% "")
+    compat$message <- as.character(hint %|na|% "")
     compat$error <- compat$message
   } else {
     compat$message <- ""

@@ -13,15 +13,15 @@
 #' @keywords internal
 declared_data_entries <- function(meta) {
   entries <- list()
-  dv <- meta$dataverse %||% list()
-  files <- dv$files %||% list()
+  dv <- meta$dataverse %|na|% list()
+  files <- dv$files %|na|% list()
   if (is.data.frame(files)) {
     files <- split(files, seq_len(nrow(files)))
   }
   if (length(files)) {
     entries <- c(entries, files)
   }
-  top <- meta$data_files %||% list()
+  top <- meta$data_files %|na|% list()
   if (is.data.frame(top)) {
     top <- split(top, seq_len(nrow(top)))
   }
@@ -33,7 +33,7 @@ declared_data_entries <- function(meta) {
     if (is.null(entry) || !is.list(entry)) {
       next
     }
-    path <- as.character(entry$path %||% "")
+    path <- as.character(entry$path %|na|% "")
     if (!nzchar(path)) {
       next
     }
@@ -51,7 +51,7 @@ declared_data_paths <- function(meta) {
   }
   paths <- vapply(
     entries,
-    function(e) gsub("\\\\", "/", as.character(e$path %||% "")),
+    function(e) gsub("\\\\", "/", as.character(e$path %|na|% "")),
     character(1)
   )
   unique(paths[nzchar(paths)])
@@ -70,7 +70,7 @@ missing_declared_data_paths <- function(meta, study_root) {
   if (!length(paths)) {
     return(character(0))
   }
-  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %||% ""))) {
+  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %|na|% ""))) {
     return(paths)
   }
   study_root <- as.character(study_root[[1]])
@@ -94,7 +94,7 @@ step_produces_declared_remote_inputs <- function(step, meta) {
   }
   parents <- tryCatch(step_parent_ids(step), error = function(e) character(0))
   if (length(parents) == 0L) {
-    type <- tolower(as.character(step$type %||% ""))
+    type <- tolower(as.character(step$type %|na|% ""))
     if (!type %in% c("table", "figure", "format")) {
       return(TRUE)
     }
@@ -114,7 +114,7 @@ step_declared_inputs_missing <- function(step, ctx, meta = NULL) {
     return(FALSE)
   }
   study_root <- NULL
-  if (!is.null(ctx) && !is.null(ctx$local_root) && nzchar(as.character(ctx$local_root[[1]] %||% ""))) {
+  if (!is.null(ctx) && !is.null(ctx$local_root) && nzchar(as.character(ctx$local_root[[1]] %|na|% ""))) {
     study_root <- as.character(ctx$local_root[[1]])
   }
   length(missing_declared_data_paths(meta, study_root)) > 0L
@@ -130,7 +130,7 @@ materialize_study_declared_inputs <- function(meta, ctx = NULL, study_root = NUL
   if (is.null(meta) || !is.list(meta)) {
     return(invisible(FALSE))
   }
-  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %||% ""))) {
+  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %|na|% ""))) {
     study_root <- tryCatch(
       ensure_study_folder_local(meta, ctx),
       error = function(e) {
@@ -161,16 +161,16 @@ materialize_study_declared_inputs <- function(meta, ctx = NULL, study_root = NUL
 #' Resolve download URL for a declared data entry
 #' @keywords internal
 declared_data_entry_url <- function(entry, server = "dataverse.harvard.edu") {
-  url <- as.character(entry$url %||% "")
+  url <- as.character(entry$url %|na|% "")
   if (nzchar(url)) {
     return(url)
   }
-  file_id <- as.character(entry$id %||% entry$file_id %||% "")
+  file_id <- as.character(entry$id %|na|% entry$file_id %|na|% "")
   if (!nzchar(file_id)) {
     return(NA_character_)
   }
   original <- isTRUE(entry$original) ||
-    identical(tolower(as.character(entry$original %||% "")), "true")
+    identical(tolower(as.character(entry$original %|na|% "")), "true")
   sprintf(
     "https://%s/api/access/datafile/%s%s",
     server,
@@ -243,9 +243,9 @@ materialize_declared_data <- function(
   if (is.character(meta) && length(meta) == 1L) {
     meta <- get_replication_meta(meta)
   }
-  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %||% ""))) {
+  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %|na|% ""))) {
     if (is.null(ctx)) {
-      doi <- as.character(meta$paper$doi[[1]] %||% meta$paper$study_handle[[1]] %||% "")
+      doi <- as.character(meta$paper$doi[[1]] %|na|% meta$paper$study_handle[[1]] %|na|% "")
       if (nzchar(doi)) {
         ctx <- tryCatch(paper_context(doi), error = function(e) NULL)
       }
@@ -273,7 +273,7 @@ materialize_declared_data <- function(
     want <- unique(gsub("\\\\", "/", as.character(paths)))
     want <- want[nzchar(want)]
     entries <- Filter(
-      function(e) gsub("\\\\", "/", as.character(e$path %||% "")) %in% want,
+      function(e) gsub("\\\\", "/", as.character(e$path %|na|% "")) %in% want,
       entries
     )
   }
@@ -281,11 +281,11 @@ materialize_declared_data <- function(
     return(invisible(character(0)))
   }
 
-  dv <- meta$dataverse %||% list()
-  server <- as.character(dv$server %||% "dataverse.harvard.edu")
+  dv <- meta$dataverse %|na|% list()
+  server <- as.character(dv$server %|na|% "dataverse.harvard.edu")
   resolved <- character(0)
   for (entry in entries) {
-    rel <- gsub("\\\\", "/", as.character(entry$path %||% ""))
+    rel <- gsub("\\\\", "/", as.character(entry$path %|na|% ""))
     dest <- assert_study_rel_path(
       rel,
       study_root,
@@ -336,7 +336,7 @@ materialize_declared_data_for_paths <- function(
   }
   declared_paths <- vapply(
     declared,
-    function(e) gsub("\\\\", "/", as.character(e$path %||% "")),
+    function(e) gsub("\\\\", "/", as.character(e$path %|na|% "")),
     character(1)
   )
   to_fetch <- intersect(missing, declared_paths)

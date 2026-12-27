@@ -27,9 +27,10 @@ one study path: root `replication.yml`.
 ### 1. First write the yaml (wiring)
 
 Create `replication.yml` before filling the repo with materials. Declare
-paper metadata, `maintainer:`, `collections:`, `languages:`, and a
-unified `steps:` DAG that points at originals (URLs, Dataverse file ids,
-`engine: dataverse`) rather than shipping binaries.
+paper metadata (`paper.author` in BibTeX `Family, Given` form),
+`maintainer:`, `collections:`, `languages:`, and a unified `steps:` DAG
+that points at originals (URLs, Dataverse file ids, `engine: dataverse`)
+rather than shipping binaries.
 
 Field-level contract and examples: [Folder replication
 checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md).
@@ -63,8 +64,9 @@ That validates the yaml DAG and writes display products under `outputs/`
 (plus `manifest.json`). Do not invent a parallel bake path in the study.
 
 Optional but valued: published-value checks under `truth/` +
-`tests/substantive/` (partial coverage OK). See [Folder replication
-checklist — Substantive
+`tests/substantive/` (partial coverage OK). A missing check on a table
+or figure fails closed unless yaml sets `substantive_check: skip`. See
+[Folder replication checklist — Substantive
 checks](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.html#substantive-published-value-checks).
 
 ### 4. Then share
@@ -97,7 +99,9 @@ over shipping raw deposits
 
 Prefer package helpers (`engine: dataverse`, declared `dataverse.files`,
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md))
-over study-local `httr::GET` / `download.file` / unzip utilities
+over study-local
+[`httr::GET`](https://httr.r-lib.org/reference/GET.html) /
+`download.file` / unzip utilities
 
 Thin runners and pure `make_*` / `format_*` only — do not reimplement
 package verbs in the study

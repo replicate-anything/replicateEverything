@@ -13,7 +13,7 @@ check_and_bake_study(
 )
 }
 \arguments{
-\item{location}{Study repo path or GitHub address. Defaults to \code{"."} — the
+\item{location}{Study repo path or GitHub address. Defaults to \code{"."} -- the
 current working directory. \code{"local"} and \code{"here"} are synonyms
 for that same study (the one \code{doi = "local"} / \code{"here"} resolves to for
 \code{\link[=list_replications]{list_replications()}} / \code{\link[=run_replication]{run_replication()}} / \code{\link[=get_code]{get_code()}}).}
@@ -41,7 +41,7 @@ study is ready for a maintainer to register it with \code{\link[=register_study]
 # setwd() to the study repo (or open its RStudio project) first.
 setwd("path/to/rep-my-study")
 
-# Manual smoke check before the full contributor checklist — no
+# Manual smoke check before the full contributor checklist -- no
 # registry required:
 list_replications("local")
 describe_study_dag("local")

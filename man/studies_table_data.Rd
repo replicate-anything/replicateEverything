@@ -20,7 +20,7 @@ studies_table_data(cache, collection = NULL, local_keys = NULL)
 List of study records.
 }
 \description{
-Trivial collection filter only — no yaml fetch. The Local sentinel
+Trivial collection filter only -- no yaml fetch. The Local sentinel
 (\code{"__local__"} / \code{"Local"}) keeps rows whose DOI / handle /
 folder matches \code{local_keys}.
 }

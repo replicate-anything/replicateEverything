@@ -49,7 +49,7 @@ r_live_package_root <- function() {
     return("")
   }
   path <- tryCatch(getNamespaceInfo(ns, "path"), error = function(e) "")
-  as.character(path[[1]] %||% "")
+  as.character(path[[1]] %|na|% "")
 }
 
 #' Run an R expression with a wall-time cap
@@ -59,7 +59,7 @@ r_live_package_root <- function() {
 #'
 #' @keywords internal
 with_r_run_timeout <- function(expr, timeout = r_run_timeout_seconds()) {
-  timeout <- as.numeric(timeout[[1]] %||% 0)
+  timeout <- as.numeric(timeout[[1]] %|na|% 0)
   if (!is.finite(timeout) || timeout <= 0) {
     return(force(expr))
   }
@@ -186,7 +186,7 @@ run_processx_with_timeout <- function(
   env = NULL,
   label = "Process"
 ) {
-  timeout <- as.numeric(timeout[[1]] %||% 0)
+  timeout <- as.numeric(timeout[[1]] %|na|% 0)
   use_timeout <- is.finite(timeout) && timeout > 0
   if (is.null(env)) {
     env <- study_execution_env()

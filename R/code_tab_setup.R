@@ -4,8 +4,8 @@
 #' @return Character scalar URL, or \code{NA_character_} when \code{repo_slug} is empty.
 #' @keywords internal
 github_repo_zip_url <- function(repo_slug, ref = "main") {
-  slug <- trimws(as.character(repo_slug %||% ""))
-  ref <- trimws(as.character(ref %||% "main"))
+  slug <- trimws(as.character(repo_slug %|na|% ""))
+  ref <- trimws(as.character(ref %|na|% "main"))
   if (!nzchar(slug)) {
     return(NA_character_)
   }
@@ -16,7 +16,7 @@ github_repo_zip_url <- function(repo_slug, ref = "main") {
 #' @keywords internal
 engine_display_name <- function(engine) {
   switch(
-    tolower(as.character(engine %||% "")),
+    tolower(as.character(engine %|na|% "")),
     r = "R",
     stata = "Stata",
     python = "Python",
@@ -33,11 +33,11 @@ engine_display_name <- function(engine) {
 #' @param study_engines Declared study languages from \code{replication.yml}.
 #' @keywords internal
 code_setup_open_engines <- function(language, study_engines = NULL) {
-  lang <- tolower(as.character(language %||% ""))
+  lang <- tolower(as.character(language %|na|% ""))
   if (nzchar(lang) && lang %in% c("r", "stata", "python")) {
     return(lang)
   }
-  declared <- unique(tolower(as.character(study_engines %||% character(0))))
+  declared <- unique(tolower(as.character(study_engines %|na|% character(0))))
   declared <- declared[declared %in% c("r", "stata", "python")]
   if (length(declared) >= 1L) {
     return(declared[[1L]])
@@ -102,10 +102,10 @@ format_code_setup_requirement_line <- function(engine, dep, probed = FALSE) {
   if (is.null(dep)) {
     return(paste0(label, ": none declared."))
   }
-  required <- dep$required %||% character(0)
-  missing <- dep$missing %||% character(0)
+  required <- dep$required %|na|% character(0)
+  missing <- dep$missing %|na|% character(0)
   if (identical(engine, "stata") && length(required) == 0L) {
-    probe <- dep$probe %||% ""
+    probe <- dep$probe %|na|% ""
     if (nzchar(probe)) {
       required <- probe
     }
@@ -174,7 +174,7 @@ code_setup_requirements_lines <- function(meta, audit = NULL, engines = NULL) {
     )
   }
   if (probed && !is.null(deps$package) && !isTRUE(deps$package$ok)) {
-    pkg <- deps$package$required %||% deps$package$missing %||% "study package"
+    pkg <- deps$package$required %|na|% deps$package$missing %|na|% "study package"
     return(c(
       paste0("Study package: install ", paste(pkg, collapse = ", "), " first."),
       "Run check_study_compatibility(<doi>) locally to probe R, Python, and Stata."
@@ -207,10 +207,10 @@ code_setup_requirements_lines <- function(meta, audit = NULL, engines = NULL) {
 #' @keywords internal
 code_setup_prep_notes <- function(meta, step_id = NULL) {
   notes <- character(0)
-  dv <- meta$dataverse %||% NULL
+  dv <- meta$dataverse %|na|% NULL
   if (!is.null(dv) && length(dv) > 0L) {
-    server <- as.character(dv$server %||% "dataverse.harvard.edu")
-    dataset <- as.character(dv$dataset %||% dv$doi %||% "")
+    server <- as.character(dv$server %|na|% "dataverse.harvard.edu")
+    dataset <- as.character(dv$dataset %|na|% dv$doi %|na|% "")
     notes <- c(
       notes,
       paste0(
@@ -221,7 +221,7 @@ code_setup_prep_notes <- function(meta, step_id = NULL) {
       )
     )
   }
-  step_id <- trimws(as.character(step_id %||% ""))
+  step_id <- trimws(as.character(step_id %|na|% ""))
   if (nzchar(step_id)) {
     steps <- normalize_study_steps(meta)
     if (length(steps) > 0L) {
@@ -234,7 +234,7 @@ code_setup_prep_notes <- function(meta, step_id = NULL) {
         if (length(transform) > 0L) {
           labels <- vapply(
             transform,
-            function(id) as.character(graph$labels[[id]] %||% id),
+            function(id) as.character(graph$labels[[id]] %|na|% id),
             character(1)
           )
           notes <- c(
@@ -260,9 +260,9 @@ code_setup_repo_slug <- function(meta, ctx = NULL) {
   } else if (identical(kind, "folder")) {
     study_repo_slug(meta, ctx)
   } else {
-    as.character(meta$repo %||% meta$paper$study_repo %||% ctx$materials_repo %||% "")
+    as.character(meta$repo %|na|% meta$paper$study_repo %|na|% ctx$materials_repo %|na|% "")
   }
-  slug <- as.character(slug[[1L]] %||% slug)
+  slug <- as.character(slug[[1L]] %|na|% slug)
   slug <- trimws(slug)
   if (!nzchar(slug)) {
     return(NA_character_)
@@ -315,14 +315,14 @@ code_setup_box_content <- function(
   if (is.null(repo_slug) || !nzchar(as.character(repo_slug))) {
     repo_slug <- code_setup_repo_slug(meta, ctx)
   }
-  repo_slug <- as.character(repo_slug[[1L]] %||% repo_slug)
+  repo_slug <- as.character(repo_slug[[1L]] %|na|% repo_slug)
   repo_url <- if (nzchar(repo_slug)) {
     paste0("https://github.com/", repo_slug)
   } else {
     NA_character_
   }
   zip_url <- github_repo_zip_url(repo_slug)
-  doi_label <- as.character(doi %||% meta$paper$doi %||% meta$paper$study_handle %||% "")
+  doi_label <- as.character(doi %|na|% meta$paper$doi %|na|% meta$paper$study_handle %|na|% "")
   step1_lines <- c(
     if (nzchar(repo_slug)) {
       c(
@@ -353,7 +353,7 @@ code_setup_box_content <- function(
   open_names <- vapply(open_engines, engine_display_name, character(1))
 
   # Shared tip with get_code() -- how to use displayed code; no script-footer advice
-  tip_engine <- tolower(as.character(language %||% "r")[[1]])
+  tip_engine <- tolower(as.character(language %|na|% "r")[[1]])
   tip_rep <- NULL
   tip_type <- NULL
   tip_lines <- NULL
@@ -367,8 +367,8 @@ code_setup_box_content <- function(
         replication_engine(tip_rep, meta$paper),
         error = function(e) tip_engine
       )
-      tip_type <- tip_rep$type %||% NULL
-      code_rel <- as.character(tip_rep$code[[1]] %||% tip_rep$code %||% "")
+      tip_type <- tip_rep$type %|na|% NULL
+      code_rel <- as.character(tip_rep$code[[1]] %|na|% tip_rep$code %|na|% "")
       if (nzchar(code_rel) && !is.null(ctx$local_root)) {
         code_abs <- file.path(ctx$local_root, code_rel)
         if (file.exists(code_abs)) {

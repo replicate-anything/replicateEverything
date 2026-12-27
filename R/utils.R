@@ -3,11 +3,17 @@
 #' @importFrom grDevices dev.off png
 NULL
 
-#' Null-coalescing infix (also treats scalar NA as missing)
-#' @name grapes-or-or-grapes
-#' @aliases \%||\%
+#' NA-aware null-coalescing infix
+#'
+#' Returns \code{b} when \code{a} is \code{NULL} or a scalar \code{NA},
+#' and otherwise returns \code{a}. Distinct from base R \code{\%||\%},
+#' which only treats \code{NULL} as missing.
+#'
+#' @name grapes-or-na-or-grapes
 #' @keywords internal
-`%||%` <- function(a, b) {
+#' @param a Left-hand value.
+#' @param b Fallback used when \code{a} is missing.
+`%|na|%` <- function(a, b) {
   if (is.null(a) || (length(a) == 1L && is.na(a))) b else a
 }
 

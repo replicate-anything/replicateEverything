@@ -1,11 +1,19 @@
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 2 notes
+
+Local `R CMD check --as-cran` on Windows 11, R 4.6.1, 27 Dec 2026:
+
+* checking CRAN incoming feasibility: NOTE
+  * New submission
+  * `https://shiny2.wzb.eu/ipi/replicate/` failed to connect from this machine (`libcurl` error 7). The URL is left unchanged.
+* checking for detritus in the temp directory: NOTE
+  * `'Rscript1cbc29eaf5' 'lastMiKTeXException'` from the local MiKTeX/Rscript environment
 
 ## Test environments
 
-* local macOS install, R 4.x
-* R CMD check --as-cran
+* local Windows 11, R 4.6.1, `R CMD check --as-cran`
+* local `testthat::test_local()` on the same machine
 
 ## Downstream dependencies
 
@@ -26,12 +34,13 @@ The package is designed to fetch replication materials (metadata, data, code, an
 
 ### Optional dependency installation
 
-Replication runs do not install CRAN packages unless the user explicitly passes `install_deps = TRUE` to run/render functions. This keeps default behavior conservative on CRAN check machines and for end users.
+Replication runs do not install CRAN packages. `install_deps = TRUE` on a run function installs only when a maintainer has also set `options(replicateEverything.install_dependencies = TRUE)` via `install_dependencies()` or `build_study_outputs(install_deps = TRUE)`. This keeps default behavior conservative on CRAN check machines and for end users.
 
 ### Suggested packages
 
 * `ggplot2` and `haven` are used optionally at runtime when saving ggplot artifacts or reading Stata `.dta` files.
 * `remotes` and `devtools` are used optionally when loading package-backed study replications from GitHub or local paths.
 * `DiagrammeR`, `knitr`, and `rmarkdown` support the package vignette.
+* `estimatr`, `tibble`, `plyr`, `purrr`, and `stringr` are declared for tests and optional study helpers.
 
-We have run `R CMD check --as-cran` locally with 0 errors, 0 warnings, and 0 notes.
+The public Shiny URL remains in DESCRIPTION and the vignettes. A local `--as-cran` run from this machine could not connect to `shiny2.wzb.eu`.

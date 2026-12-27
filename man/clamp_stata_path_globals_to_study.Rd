@@ -8,8 +8,8 @@ clamp_stata_path_globals_to_study(globals, study_root)
 }
 \description{
 Code linking resolves \code{do} paths against \code{study_root}. If
-\code{maindir} (or paths derived from it) point outside that root — e.g. a
-materialized cache directory — links are marked \code{outside_root} and
+\code{maindir} (or paths derived from it) point outside that root -- e.g. a
+materialized cache directory -- links are marked \code{outside_root} and
 rendered with strikethrough in Shiny.
 }
 \keyword{internal}

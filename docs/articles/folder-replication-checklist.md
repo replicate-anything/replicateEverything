@@ -53,6 +53,9 @@ repo’s root `replication.yml` via
 - `paper.doi` — full DOI URL (or `paper.study_handle` for unpublished
   local scaffolds)
 - `paper.title`
+- `paper.author` — BibTeX form, `Family, Given and Family, Given`. Do
+  not store a duplicate `authors` field. After registry onboarding,
+  display and sort read author names from the registry stub / index.
 - `paper.source_repository` — URL of the original data / materials
   deposit; **required** for DOI / registry-bound studies. Handle-only
   local scaffolds (\[get_started()\]) may omit it;
@@ -190,7 +193,9 @@ build_study_outputs(
 ```
 
 This runs every table and figure, saves display files under `outputs/`,
-and writes `outputs/manifest.json`.
+and writes `outputs/manifest.json`. A tracked producer sink such as
+`outputs/deposit.csv` is **not** treated as ready when yaml
+`dataverse.files` / `data_files` inputs are missing.
 
 Confirm outputs exist before handoff:
 
@@ -265,9 +270,11 @@ register_study(
 ```
 
 This validates the study, builds a lightweight stub from the study
-repo’s root `replication.yml` (`maintainer`, `collections`, `languages`,
-and repo pointers — never the full `steps:` list), writes it to
-`registry/studies/<folder>.yml`, and rebuilds `index.csv`.
+repo’s root `replication.yml` (`paper.author`, `maintainer`,
+`collections`, `languages`, and repo pointers — never the full `steps:`
+list), writes it to `registry/studies/<folder>.yml`, and rebuilds
+`index.csv`. After this sync, author names for display and sort come
+from that registry stub / index.
 
 After registering several studies, light-refresh derived files (and
 optionally run a live audit):
@@ -324,6 +331,11 @@ step `truth:` in yaml. The package does not search the tree and does not
 fall back to `ground_truth/`. Audit discovers the check by
 `tests/substantive/<id>.R`.
 
+Missing substantive checks **fail closed** for table and figure steps
+unless yaml sets `substantive_check: skip`. Coppock-style layouts that
+ship `tests/substantive/ground_truth.R` keep missing figure checks
+unchecked rather than failing the step.
+
 #### CSV columns
 
 Required: `claim_id`, `value_published`, `source`. Add locator columns
@@ -351,11 +363,17 @@ substantive_check_tab_1 <- function(object) {
 }
 ```
 
-When the package sources the script it injects `load_step_truth()`,
-`compare_truth_claims()`, `claim_matches()`, `model_term_stat()`,
-`truth_expected_column()`, `resolve_step_truth_path()`, and
-`check_glm_table_benchmark()`. Study-specific extraction stays in the
-study repo. Gold files: `rep-template/truth/tab_1.csv` and
+When the package sources the script it injects
+[`load_step_truth()`](https://replicate-anything.github.io/replicateEverything/reference/load_step_truth.md),
+[`compare_truth_claims()`](https://replicate-anything.github.io/replicateEverything/reference/compare_truth_claims.md),
+[`claim_matches()`](https://replicate-anything.github.io/replicateEverything/reference/claim_matches.md),
+[`model_term_stat()`](https://replicate-anything.github.io/replicateEverything/reference/model_term_stat.md),
+[`truth_expected_column()`](https://replicate-anything.github.io/replicateEverything/reference/truth_expected_column.md),
+[`resolve_step_truth_path()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_step_truth_path.md),
+and
+[`check_glm_table_benchmark()`](https://replicate-anything.github.io/replicateEverything/reference/check_glm_table_benchmark.md).
+Study-specific extraction stays in the study repo. Gold files:
+`rep-template/truth/tab_1.csv` and
 `rep-template/tests/substantive/tab_1.R`.
 
 #### Blue tick meaning
@@ -365,7 +383,10 @@ On Tables & figures rows:
 - **Green** = build / run audit passed (`build_ok`)
 - **Blue** = numbers verified (`verified` / `substantive_ok`): at least
   one claim was checked and **all checked claims matched**
-- **Muted `—`** = no substantive check for that step, or not yet audited
+- **Muted `—`** = not yet audited, or a Coppock-style layout that leaves
+  a missing figure check unchecked
+- A missing check on a table or figure **fails** the audit unless yaml
+  sets `substantive_check: skip`
 
 Partial truth still earns a blue tick for that exhibit. Uncovered
 exhibits stay muted.
@@ -400,7 +421,7 @@ on audit (and bake when a registry root is configured).
 Also: \[check_and_bake_study()\] with `full_replication = TRUE` runs
 defined checks during contributor bake. Call the same
 `substantive_check_*` from `tests/testthat/` for local
-`testthat::test_dir()`.
+[`testthat::test_dir()`](https://testthat.r-lib.org/reference/test_dir.html).
 
 ### Maintainer shortcut
 

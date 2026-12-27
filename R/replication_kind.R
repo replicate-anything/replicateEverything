@@ -30,7 +30,7 @@ replication_kind <- function(meta, ctx = NULL) {
 materialize_study <- function(meta, ctx) {
   kind <- replication_kind(meta, ctx)
   if (identical(kind, "package")) {
-    pkg <- as.character(meta$paper$package[[1]] %||% "")
+    pkg <- as.character(meta$paper$package[[1]] %|na|% "")
     ensure_replication_package(pkg, meta = meta, ctx = ctx)
     root <- package_source_root(pkg)
     full_meta <- tryCatch(
@@ -76,7 +76,7 @@ study_output_dir <- function(
 ) {
   kind <- replication_kind(meta, ctx)
   if (identical(kind, "package")) {
-    pkg <- package %||% as.character(meta$paper$package[[1]] %||% "")
+    pkg <- package %|na|% as.character(meta$paper$package[[1]] %|na|% "")
     if (!nzchar(pkg)) {
       return(NULL)
     }

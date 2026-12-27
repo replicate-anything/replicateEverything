@@ -14,6 +14,6 @@ Character scalar.
 }
 \description{
 Handles "Last, First", middle initials (e.g. \dQuote{Robert A. Blair}),
-and compound surnames (e.g. \dQuote{Andrés Vargas Castillo}).
+and compound surnames (e.g. \dQuote{Andres Vargas Castillo}).
 }
 \keyword{internal}

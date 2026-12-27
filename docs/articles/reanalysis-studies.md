@@ -56,7 +56,8 @@ formatter lives at a different path.
 
 In the base Fearon & Laitin study, Stata table steps read
 `data/repdata.dta` directly; R steps use the shared `analysis_data`
-output.
+output. Running the R table does not require Stata: readiness is scoped
+to the engine of the step being run.
 
 ## Execution semantics
 

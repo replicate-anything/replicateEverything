@@ -107,10 +107,10 @@ run_replication <- function(
 #' @keywords internal
 step_blocked_reason <- function(meta, what) {
   entry <- tryCatch(find_replication_entry(meta, what), error = function(e) NULL)
-  if (is.null(entry) || !isTRUE(entry$incomplete %||% FALSE)) {
+  if (is.null(entry) || !isTRUE(entry$incomplete %|na|% FALSE)) {
     return(NULL)
   }
-  reason <- as.character(entry$blocked_reason %||% "")
+  reason <- as.character(entry$blocked_reason %|na|% "")
   if (!nzchar(reason)) {
     reason <- "marked incomplete in replication.yml (no reason given)"
   }
@@ -120,7 +120,7 @@ step_blocked_reason <- function(meta, what) {
 #' Map a yaml engine token to a display name (e.g. mathematica -> Mathematica)
 #' @keywords internal
 normalize_engine_display_name <- function(token) {
-  tok <- tolower(trimws(as.character(token[[1]] %||% token)))
+  tok <- tolower(trimws(as.character(token[[1]] %|na|% token)))
   if (!nzchar(tok)) {
     return(NULL)
   }
@@ -151,7 +151,7 @@ step_required_engine <- function(entry) {
     return(NULL)
   }
   for (field in c("requires_engine", "required_engine")) {
-    val <- entry[[field]] %||% NULL
+    val <- entry[[field]] %|na|% NULL
     if (!is.null(val) && length(val) > 0L) {
       name <- normalize_engine_display_name(val[[1]])
       if (!is.null(name)) {
@@ -159,7 +159,7 @@ step_required_engine <- function(entry) {
       }
     }
   }
-  sys <- entry$system_requirements %||% entry$system_requirement %||% NULL
+  sys <- entry$system_requirements %|na|% entry$system_requirement %|na|% NULL
   if (!is.null(sys) && length(sys) > 0L) {
     for (item in sys) {
       name <- normalize_engine_display_name(item)
@@ -172,7 +172,7 @@ step_required_engine <- function(entry) {
       return(name)
     }
   }
-  reason <- as.character(entry$blocked_reason %||% "")
+  reason <- as.character(entry$blocked_reason %|na|% "")
   if (!nzchar(reason)) {
     return(NULL)
   }
@@ -199,8 +199,8 @@ step_required_engine <- function(entry) {
 #' @keywords internal
 missing_engine_message <- function(output, engine, mode = c("not_available", "not_reproducible")) {
   mode <- match.arg(mode)
-  output <- trimws(as.character(output[[1]] %||% output))
-  engine <- trimws(as.character(engine[[1]] %||% engine))
+  output <- trimws(as.character(output[[1]] %|na|% output))
+  engine <- trimws(as.character(engine[[1]] %|na|% engine))
   if (!nzchar(output)) {
     output <- "Output"
   }
@@ -224,15 +224,15 @@ step_data_unavailable <- function(entry) {
   if (is.null(entry) || !is.list(entry)) {
     return(NULL)
   }
-  if (!isTRUE(entry$incomplete %||% FALSE)) {
+  if (!isTRUE(entry$incomplete %|na|% FALSE)) {
     return(NULL)
   }
   for (field in c("data_unavailable", "unavailable_reason", "requires_data")) {
-    val <- entry[[field]] %||% NULL
+    val <- entry[[field]] %|na|% NULL
     if (is.null(val) || !length(val)) {
       next
     }
-    tok <- tolower(trimws(as.character(val[[1]] %||% val)))
+    tok <- tolower(trimws(as.character(val[[1]] %|na|% val)))
     if (nzchar(tok) && !tok %in% c("false", "no", "0", "na", "null", "none")) {
       return(tok)
     }
@@ -243,7 +243,7 @@ step_data_unavailable <- function(entry) {
 #' Human label for a data_unavailable token
 #' @keywords internal
 normalize_data_unavailable_label <- function(token) {
-  tok <- tolower(trimws(as.character(token[[1]] %||% token)))
+  tok <- tolower(trimws(as.character(token[[1]] %|na|% token)))
   if (!nzchar(tok)) {
     return(NULL)
   }
@@ -264,15 +264,15 @@ normalize_data_unavailable_label <- function(token) {
 #' @keywords internal
 missing_data_message <- function(output, data_class, mode = c("not_available", "not_reproducible")) {
   mode <- match.arg(mode)
-  output <- trimws(as.character(output[[1]] %||% output))
-  data_class <- trimws(as.character(data_class[[1]] %||% data_class))
+  output <- trimws(as.character(output[[1]] %|na|% output))
+  data_class <- trimws(as.character(data_class[[1]] %|na|% data_class))
   if (!nzchar(output)) {
     output <- "Output"
   }
   if (!nzchar(data_class)) {
     data_class <- "unavailable data"
   }
-  label <- normalize_data_unavailable_label(data_class) %||% data_class
+  label <- normalize_data_unavailable_label(data_class) %|na|% data_class
   if (identical(mode, "not_available")) {
     paste0(output, " not available because of ", label)
   } else {
@@ -311,11 +311,11 @@ study_data_unavailable_classes <- function(meta) {
 #' @keywords internal
 step_missing_engine_message <- function(meta, what, output_exists = FALSE) {
   entry <- tryCatch(find_replication_entry(meta, what), error = function(e) NULL)
-  if (is.null(entry) || !isTRUE(entry$incomplete %||% FALSE)) {
+  if (is.null(entry) || !isTRUE(entry$incomplete %|na|% FALSE)) {
     return(NULL)
   }
   engine <- step_required_engine(entry)
-  label <- as.character(entry$label %||% what)
+  label <- as.character(entry$label %|na|% what)
   if (!nzchar(label)) {
     label <- as.character(what)
   }
@@ -327,7 +327,7 @@ step_missing_engine_message <- function(meta, what, output_exists = FALSE) {
   if (!is.null(data_tok)) {
     return(missing_data_message(label, data_tok, mode = mode))
   }
-  reason <- as.character(entry$blocked_reason %||% "")
+  reason <- as.character(entry$blocked_reason %|na|% "")
   if (!nzchar(reason)) {
     reason <- "marked incomplete in replication.yml (no reason given)"
   }
@@ -357,7 +357,7 @@ study_required_system_engines <- function(meta) {
   }
   engines <- character(0)
   for (entry in entries) {
-    if (!isTRUE(entry$incomplete %||% FALSE)) {
+    if (!isTRUE(entry$incomplete %|na|% FALSE)) {
       next
     }
     eng <- step_required_engine(entry)
@@ -405,9 +405,9 @@ format_partial_replication_message <- function(
   engines <- engines[nzchar(engines)]
   data_unavailable <- unique(tolower(as.character(data_unavailable)))
   data_unavailable <- data_unavailable[nzchar(data_unavailable)]
-  incomplete_n <- as.integer(incomplete_n %||% 0L)
-  audit_failed <- as.integer(audit_failed %||% 0L)
-  audit_timed_out <- as.integer(audit_timed_out %||% 0L)
+  incomplete_n <- as.integer(incomplete_n %|na|% 0L)
+  audit_failed <- as.integer(audit_failed %|na|% 0L)
+  audit_timed_out <- as.integer(audit_timed_out %|na|% 0L)
 
   bits <- character(0)
   if (length(engines) > 0L) {
@@ -422,7 +422,7 @@ format_partial_replication_message <- function(
   }
   if (length(data_unavailable) > 0L) {
     labels <- vapply(data_unavailable, function(tok) {
-      normalize_data_unavailable_label(tok) %||% tok
+      normalize_data_unavailable_label(tok) %|na|% tok
     }, character(1))
     bits <- c(
       bits,
@@ -465,7 +465,7 @@ format_partial_replication_message <- function(
 #' @return \code{TRUE} when the text matches missing-engine phrasing.
 #' @keywords internal
 audit_reason_is_missing_engine <- function(reason) {
-  txt <- as.character(reason[[1]] %||% reason %||% "")
+  txt <- as.character(reason[[1]] %|na|% reason %|na|% "")
   if (!nzchar(txt)) {
     return(FALSE)
   }
@@ -516,21 +516,21 @@ classify_shiny_run_gap <- function(
   }
 
   label <- as.character(
-    entry$label[[1]] %||% entry$label %||%
-      entry$description[[1]] %||% entry$description %||%
-      entry$id[[1]] %||% entry$id %||% "Output"
+    entry$label[[1]] %|na|% entry$label %|na|%
+      entry$description[[1]] %|na|% entry$description %|na|%
+      entry$id[[1]] %|na|% entry$id %|na|% "Output"
   )
   if (!nzchar(label)) {
     label <- "Output"
   }
   mode <- if (isTRUE(output_exists)) "not_reproducible" else "not_available"
-  incomplete <- isTRUE(entry$incomplete[[1]] %||% entry$incomplete %||% FALSE)
+  incomplete <- isTRUE(entry$incomplete[[1]] %|na|% entry$incomplete %|na|% FALSE)
 
   data_tok <- step_data_unavailable(entry)
   if (is.null(data_tok)) {
     # Shiny may pass the token without going through incomplete: gating
     raw <- tolower(trimws(as.character(
-      entry$data_unavailable[[1]] %||% entry$data_unavailable %||% ""
+      entry$data_unavailable[[1]] %|na|% entry$data_unavailable %|na|% ""
     )))
     if (nzchar(raw) && !raw %in% c("false", "no", "0", "na", "null", "none")) {
       data_tok <- raw
@@ -549,7 +549,7 @@ classify_shiny_run_gap <- function(
   eng <- step_required_engine(entry)
   if (is.null(eng)) {
     raw_eng <- tolower(trimws(as.character(
-      entry$requires_engine[[1]] %||% entry$requires_engine %||% ""
+      entry$requires_engine[[1]] %|na|% entry$requires_engine %|na|% ""
     )))
     if (nzchar(raw_eng)) {
       eng <- normalize_engine_display_name(raw_eng)
@@ -646,10 +646,10 @@ study_partial_replication_notice <- function(
 
   entries <- tryCatch(collect_study_step_entries(meta), error = function(e) list())
   incomplete <- entries[vapply(entries, function(x) {
-    isTRUE(x$incomplete %||% FALSE)
+    isTRUE(x$incomplete %|na|% FALSE)
   }, logical(1))]
   incomplete_ids <- vapply(incomplete, function(x) {
-    as.character(x$id[[1]] %||% x$id %||% "")
+    as.character(x$id[[1]] %|na|% x$id %|na|% "")
   }, character(1))
   incomplete_ids <- incomplete_ids[nzchar(incomplete_ids)]
   engines <- study_required_system_engines(meta)
@@ -663,8 +663,8 @@ study_partial_replication_notice <- function(
       error = function(e) NULL
     )
     if (!is.null(reg) && isTRUE(reg$available) && !isTRUE(reg$not_in_audit)) {
-      audit_failed <- as.integer(reg$failed %||% 0L)
-      audit_timed_out <- as.integer(reg$timed_out %||% 0L)
+      audit_failed <- as.integer(reg$failed %|na|% 0L)
+      audit_timed_out <- as.integer(reg$timed_out %|na|% 0L)
     }
   }
 
@@ -719,7 +719,7 @@ shiny_step_default_available <- function(
   if (!is.null(gap$kind)) {
     return(FALSE)
   }
-  incomplete <- isTRUE(entry$incomplete[[1]] %||% entry$incomplete %||% FALSE)
+  incomplete <- isTRUE(entry$incomplete[[1]] %|na|% entry$incomplete %|na|% FALSE)
   !incomplete
 }
 
@@ -751,20 +751,20 @@ first_available_replication_row <- function(
   }
   if (!is.function(resolve_id)) {
     resolve_id <- function(row, engine) {
-      as.character(row$id[[1]] %||% row$id %||% "")
+      as.character(row$id[[1]] %|na|% row$id %|na|% "")
     }
   }
   if (!is.function(language_for_row)) {
     language_for_row <- function(row) {
-      if (!is.na(row$r_id[[1]] %||% NA_character_) &&
+      if (!is.na(row$r_id[[1]] %|na|% NA_character_) &&
           nzchar(as.character(row$r_id[[1]]))) {
         return("r")
       }
-      if (!is.na(row$stata_id[[1]] %||% NA_character_) &&
+      if (!is.na(row$stata_id[[1]] %|na|% NA_character_) &&
           nzchar(as.character(row$stata_id[[1]]))) {
         return("stata")
       }
-      if (!is.na(row$python_id[[1]] %||% NA_character_) &&
+      if (!is.na(row$python_id[[1]] %|na|% NA_character_) &&
           nzchar(as.character(row$python_id[[1]]))) {
         return("python")
       }
@@ -775,19 +775,19 @@ first_available_replication_row <- function(
   for (i in seq_len(nrow(replications_df))) {
     row <- replications_df[i, , drop = FALSE]
     eng <- language_for_row(row)
-    resolved_id <- as.character(resolve_id(row, eng) %||% "")
+    resolved_id <- as.character(resolve_id(row, eng) %|na|% "")
     if (!nzchar(resolved_id)) {
-      resolved_id <- as.character(row$id[[1]] %||% row$group[[1]] %||% "")
+      resolved_id <- as.character(row$id[[1]] %|na|% row$group[[1]] %|na|% "")
     }
-    incomplete <- isTRUE(row$incomplete[[1]] %||% FALSE)
-    req_eng <- tolower(trimws(as.character(row$requires_engine[[1]] %||% "")))
-    data_tok <- tolower(trimws(as.character(row$data_unavailable[[1]] %||% "")))
+    incomplete <- isTRUE(row$incomplete[[1]] %|na|% FALSE)
+    req_eng <- tolower(trimws(as.character(row$requires_engine[[1]] %|na|% "")))
+    data_tok <- tolower(trimws(as.character(row$data_unavailable[[1]] %|na|% "")))
     needs_probe <- incomplete || nzchar(req_eng) || nzchar(data_tok)
 
     output_exists <- FALSE
     audit_engine_skip <- FALSE
     engine_available <- NULL
-    if (needs_probe && nzchar(as.character(doi %||% ""))) {
+    if (needs_probe && nzchar(as.character(doi %|na|% ""))) {
       output_exists <- tryCatch(
         step_display_output_exists(
           doi,
@@ -817,11 +817,11 @@ first_available_replication_row <- function(
 
     entry <- list(
       id = resolved_id,
-      label = as.character(row$label[[1]] %||% row$group[[1]] %||% resolved_id),
+      label = as.character(row$label[[1]] %|na|% row$group[[1]] %|na|% resolved_id),
       incomplete = incomplete,
       requires_engine = req_eng,
       data_unavailable = data_tok,
-      blocked_reason = as.character(row$blocked_reason[[1]] %||% "")
+      blocked_reason = as.character(row$blocked_reason[[1]] %|na|% "")
     )
     if (shiny_step_default_available(
       entry,
@@ -839,6 +839,23 @@ first_available_replication_row <- function(
 #' Whether any declared display output for a step already exists
 #' @keywords internal
 step_display_output_exists <- function(doi, what, repo = NULL, folder = NULL, language = NULL) {
+  toc_paths <- tryCatch(
+    exhibit_toc_artifact_paths(
+      doi,
+      what,
+      language = language,
+      repo = repo,
+      folder = folder
+    ),
+    error = function(e) character(0)
+  )
+  if (length(toc_paths)) {
+    for (path in toc_paths) {
+      if (!grepl("^https?://", path, ignore.case = TRUE) && file.exists(path)) {
+        return(TRUE)
+      }
+    }
+  }
   meta <- tryCatch(
     get_replication_meta(doi, repo = repo, folder = folder),
     error = function(e) NULL
@@ -887,7 +904,7 @@ stop_if_step_blocked <- function(meta, what, output_exists = NULL) {
   }
   if (is.null(output_exists)) {
     output_exists <- FALSE
-    doi <- meta$paper$doi %||% meta$doi %||% NULL
+    doi <- meta$paper$doi %|na|% meta$doi %|na|% NULL
     if (!is.null(doi) && nzchar(as.character(doi))) {
       output_exists <- tryCatch(
         step_display_output_exists(doi, what),
@@ -896,7 +913,7 @@ stop_if_step_blocked <- function(meta, what, output_exists = NULL) {
     }
   }
   msg <- step_missing_engine_message(meta, what, output_exists = isTRUE(output_exists))
-  stop(msg %||% "This object cannot be created.", call. = FALSE)
+  stop(msg %|na|% "This object cannot be created.", call. = FALSE)
 }
 
 #' @keywords internal
@@ -965,10 +982,10 @@ run_replication_one <- function(
   )
   elapsed <- proc.time()[["elapsed"]] - t0
   study_root <- tryCatch(
-    prepared$ctx$local_root %||% prepared$ctx$study_root %||% NULL,
+    prepared$ctx$local_root %|na|% prepared$ctx$study_root %|na|% NULL,
     error = function(e) NULL
   )
-  if (is.null(study_root) || !nzchar(as.character(study_root %||% ""))) {
+  if (is.null(study_root) || !nzchar(as.character(study_root %|na|% ""))) {
     study_root <- tryCatch(
       find_local_study_root(getwd()),
       error = function(e) NULL
@@ -979,7 +996,7 @@ run_replication_one <- function(
       study_root,
       what,
       elapsed,
-      engine = language %||% (executed$result$engine %||% NULL)
+      engine = language %|na|% (executed$result$engine %|na|% NULL)
     ),
     error = function(e) NULL
   )
@@ -1034,7 +1051,7 @@ run_all_replications <- function(
   doi_key <- prepare_doi_for_replication(doi)
   meta <- get_replication_meta(doi_key, repo = repo, folder = folder)
 
-  message("Replicating: ", meta$paper$title %||% doi_key)
+  message("Replicating: ", meta$paper$title %|na|% doi_key)
   message("")
 
   if (is_package_replication(meta)) {

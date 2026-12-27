@@ -16,8 +16,8 @@ List with \code{doi} (study key: DOI or handle), or \code{NULL}.
 Query contract (path prefix such as \code{/ipi/replicate/} is irrelevant;
 only the search string matters):
 \itemize{
-\item \code{doi} — study DOI or URL-safe registry handle/folder, or
-\item \code{handle} — registry handle / study key when there is no DOI
+\item \code{doi} -- study DOI or URL-safe registry handle/folder, or
+\item \code{handle} -- registry handle / study key when there is no DOI
 }
 Legacy \code{what} / \code{language} query params are ignored if present.
 Prefer emitting underscore handles (see \code{\link[=shiny_deep_link_study_key]{shiny_deep_link_study_key()}}); raw

@@ -1,9 +1,12 @@
 # Maintainer setup
 
 **replicateEverything** separates **readers** (browse, Run) from
-**maintainers** (onboard a study or server). Live Run and Shiny
-**probe** dependencies only — they never install R, Python, or Stata
-packages on the host. Maintainers install once during setup.
+**maintainers** (onboard a study or server). Display,
+[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
+Live Run, and Shiny **probe** dependencies only — they never install R,
+Python, or Stata packages on the host. Maintainers install once during
+setup. Study-package GitHub installs use `upgrade = "never"`.
 
 ## Check system compatibility (no installs)
 
@@ -50,7 +53,11 @@ paper:
 [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
 prompts before installing declared GitHub/URL sources in an interactive
 session; non-interactive sessions fail with a clear message instead of
-silent-installing. Live Run still probes only.
+silent-installing. Display,
+[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
+and Live Run still probe only — they do not install or upgrade study
+packages from GitHub.
 
 This does **not** rebuild display artifacts — only dependencies. After
 setup, build artifacts with:
@@ -75,6 +82,18 @@ install_dependencies("everywhere")
 Covers every registry study. Failures are collected per DOI; other
 studies continue.
 
+On a host with R but not Stata or Python (typical WZB deploy), install
+only R packages:
+
+``` r
+
+install_dependencies("everywhere", engines = "r")
+```
+
+Pass a vector to install a subset of engines, for example
+`engines = c("r", "python")`. `"julia"` is accepted and skipped with a
+message until a Julia installer exists.
+
 ## Point R at Python and Stata permanently
 
 Session [`options()`](https://rdrr.io/r/base/options.html) are not the
@@ -90,8 +109,9 @@ On Linux or macOS, use the corresponding paths (for example
 `/usr/bin/python3` or
 `/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp`).
 
-In R you can open the file with `usethis::edit_r_environ()` if you use
-**usethis**.
+In R you can open the file with
+[`usethis::edit_r_environ()`](https://usethis.r-lib.org/reference/edit.html)
+if you use **usethis**.
 
 Priority order:
 
@@ -107,9 +127,11 @@ When a reader calls
 or Shiny **Run**, the package:
 
 1.  Checks declared dependencies
-    (`assert_study_ready_for_replication()`).
+    ([`assert_study_ready_for_replication()`](https://replicate-anything.github.io/replicateEverything/reference/assert_study_ready_for_replication.md)).
 2.  Stops with \[maintainer_dependency_hint()\] if anything is missing.
-3.  Runs the replication **without** installing packages.
+3.  Runs the replication **without** installing packages. Readiness is
+    scoped to the engine being run, so a bilingual R step does not
+    require Stata.
 
 Maintainers see the same hint text in the console, in Shiny modals, and
 via
@@ -142,7 +164,9 @@ options(replicateEverything.registry_root = "../registry")
 
 **One call, check + sync:** \[register_study()\] validates (and
 optionally bakes) then writes `registry/studies/<folder>.yml` and
-rebuilds `index.csv`:
+rebuilds `index.csv`. After onboarding, author names come from the
+registry stub / index (`paper.author` in BibTeX `Family, Given` form),
+not from the study repo:
 
 ``` r
 
@@ -216,6 +240,7 @@ Or from the registry repo: `Rscript scripts/validate_outputs.R`.
 | Probe this machine | `check_study_compatibility(doi)` |
 | Install one study (all kinds, all languages) | `install_dependencies(doi)` |
 | Install entire registry | `install_dependencies("everywhere")` |
+| Install selected engines (R-only server) | `install_dependencies("everywhere", engines = "r")` |
 | Build study outputs | `build_study_outputs(location, install_deps = TRUE)` |
 | Validate study | `check_and_bake_study(location)` |
 | Check precomputed outputs | `validate_outputs(location)` or `validate_outputs(doi, what = "everything")` |

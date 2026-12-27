@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -223,9 +223,13 @@ all intermediate datasets.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/run_replication.html">run_replication</a></span><span class="op">(</span><span class="st">"10.1017/S0003055403000534"</span>, what <span class="op">=</span> <span class="st">"everything"</span><span class="op">)</span></span></code></pre></div>
 <p>For <code>what = "everything"</code>, upstream prep runs
-automatically (<code>given</code> defaults to <code>"nothing"</code>).
-For a single table or figure, the default is <code>"parents"</code> —
-use existing intermediate outputs when they are already on disk.</p>
+automatically (<code>given</code> defaults to <code>"nothing"</code>),
+and each shared ancestor runs once. For a single table or figure, the
+default is <code>"parents"</code> — use existing intermediate outputs
+when they are already on disk. Display, <code><a href="../reference/get_code.html">get_code()</a></code>,
+<code><a href="../reference/list_replications.html">list_replications()</a></code>, and <code><a href="../reference/run_replication.html">run_replication()</a></code> do
+not install missing study packages; maintainers use
+<code><a href="../reference/install_dependencies.html">install_dependencies()</a></code>.</p>
 <p>Pass <code>format = TRUE</code> for display-ready HTML or formatted
 plots; the default returns raw analysis objects (models,
 <code>ggplot</code>s, and so on).</p>
@@ -291,7 +295,9 @@ Inherited prep runs in the base repo; new analysis reads base
 <h3 id="many-languages-one-entry-point">Many languages, one entry point<a class="anchor" aria-label="anchor" href="#many-languages-one-entry-point"></a>
 </h3>
 <p>Studies may mix R, Stata, and Python. Pick the engine with
-<code>language =</code> when both exist. See
+<code>language =</code> when both exist. If <code>language</code> is
+omitted, the package infers the step engine, so an R table still runs
+when Stata is absent. See
 <code><a href="../articles/stata-replications.html">vignette("stata-replications")</a></code>.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Stata when both engines exist:</span></span>

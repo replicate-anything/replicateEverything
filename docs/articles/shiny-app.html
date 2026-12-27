@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,7 +93,7 @@ directory.</p>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span></code></pre></div>
 <p>Suggested packages for the app: <code>shiny</code>,
 <code>bslib</code>, and optionally <code>shinyWidgets</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -106,16 +106,22 @@ directory.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/replicate-anything/replicateEverything" class="external-link">replicateEverything</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/run_shiny_app.html">run_shiny_app</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>This launches <code>inst/shiny</code> inside the installed package.
-The app uses the installed <code>replicateEverything</code> version and
-does not try to reinstall itself from GitHub
-(<code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code> sets
-<code>replicate_shiny.auto_update_replicate_everything = FALSE</code>).</p>
-<p>On a bare Shiny Server deploy, the app compares the installed
-<code>RemoteSha</code> to GitHub <code>main</code> at startup and may
-auto-install when behind. Disable with
-<code>options(replicate_shiny.auto_update_replicate_everything = FALSE)</code>
+Local <code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code> enables Live Run unless the caller
+sets otherwise. The app uses the installed
+<code>replicateEverything</code> version and does not reinstall itself
+from GitHub.</p>
+<p>Selecting a study loads the registry exhibit TOC (or a local TOC)
+into the sidebar. It does not Display the first exhibit or build the
+Code viewer. Click <strong>Display</strong> to load the saved artifact.
+Click <strong>Code</strong> to open the read-only code viewer.</p>
+<p>Shiny auto-update of <code>replicateEverything</code> defaults to
+<strong>OFF</strong>, including on a Shiny Server deploy. Hosts that
+want a startup GitHub update must opt in with
+<code>options(replicate_shiny.auto_update_replicate_everything = TRUE)</code>
 or the alias
-<code>options(replicateEverything.shiny_auto_update = FALSE)</code>.</p>
+<code>options(replicateEverything.shiny_auto_update = TRUE)</code>.
+Auto-update, when opted in, runs at app startup, never from a user
+request handler. <code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code> forces the option off.</p>
 <p>For local monorepo development (sibling <code>registry/</code> and
 study packages), copy <code>inst/shiny/local.R.example</code> to
 <code>local.R</code> in your working directory before calling
@@ -136,8 +142,10 @@ pins an extra choice at the top: <strong>“📂 Local study (this folder):
 the DOI/path field and clicking <strong>Go</strong>, loads that study
 directly — no registry lookup or DOI required. Leaving the DOI/path
 field blank and clicking <strong>Go</strong> does the same thing
-(defaults to <code>"local"</code>). In production deployments with no
-local study checkout, the extra choice is simply absent and registry/DOI
+(defaults to <code>"local"</code>). This local-folder path is for
+<strong>local</strong> Shiny (<code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code>). Public
+hosted Shiny opens only registry studies. In production deployments with
+no local study checkout, the extra choice is absent and registry/DOI
 search is unaffected.</p>
 </div>
 </div>
@@ -168,19 +176,48 @@ server-specific settings survive updates.</p>
 <div class="section level3">
 <h3 id="display-only-vs-live-run">Display-only vs Live Run<a class="anchor" aria-label="anchor" href="#display-only-vs-live-run"></a>
 </h3>
-<p>By default, deployed apps allow <strong>Live Run</strong> (same as
-local <code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code>). For a public demo that should only
-show precomputed artifacts, deploy in display-only mode:</p>
+<p>Public <code><a href="../reference/save_local_shiny.html">save_local_shiny()</a></code> defaults to
+<strong>display-only</strong> (<code>live_run = FALSE</code>). The
+handlers also refuse Live Run when that flag is off. Display of baked
+artifacts still works. Local <code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code> still enables
+Live Run unless the caller sets otherwise.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span>, live_run <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span><span class="op">)</span></span>
+<span><span class="co"># same as:</span></span>
+<span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span>, live_run <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>This writes <code>deploy-options.R</code> with
 <code>options(replicate_shiny.live_run = FALSE)</code>. The app hides
-Run buttons and shows a subtle banner. Use <code>live_run = TRUE</code>
-(the default) when the server should execute replications on demand.</p>
+Run buttons and shows a grey banner that names the disabled engines
+(<code>Live Run on this server is deactivated for R, Stata, Python, and Mathematica steps.</code>).</p>
+<p>Keep public Live Run off until hosted isolation is in place. If a
+host later opts into Live Run, pass <code>live_run = TRUE</code>
+explicitly:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span>, live_run <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>On a host with R but not Stata or Python, Live Run can stay on for R
+and disable the other engines:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span></span>
+<span>  <span class="st">"/srv/shiny/replicate"</span>,</span>
+<span>  live_run <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  live_run_disable_engines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stata"</span>, <span class="st">"python"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The grey banner then reads
+<code>Live Run on this server is deactivated for Stata and Python steps.</code>
+R steps keep a normal Run control.</p>
 <p>For local development, set
 <code>options(replicate_shiny.live_run = TRUE)</code> in
 <code>local.R</code> if you copied a display-only deploy bundle but want
 Live Run while developing (see <code>local.R.example</code>).</p>
+<p>Display, <code><a href="../reference/get_code.html">get_code()</a></code>, <code><a href="../reference/list_replications.html">list_replications()</a></code>,
+and Live Run do <strong>not</strong> install or upgrade study packages
+from GitHub. Maintainers install with
+<code><a href="../reference/install_dependencies.html">install_dependencies()</a></code> or
+<code>build_study_outputs(install_deps = TRUE)</code>. Shiny Live Run
+stays <strong>leaf-only</strong>: missing parent sinks fail closed
+rather than rebuilding the DAG.
+<code>run_replication(what = "everything")</code> in R still runs each
+shared ancestor once.</p>
 </div>
 <div class="section level3">
 <h3 id="server-update-workflow">Server update workflow<a class="anchor" aria-label="anchor" href="#server-update-workflow"></a>
@@ -209,18 +246,19 @@ restarted.</li>
 sibling monorepo checkout exists, <code>local.R</code> or auto-detection
 can shadow the installed package.</li>
 <li>
-<strong>Stale GitHub cache</strong> — use
-<code>remotes::install_github(..., force = TRUE)</code> or
-<code>upgrade = "always"</code> when in doubt.</li>
+<strong>Stale GitHub cache</strong> — reinstall
+<code>replicateEverything</code> on the host when the installed package
+is behind. Study-package GitHub installs (maintainer path only) use
+<code>upgrade = "never"</code>.</li>
 </ol>
 <p><strong>Checklist</strong> (run on the Shiny server as the Shiny
 service user when possible):</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 1. Install into the library Shiny actually uses</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/libPaths.html" class="external-link">.libPaths</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span></span>
 <span>  <span class="st">"replicate-anything/replicateEverything"</span>,</span>
-<span>  upgrade <span class="op">=</span> <span class="st">"always"</span>,</span>
+<span>  upgrade <span class="op">=</span> <span class="st">"never"</span>,</span>
 <span>  force <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/replicate-anything/replicateEverything" class="external-link">replicateEverything</a></span><span class="op">)</span></span>
@@ -257,7 +295,7 @@ SHAs differ.</p>
 <div class="section level3">
 <h3 id="diagnose-from-r">Diagnose from R<a class="anchor" aria-label="anchor" href="#diagnose-from-r"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">replicateEverything</span><span class="fu">::</span><span class="fu"><a href="../reference/package_deploy_diagnostics.html">package_deploy_diagnostics</a></span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span><span class="op">)</span></span></code></pre></div>
 <p>This prints package version, library path, <code><a href="https://rdrr.io/r/base/libPaths.html" class="external-link">.libPaths()</a></code>,
 deploy directory, <code>BUNDLE_SHA</code>, whether key functions exist
@@ -280,7 +318,7 @@ each study’s default <code>outputs/</code> (or the path named in yaml
 </h3>
 <p>On a shared server, create <code>local.R</code> once (from
 <code>local.R.example</code>):</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
 <span>  replicateEverything.registry_root <span class="op">=</span> <span class="st">"/path/to/registry"</span>,</span>
 <span>  replicate_shiny.auto_update_replicate_everything <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -315,9 +353,13 @@ redirects).</li>
 <strong>Clear stale study cache</strong> when code-link fixes ship:
 <code>unlink(list.files(tools::R_user_dir("replicateEverything", "cache"), "study-repos", full.names = TRUE), recursive = TRUE)</code>
 Browser sessions materialize study repos under
-<code>.../study-repos/&lt;org_repo&gt;/&lt;ref&gt;/</code>; sibling
-monorepo checkouts (from <code>local.R</code>) take precedence when
-present.</li>
+<code>.../study-repos/&lt;org_repo&gt;/&lt;sha&gt;/</code> after the
+package pins the looked-up commit
+(<code>archive/&lt;sha&gt;.zip</code>). If the remote SHA cannot be
+verified, the cache is marked unverified. Sibling monorepo checkouts
+(from <code>local.R</code>) take precedence when present. Hosted fetches
+allowlist HTTPS hosts, reject zip entries that escape the study root,
+and do not pass GitHub PATs or SSH material into study execution.</li>
 <li>
 <strong>Optional code-viewer diagnostics:</strong>
 <code>options(replicate_shiny.debug_code_viewer = TRUE)</code> in
@@ -356,8 +398,8 @@ directory at run time). The Shiny viewer uses the same mapping via
 runs may override <code>result</code> with
 <code>REPLICATE_STATA_RESULT</code>.</p>
 <p>Implementation lives in <code>R/code_links.R</code>
-(<code>build_code_file_graph()</code>,
-<code>render_code_html_with_links()</code>). A future
+(<code><a href="../reference/build_code_file_graph.html">build_code_file_graph()</a></code>,
+<code><a href="../reference/render_code_html_with_links.html">render_code_html_with_links()</a></code>). A future
 <code>code_manifest:</code> block in <code>replication.yml</code> may
 point at Dataverse-hosted scripts (similar to the data manifest
 pattern).</p>

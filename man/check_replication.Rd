@@ -25,7 +25,7 @@ check_replication(
 \item{location}{Local study path, GitHub address, or installed package path.
 Defaults to the current working directory when it contains
 \code{replication.yml} or \code{DESCRIPTION}. \code{"local"} and \code{"here"} are
-synonyms for that cwd study — the \code{location} analog of
+synonyms for that cwd study -- the \code{location} analog of
 \code{doi = "local"} / \code{"here"} used by \code{\link[=list_replications]{list_replications()}},
 \code{\link[=run_replication]{run_replication()}}, and \code{\link[=get_code]{get_code()}}; no registry lookup is required.}
 

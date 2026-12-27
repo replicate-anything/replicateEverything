@@ -92,12 +92,12 @@ exhibit_step_audit_status <- function(jobs_subset) {
   }
 
   skipped <- if ("skipped" %in% names(jobs_subset)) {
-    isTRUE_vec(jobs_subset$skipped %||% FALSE)
+    isTRUE_vec(jobs_subset$skipped %|na|% FALSE)
   } else {
     rep(FALSE, nrow(jobs_subset))
   }
   timed_out <- if ("timed_out" %in% names(jobs_subset)) {
-    isTRUE_vec(jobs_subset$timed_out %||% FALSE)
+    isTRUE_vec(jobs_subset$timed_out %|na|% FALSE)
   } else {
     rep(FALSE, nrow(jobs_subset))
   }
@@ -176,12 +176,12 @@ exhibit_entry_audit_status <- function(entry) {
   if (!any(fields %in% names(entry))) {
     return(empty)
   }
-  timed_out <- isTRUE(exhibit_audit_as_tri_logical(entry$timed_out %||% FALSE))
-  seconds <- suppressWarnings(as.numeric(entry$runtime_seconds[[1]] %||% entry$runtime_seconds %||% NA_real_))
+  timed_out <- isTRUE(exhibit_audit_as_tri_logical(entry$timed_out %|na|% FALSE))
+  seconds <- suppressWarnings(as.numeric(entry$runtime_seconds[[1]] %|na|% entry$runtime_seconds %|na|% NA_real_))
   timeout_cap <- suppressWarnings(
-    as.numeric(entry$timeout_seconds[[1]] %||% entry$timeout_seconds %||% NA_real_)
+    as.numeric(entry$timeout_seconds[[1]] %|na|% entry$timeout_seconds %|na|% NA_real_)
   )
-  label <- trimws(as.character(entry$runtime_label[[1]] %||% entry$runtime_label %||% ""))
+  label <- trimws(as.character(entry$runtime_label[[1]] %|na|% entry$runtime_label %|na|% ""))
   if (!nzchar(label)) {
     label <- shiny_study_audit_runtime_label(
       seconds = seconds,
@@ -211,7 +211,7 @@ merge_study_exhibit_toc_audit <- function(toc, jobs = NULL) {
   if (!is.list(toc)) {
     return(toc)
   }
-  steps <- toc$steps %||% list()
+  steps <- toc$steps %|na|% list()
   if (!length(steps)) {
     return(toc)
   }
@@ -237,7 +237,7 @@ merge_study_exhibit_toc_audit <- function(toc, jobs = NULL) {
     if (!is.list(st)) {
       return(st)
     }
-    sid <- as.character(st$id[[1]] %||% st$id %||% "")
+    sid <- as.character(st$id[[1]] %|na|% st$id %|na|% "")
     if (!nzchar(sid)) {
       return(st)
     }
@@ -253,10 +253,10 @@ merge_study_exhibit_toc_audit <- function(toc, jobs = NULL) {
     st$verified <- status$verified
     st$runtime_seconds <- status$runtime_seconds
     st$timed_out <- isTRUE(status$timed_out)
-    if (is.finite(status$timeout_seconds %||% NA_real_)) {
+    if (is.finite(status$timeout_seconds %|na|% NA_real_)) {
       st$timeout_seconds <- status$timeout_seconds
     }
-    if (nzchar(status$runtime_label %||% "")) {
+    if (nzchar(status$runtime_label %|na|% "")) {
       st$runtime_label <- status$runtime_label
     }
     st
@@ -275,13 +275,13 @@ load_study_audit_jobs_for_toc <- function(doi = NULL, folder = NULL, registry_ro
     return(NULL)
   }
   doi_norm <- tryCatch(
-    normalize_doi(doi %||% ""),
-    error = function(e) trimws(as.character(doi %||% ""))
+    normalize_doi(doi %|na|% ""),
+    error = function(e) trimws(as.character(doi %|na|% ""))
   )
-  folder_tok <- trimws(as.character(folder %||% ""))
+  folder_tok <- trimws(as.character(folder %|na|% ""))
   keep <- rep(FALSE, nrow(jobs))
   if (nzchar(doi_norm) && "doi" %in% names(jobs)) {
-    raw_dois <- trimws(as.character(jobs$doi %||% ""))
+    raw_dois <- trimws(as.character(jobs$doi %|na|% ""))
     raw_dois[is.na(raw_dois)] <- ""
     job_dois <- vapply(
       raw_dois,
@@ -296,7 +296,7 @@ load_study_audit_jobs_for_toc <- function(doi = NULL, folder = NULL, registry_ro
     keep <- keep | (nzchar(job_dois) & identical_chr_vec(job_dois, doi_norm))
   }
   if (nzchar(folder_tok) && "folder" %in% names(jobs)) {
-    folders <- trimws(as.character(jobs$folder %||% ""))
+    folders <- trimws(as.character(jobs$folder %|na|% ""))
     folders[is.na(folders)] <- ""
     keep <- keep | (nzchar(folders) & identical_chr_vec(folders, folder_tok))
   }
@@ -311,7 +311,7 @@ load_study_audit_jobs_for_toc <- function(doi = NULL, folder = NULL, registry_ro
 #' @noRd
 identical_chr_vec <- function(x, target) {
   x <- as.character(x)
-  target <- as.character(target[[1]] %||% target)
+  target <- as.character(target[[1]] %|na|% target)
   !is.na(x) & x == target
 }
 
@@ -339,12 +339,12 @@ registry_exhibit_toc_dir <- function(registry_root) {
 #' @return Character folder key (no extension).
 #' @keywords internal
 resolve_exhibit_toc_registry_folder <- function(doi = NULL, folder = NULL) {
-  doi_chr <- trimws(as.character(doi[[1]] %||% doi %||% ""))
+  doi_chr <- trimws(as.character(doi[[1]] %|na|% doi %|na|% ""))
   doi_chr <- doi_chr[!is.na(doi_chr)]
   if (length(doi_chr) && nzchar(doi_chr[[1]])) {
     return(doi_to_registry_folder(doi_chr[[1]]))
   }
-  folder_chr <- trimws(as.character(folder[[1]] %||% folder %||% ""))
+  folder_chr <- trimws(as.character(folder[[1]] %|na|% folder %|na|% ""))
   folder_chr <- folder_chr[!is.na(folder_chr)]
   if (length(folder_chr) && nzchar(folder_chr[[1]])) {
     return(folder_chr[[1]])
@@ -393,11 +393,11 @@ registry_exhibit_toc_url <- function(
 #' Resolve a usable registry root for exhibit TOC I/O
 #' @noRd
 resolve_registry_root_for_exhibit_toc <- function(registry_root = NULL) {
-  root <- registry_root %||% getOption("replicateEverything.registry_root", NULL)
-  if (is.null(root) || !nzchar(as.character(root[[1]] %||% ""))) {
+  root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
+  if (is.null(root) || !nzchar(as.character(root[[1]] %|na|% ""))) {
     root <- tryCatch(auto_detect_registry_root(), error = function(e) NULL)
   }
-  if (is.null(root) || !nzchar(as.character(root[[1]] %||% ""))) {
+  if (is.null(root) || !nzchar(as.character(root[[1]] %|na|% ""))) {
     return(NULL)
   }
   root <- normalizePath(as.character(root[[1]]), winslash = "/", mustWork = FALSE)
@@ -410,7 +410,7 @@ resolve_registry_root_for_exhibit_toc <- function(registry_root = NULL) {
 # Backward-compatible aliases (study-repo paths are no longer written).
 #' @keywords internal
 study_exhibit_toc_rel_path <- function(folder = NULL) {
-  if (is.null(folder) || !nzchar(as.character(folder[[1]] %||% ""))) {
+  if (is.null(folder) || !nzchar(as.character(folder[[1]] %|na|% ""))) {
     return(file.path(registry_exhibit_toc_subdir(), "<folder>.json"))
   }
   registry_exhibit_toc_rel_path(folder)
@@ -432,7 +432,7 @@ compact_step_for_exhibit_toc <- function(step, paper_meta = NULL) {
     replication_engine(step, paper_meta),
     error = function(e) "r"
   )
-  outs <- step$outputs %||% list()
+  outs <- step$outputs %|na|% list()
   if (is.character(outs)) {
     outs <- as.list(outs[nzchar(outs)])
   } else if (is.list(outs)) {
@@ -441,29 +441,29 @@ compact_step_for_exhibit_toc <- function(step, paper_meta = NULL) {
   } else {
     outs <- list()
   }
-  group <- trimws(as.character(step$group[[1]] %||% step$group %||% ""))
-  family <- trimws(as.character(step$family[[1]] %||% step$family %||% ""))
-  label <- trimws(as.character(step$label[[1]] %||% step$label %||% ""))
+  group <- trimws(as.character(step$group[[1]] %|na|% step$group %|na|% ""))
+  family <- trimws(as.character(step$family[[1]] %|na|% step$family %|na|% ""))
+  label <- trimws(as.character(step$label[[1]] %|na|% step$label %|na|% ""))
   if (!nzchar(label)) {
-    label <- as.character(step$id[[1]] %||% step$id %||% "")
+    label <- as.character(step$id[[1]] %|na|% step$id %|na|% "")
   }
-  desc <- trimws(as.character(step$description[[1]] %||% step$description %||% ""))
-  code <- as.character(step$code[[1]] %||% step$code %||% "")
-  make <- as.character(step$make[[1]] %||% step$make %||% "")
+  desc <- trimws(as.character(step$description[[1]] %|na|% step$description %|na|% ""))
+  code <- as.character(step$code[[1]] %|na|% step$code %|na|% "")
+  make <- as.character(step$make[[1]] %|na|% step$make %|na|% "")
   list(
-    id = as.character(step$id[[1]] %||% step$id),
+    id = as.character(step$id[[1]] %|na|% step$id),
     group = if (nzchar(group)) group else NULL,
-    type = as.character(step$type %||% ""),
+    type = as.character(step$type %|na|% ""),
     label = label,
     description = if (nzchar(desc)) desc else NULL,
     family = if (nzchar(family)) family else NULL,
     engine = eng,
     shiny_run = isTRUE(step_shiny_run_enabled(step)),
-    incomplete = isTRUE(step$incomplete %||% FALSE),
-    requires_engine = step$requires_engine %||% step$required_engine %||% NULL,
-    data_unavailable = step$data_unavailable %||% NULL,
+    incomplete = isTRUE(step$incomplete %|na|% FALSE),
+    requires_engine = step$requires_engine %|na|% step$required_engine %|na|% NULL,
+    data_unavailable = step$data_unavailable %|na|% NULL,
     blocked_reason = {
-      br <- trimws(as.character(step$blocked_reason[[1]] %||% step$blocked_reason %||% ""))
+      br <- trimws(as.character(step$blocked_reason[[1]] %|na|% step$blocked_reason %|na|% ""))
       if (nzchar(br)) br else NULL
     },
     outputs = outs,
@@ -494,10 +494,10 @@ build_study_exhibit_toc <- function(meta, audit_jobs = NULL) {
   if (is.null(meta) || !is.list(meta)) {
     stop("build_study_exhibit_toc() needs parsed study metadata.", call. = FALSE)
   }
-  paper <- meta$paper %||% list()
+  paper <- meta$paper %|na|% list()
   doi <- tryCatch(
-    normalize_doi(paper$doi %||% paper$study_handle %||% ""),
-    error = function(e) as.character(paper$doi %||% paper$study_handle %||% "")
+    normalize_doi(paper$doi %|na|% paper$study_handle %|na|% ""),
+    error = function(e) as.character(paper$doi %|na|% paper$study_handle %|na|% "")
   )
   steps <- tryCatch(
     collect_study_step_entries(meta),
@@ -546,8 +546,8 @@ build_study_exhibit_toc_from_root <- function(
     stop("No replication.yml in ", root, call. = FALSE)
   }
   meta <- yaml::read_yaml(yml)
-  paper <- meta$paper %||% list()
-  doi <- paper$doi %||% paper$study_handle %||% NULL
+  paper <- meta$paper %|na|% list()
+  doi <- paper$doi %|na|% paper$study_handle %|na|% NULL
   if (is.null(audit_jobs)) {
     audit_jobs <- load_study_audit_jobs_for_toc(
       doi = doi,
@@ -580,22 +580,22 @@ write_study_exhibit_toc <- function(toc, registry_root = NULL, folder = NULL) {
     )
   }
   folder_key <- resolve_exhibit_toc_registry_folder(
-    doi = toc$doi %||% folder,
+    doi = toc$doi %|na|% folder,
     folder = folder
   )
   out_dir <- registry_exhibit_toc_dir(root)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   path <- registry_exhibit_toc_path(root, folder_key)
   payload <- list(
-    schema = as.character(toc$schema %||% STUDY_EXHIBIT_TOC_SCHEMA),
-    schema_version = as.integer(toc$schema_version %||% STUDY_EXHIBIT_TOC_VERSION),
+    schema = as.character(toc$schema %|na|% STUDY_EXHIBIT_TOC_SCHEMA),
+    schema_version = as.integer(toc$schema_version %|na|% STUDY_EXHIBIT_TOC_VERSION),
     generated_at = as.character(
-      toc$generated_at %||% format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+      toc$generated_at %|na|% format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
     ),
-    doi = as.character(toc$doi %||% ""),
+    doi = as.character(toc$doi %|na|% ""),
     folder = folder_key,
-    sidebar = as.list(toc$sidebar %||% list()),
-    steps = toc$steps %||% list()
+    sidebar = as.list(toc$sidebar %|na|% list()),
+    steps = toc$steps %|na|% list()
   )
   jsonlite::write_json(
     payload,
@@ -622,15 +622,15 @@ build_and_write_study_exhibit_toc <- function(location = ".", registry_root = NU
   reg <- resolve_registry_root_for_exhibit_toc(registry_root)
   toc <- build_study_exhibit_toc_from_root(root, registry_root = reg)
   path <- write_study_exhibit_toc(toc, registry_root = reg)
-  message("Wrote exhibit TOC: ", path, " (", length(toc$steps %||% list()), " steps)")
+  message("Wrote exhibit TOC: ", path, " (", length(toc$steps %|na|% list()), " steps)")
   invisible(list(toc = toc, path = path))
 }
 
 #' Resolve a local study root for exhibit TOC rebuild (yaml structure)
 #' @noRd
 resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
-  doi <- trimws(as.character(doi %||% ""))
-  folder <- trimws(as.character(folder %||% ""))
+  doi <- trimws(as.character(doi %|na|% ""))
+  folder <- trimws(as.character(folder %|na|% ""))
   if (is.na(doi)) doi <- ""
   if (is.na(folder)) folder <- ""
 
@@ -642,7 +642,7 @@ resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
     Sys.getenv("REPLICATE_MONOREPO_ROOT", unset = "")
   ))
   monorepo_roots <- monorepo_roots[
-    vapply(monorepo_roots, function(x) nzchar(x %||% "") && dir.exists(x), logical(1))
+    vapply(monorepo_roots, function(x) nzchar(x %|na|% "") && dir.exists(x), logical(1))
   ]
 
   candidates <- character(0)
@@ -666,7 +666,7 @@ resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
       )
       hit <- which(norms == dn)
       if (length(hit)) {
-        repo <- as.character(idx$repo[[hit[[1]]]] %||% "")
+        repo <- as.character(idx$repo[[hit[[1]]]] %|na|% "")
         if (nzchar(repo) && grepl("/", repo, fixed = TRUE)) {
           candidates <- c(candidates, basename(repo))
         }
@@ -716,7 +716,7 @@ rewrite_audited_study_exhibit_tocs <- function(
   registry_root = NULL,
   verbose = FALSE
 ) {
-  results <- audit$results %||% NULL
+  results <- audit$results %|na|% NULL
   if (is.null(results) || !is.data.frame(results) || nrow(results) < 1L) {
     return(invisible(character(0)))
   }
@@ -731,9 +731,9 @@ rewrite_audited_study_exhibit_tocs <- function(
     return(invisible(character(0)))
   }
 
-  dois <- trimws(as.character(results$doi %||% ""))
+  dois <- trimws(as.character(results$doi %|na|% ""))
   folders <- if ("folder" %in% names(results)) {
-    trimws(as.character(results$folder %||% ""))
+    trimws(as.character(results$folder %|na|% ""))
   } else {
     rep("", nrow(results))
   }
@@ -800,7 +800,7 @@ rewrite_audited_study_exhibit_tocs <- function(
         ""
       }
     )
-    if (nzchar(path %||% "")) {
+    if (nzchar(path %|na|% "")) {
       written <- c(written, path)
       if (isTRUE(verbose)) {
         message("Rewrote exhibit TOC: ", path)
@@ -816,7 +816,7 @@ is_study_exhibit_toc <- function(x) {
   if (!is.list(x)) {
     return(FALSE)
   }
-  schema <- as.character(x$schema %||% "")
+  schema <- as.character(x$schema %|na|% "")
   if (identical(schema, STUDY_EXHIBIT_TOC_SCHEMA)) {
     return(TRUE)
   }
@@ -836,12 +836,12 @@ is_study_exhibit_toc <- function(x) {
 #' @return TOC list, or \code{NULL} when missing / invalid.
 #' @keywords internal
 read_study_exhibit_toc <- function(path_or_root, folder = NULL) {
-  if (is.null(path_or_root) || !nzchar(as.character(path_or_root[[1]] %||% ""))) {
+  if (is.null(path_or_root) || !nzchar(as.character(path_or_root[[1]] %|na|% ""))) {
     return(NULL)
   }
   path <- as.character(path_or_root[[1]])
   if (dir.exists(path)) {
-    if (!is.null(folder) && nzchar(as.character(folder[[1]] %||% ""))) {
+    if (!is.null(folder) && nzchar(as.character(folder[[1]] %|na|% ""))) {
       path <- registry_exhibit_toc_path(path, as.character(folder[[1]]))
     } else {
       # Not a TOC file; callers should use load_study_exhibit_toc(doi=...).
@@ -870,22 +870,22 @@ study_exhibit_toc_as_entries <- function(toc) {
   if (!is_study_exhibit_toc(toc)) {
     return(list())
   }
-  steps <- toc$steps %||% list()
+  steps <- toc$steps %|na|% list()
   entries <- lapply(steps, function(st) {
     if (!is.list(st)) {
       return(NULL)
     }
-    id <- as.character(st$id[[1]] %||% st$id %||% "")
+    id <- as.character(st$id[[1]] %|na|% st$id %|na|% "")
     if (!nzchar(id)) {
       return(NULL)
     }
     out <- list(
       id = id,
-      type = as.character(st$type %||% ""),
-      label = as.character(st$label %||% id),
-      engine = as.character(st$engine %||% "r"),
+      type = as.character(st$type %|na|% ""),
+      label = as.character(st$label %|na|% id),
+      engine = as.character(st$engine %|na|% "r"),
       shiny_run = if (is.null(st$shiny_run)) TRUE else isTRUE(st$shiny_run),
-      incomplete = isTRUE(st$incomplete %||% FALSE)
+      incomplete = isTRUE(st$incomplete %|na|% FALSE)
     )
     for (field in c(
       "group", "description", "family", "requires_engine",
@@ -905,16 +905,16 @@ study_exhibit_toc_as_entries <- function(toc) {
       }
     }
     if ("runtime_seconds" %in% names(st)) {
-      secs <- suppressWarnings(as.numeric(st$runtime_seconds[[1]] %||% st$runtime_seconds))
+      secs <- suppressWarnings(as.numeric(st$runtime_seconds[[1]] %|na|% st$runtime_seconds))
       out$runtime_seconds <- if (is.finite(secs)) secs else NA_real_
     }
     if ("timeout_seconds" %in% names(st)) {
-      cap <- suppressWarnings(as.numeric(st$timeout_seconds[[1]] %||% st$timeout_seconds))
+      cap <- suppressWarnings(as.numeric(st$timeout_seconds[[1]] %|na|% st$timeout_seconds))
       if (is.finite(cap)) {
         out$timeout_seconds <- cap
       }
     }
-    outs <- st$outputs %||% NULL
+    outs <- st$outputs %|na|% NULL
     if (!is.null(outs) && length(outs)) {
       out$outputs <- if (is.list(outs)) outs else as.list(as.character(outs))
     }
@@ -951,7 +951,7 @@ load_study_exhibit_toc <- function(
   study_root = NULL,
   study_repo = NULL
 ) {
-  if (!is.null(path) && nzchar(as.character(path[[1]] %||% ""))) {
+  if (!is.null(path) && nzchar(as.character(path[[1]] %|na|% ""))) {
     hit <- read_study_exhibit_toc(path)
     if (!is.null(hit)) {
       return(hit)
@@ -974,11 +974,11 @@ load_study_exhibit_toc <- function(
     }
   }
 
-  repo <- as.character(registry_repo[[1]] %||% registry_repo %||% DEFAULT_REGISTRY_REPO)
+  repo <- as.character(registry_repo[[1]] %|na|% registry_repo %|na|% DEFAULT_REGISTRY_REPO)
   if (!nzchar(repo)) {
     return(NULL)
   }
-  ref <- as.character(ref[[1]] %||% "main")
+  ref <- as.character(ref[[1]] %|na|% "main")
   url <- registry_exhibit_toc_url(folder_key, registry_repo = repo, ref = ref)
   txt <- tryCatch(
     {
@@ -1002,4 +1002,165 @@ load_study_exhibit_toc <- function(
     return(NULL)
   }
   structure(toc, class = c("study_exhibit_toc", "list"))
+}
+
+#' Find one exhibit-TOC step by id or group, optionally matching engine
+#' @keywords internal
+find_exhibit_toc_entry <- function(entries, what, language = NULL) {
+  if (is.null(entries) || !length(entries)) {
+    return(NULL)
+  }
+  what <- as.character(what[[1L]] %|na|% what %|na|% "")
+  if (!nzchar(what)) {
+    return(NULL)
+  }
+  ids <- vapply(entries, function(x) {
+    as.character(x$id[[1L]] %|na|% x$id %|na|% "")
+  }, character(1))
+  exact <- which(ids == what)
+  if (length(exact) == 1L) {
+    return(entries[[exact[[1L]]]])
+  }
+  groups <- vapply(entries, function(x) {
+    grp <- as.character(x$group[[1L]] %|na|% x$group %|na|% "")
+    if (nzchar(grp)) grp else as.character(x$id[[1L]] %|na|% x$id %|na|% "")
+  }, character(1))
+  hits <- which(groups == what | ids == what)
+  if (!length(hits)) {
+    return(NULL)
+  }
+  lang <- tolower(trimws(as.character(language[[1L]] %|na|% language %|na|% "")))
+  if (nzchar(lang)) {
+    lang_hits <- hits[vapply(entries[hits], function(x) {
+      identical(tolower(as.character(x$engine[[1L]] %|na|% x$engine %|na|% "r")), lang)
+    }, logical(1))]
+    if (length(lang_hits)) {
+      hits <- lang_hits
+    }
+  }
+  entries[[hits[[1L]]]]
+}
+
+#' Load a registry exhibit TOC entry for Display without parsing study yaml
+#' @keywords internal
+exhibit_toc_display_entry <- function(
+  doi,
+  what,
+  language = NULL,
+  folder = NULL,
+  registry_repo = DEFAULT_REGISTRY_REPO
+) {
+  toc <- tryCatch(
+    load_study_exhibit_toc(
+      doi = doi,
+      folder = folder,
+      registry_repo = registry_repo
+    ),
+    error = function(e) NULL
+  )
+  if (is.null(toc)) {
+    return(NULL)
+  }
+  entries <- tryCatch(study_exhibit_toc_as_entries(toc), error = function(e) list())
+  find_exhibit_toc_entry(entries, what, language = language)
+}
+
+#' Resolve saved display artifact paths from a registry exhibit TOC
+#'
+#' Prefers local sibling study files, then the study-repo raw URL from
+#' \code{paper_context()}. Returns \code{character(0)} when the TOC or
+#' declared outputs are missing so callers can fall back to yaml.
+#'
+#' @keywords internal
+exhibit_toc_artifact_paths <- function(
+  doi,
+  what,
+  language = NULL,
+  repo = NULL,
+  folder = NULL
+) {
+  entry <- exhibit_toc_display_entry(
+    doi,
+    what,
+    language = language,
+    folder = folder,
+    registry_repo = repo %|na|% DEFAULT_REGISTRY_REPO
+  )
+  if (is.null(entry) || isTRUE(is_prep_entry(entry))) {
+    return(character(0))
+  }
+  rels <- tryCatch(
+    study_declared_displayable_rels(entry),
+    error = function(e) character(0)
+  )
+  if (!length(rels)) {
+    rels <- tryCatch(
+      study_artifact_rel_candidates(entry),
+      error = function(e) character(0)
+    )
+  }
+  if (!length(rels)) {
+    return(character(0))
+  }
+  ctx <- tryCatch(
+    paper_context(doi, repo = repo, folder = folder),
+    error = function(e) NULL
+  )
+  if (is.null(ctx)) {
+    return(character(0))
+  }
+  paths <- character(0)
+  for (rel in rels) {
+    found <- NULL
+    if (!is.null(ctx$local_root) && nzchar(as.character(ctx$local_root))) {
+      local <- file.path(ctx$local_root, rel)
+      if (file.exists(local)) {
+        found <- normalizePath(local, winslash = "/", mustWork = FALSE)
+      }
+    }
+    if (is.null(found) && !is.null(ctx$base_url) && nzchar(as.character(ctx$base_url))) {
+      found <- registry_url(ctx$base_url, rel)
+    }
+    if (!is.null(found) && nzchar(found)) {
+      paths <- c(paths, found)
+    }
+  }
+  unique(paths[nzchar(paths)])
+}
+
+#' Load a saved table/figure artifact from the exhibit TOC when possible
+#'
+#' Returns loaded Display content, or \code{NULL} when the TOC path cannot
+#' serve the request (prep steps, missing TOC, missing files).
+#'
+#' @keywords internal
+load_display_artifact_from_exhibit_toc <- function(
+  doi,
+  what,
+  language = NULL,
+  repo = NULL,
+  folder = NULL
+) {
+  paths <- exhibit_toc_artifact_paths(
+    doi,
+    what,
+    language = language,
+    repo = repo,
+    folder = folder
+  )
+  if (!length(paths)) {
+    return(NULL)
+  }
+  loaded <- lapply(paths, load_artifact_file_path)
+  loaded <- Filter(function(x) !artifact_content_missing(x), loaded)
+  if (!length(loaded)) {
+    return(NULL)
+  }
+  if (length(loaded) == 1L) {
+    return(loaded[[1L]])
+  }
+  if (all(vapply(loaded, function(x) is.character(x) && length(x) == 1L, logical(1)))) {
+    return(vapply(loaded, as.character, character(1)))
+  }
+  loaded
 }

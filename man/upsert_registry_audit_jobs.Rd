@@ -2,7 +2,7 @@
 % Please edit documentation in R/registry_audit_store.R
 \name{upsert_registry_audit_jobs}
 \alias{upsert_registry_audit_jobs}
-\title{Upsert job rows into the registry CSV (by doi × object × engine)}
+\title{Upsert job rows into the registry CSV (by doi x object x engine)}
 \usage{
 upsert_registry_audit_jobs(new_rows, registry_root = NULL)
 }
@@ -15,6 +15,6 @@ upsert_registry_audit_jobs(new_rows, registry_root = NULL)
 Invisibly, the merged jobs data frame.
 }
 \description{
-Upsert job rows into the registry CSV (by doi × object × engine)
+Upsert job rows into the registry CSV (by doi x object x engine)
 }
 \keyword{internal}

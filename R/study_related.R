@@ -18,7 +18,7 @@ index_row_related_key <- function(row) {
 #' Parse pipe-separated related keys from an index cell
 #' @keywords internal
 parse_related_keys <- function(x) {
-  raw <- trimws(as.character(x %||% ""))
+  raw <- trimws(as.character(x %|na|% ""))
   if (!nzchar(raw) || is.na(raw)) {
     return(character(0))
   }
@@ -30,7 +30,7 @@ parse_related_keys <- function(x) {
 #' Encode related keys for index.csv
 #' @keywords internal
 encode_related_keys <- function(keys) {
-  keys <- unique(trimws(as.character(keys %||% character(0))))
+  keys <- unique(trimws(as.character(keys %|na|% character(0))))
   keys <- keys[nzchar(keys) & !is.na(keys)]
   paste(keys, collapse = "|")
 }
@@ -38,7 +38,7 @@ encode_related_keys <- function(keys) {
 #' Normalize a GitHub repo slug for matching
 #' @keywords internal
 normalize_repo_slug <- function(repo) {
-  repo <- trimws(as.character(repo %||% ""))
+  repo <- trimws(as.character(repo %|na|% ""))
   if (!nzchar(repo)) {
     return("")
   }
@@ -61,20 +61,20 @@ study_upstream_refs_from_meta <- function(meta) {
   if (is.null(meta) || !is.list(meta)) {
     return(refs)
   }
-  paper <- meta$paper %||% list()
+  paper <- meta$paper %|na|% list()
 
-  extends <- paper$extends %||% meta$extends %||% NULL
+  extends <- paper$extends %|na|% meta$extends %|na|% NULL
   if (is.list(extends) && length(extends) > 0L) {
     refs[[length(refs) + 1L]] <- list(
-      doi = extends$doi %||% NULL,
-      repo = extends$repo %||% NULL,
-      handle = extends$handle %||% extends$study_handle %||% NULL,
-      label = extends$label %||% NULL,
+      doi = extends$doi %|na|% NULL,
+      repo = extends$repo %|na|% NULL,
+      handle = extends$handle %|na|% extends$study_handle %|na|% NULL,
+      label = extends$label %|na|% NULL,
       source = "extends"
     )
   }
 
-  related <- paper$related %||% meta$related %||% NULL
+  related <- paper$related %|na|% meta$related %|na|% NULL
   if (is.null(related) || length(related) == 0L) {
     return(refs)
   }
@@ -92,10 +92,10 @@ study_upstream_refs_from_meta <- function(meta) {
       next
     }
     refs[[length(refs) + 1L]] <- list(
-      doi = item$doi %||% NULL,
-      repo = item$repo %||% NULL,
-      handle = item$handle %||% item$study_handle %||% NULL,
-      label = item$label %||% NULL,
+      doi = item$doi %|na|% NULL,
+      repo = item$repo %|na|% NULL,
+      handle = item$handle %|na|% item$study_handle %|na|% NULL,
+      label = item$label %|na|% NULL,
       source = "related"
     )
   }
@@ -110,10 +110,10 @@ match_related_ref_to_index <- function(ref, index) {
   }
   index <- ensure_index_handles(index)
 
-  doi_raw <- trimws(as.character(ref$doi[[1]] %||% ref$doi %||% ""))
+  doi_raw <- trimws(as.character(ref$doi[[1]] %|na|% ref$doi %|na|% ""))
   if (nzchar(doi_raw)) {
     doi_norm <- normalize_doi(doi_raw)
-    index_dois <- vapply(as.character(index$doi %||% ""), function(x) {
+    index_dois <- vapply(as.character(index$doi %|na|% ""), function(x) {
       x <- trimws(x)
       if (!nzchar(x)) {
         return(NA_character_)
@@ -124,7 +124,7 @@ match_related_ref_to_index <- function(ref, index) {
     if (length(hit) > 0L) {
       return(hit[[1]])
     }
-    folders <- tolower(as.character(index$folder %||% ""))
+    folders <- tolower(as.character(index$folder %|na|% ""))
     folder_from_doi <- tolower(doi_to_registry_folder(doi_norm))
     hit <- which(folders == folder_from_doi)
     if (length(hit) > 0L) {
@@ -133,20 +133,20 @@ match_related_ref_to_index <- function(ref, index) {
   }
 
   handle_raw <- trimws(as.character(
-    ref$handle[[1]] %||% ref$handle %||% ref$study_handle %||% ""
+    ref$handle[[1]] %|na|% ref$handle %|na|% ref$study_handle %|na|% ""
   ))
   if (nzchar(handle_raw)) {
-    handles <- tolower(as.character(index$handle %||% ""))
-    folders <- tolower(as.character(index$folder %||% ""))
+    handles <- tolower(as.character(index$handle %|na|% ""))
+    folders <- tolower(as.character(index$folder %|na|% ""))
     hit <- which(handles == tolower(handle_raw) | folders == tolower(handle_raw))
     if (length(hit) > 0L) {
       return(hit[[1]])
     }
   }
 
-  repo_raw <- normalize_repo_slug(ref$repo[[1]] %||% ref$repo %||% "")
+  repo_raw <- normalize_repo_slug(ref$repo[[1]] %|na|% ref$repo %|na|% "")
   if (nzchar(repo_raw)) {
-    repos <- vapply(as.character(index$repo %||% ""), normalize_repo_slug, character(1))
+    repos <- vapply(as.character(index$repo %|na|% ""), normalize_repo_slug, character(1))
     hit <- which(tolower(repos) == tolower(repo_raw))
     if (length(hit) > 0L) {
       return(hit[[1]])
@@ -154,8 +154,8 @@ match_related_ref_to_index <- function(ref, index) {
     # Match by repo basename (rep-...) against folder / handle
     base <- study_repo_folder_name(repo_raw)
     if (nzchar(base)) {
-      folders <- tolower(as.character(index$folder %||% ""))
-      handles <- tolower(as.character(index$handle %||% ""))
+      folders <- tolower(as.character(index$folder %|na|% ""))
+      handles <- tolower(as.character(index$handle %|na|% ""))
       hit <- which(folders == tolower(base) | handles == tolower(base))
       if (length(hit) > 0L) {
         return(hit[[1]])
@@ -184,7 +184,7 @@ resolve_upstream_keys_for_meta <- function(meta, index) {
       keys <- c(keys, index_row_related_key(index[hit, , drop = FALSE]))
       next
     }
-    doi_raw <- trimws(as.character(ref$doi[[1]] %||% ref$doi %||% ""))
+    doi_raw <- trimws(as.character(ref$doi[[1]] %|na|% ref$doi %|na|% ""))
     if (nzchar(doi_raw)) {
       keys <- c(keys, normalize_doi(doi_raw))
     }

@@ -31,7 +31,7 @@ Invisibly, character vector of absolute paths written or already present.
 }
 \description{
 Fetches files listed under \code{dataverse.files} / \code{data_files:} into
-their declared local \code{path}s when missing. Not a pipeline step — call
+their declared local \code{path}s when missing. Not a pipeline step -- call
 automatically before runs, or explicitly for smoke checks.
 }
 \keyword{internal}

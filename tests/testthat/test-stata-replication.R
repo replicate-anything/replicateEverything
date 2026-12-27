@@ -88,7 +88,7 @@ test_that("get_replication_meta merges stata_packages for folder-backed stub", {
       "estout"
     )
     expect_equal(meta$languages[[1]], "stata")
-    expect_true(length(meta$steps %||% list()) > 0L)
+    expect_true(length(meta$steps %|na|% list()) > 0L)
   })
 })
 

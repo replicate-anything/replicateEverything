@@ -279,8 +279,8 @@ inspect_dataverse_formats <- function(dataset, server = "dataverse.harvard.edu")
   }
   data.frame(
     filename = tabular$filename,
-    original = tabular$originalFileName %||% NA_character_,
-    format = tabular$originalFormatLabel %||% NA_character_,
+    original = tabular$originalFileName %|na|% NA_character_,
+    format = tabular$originalFormatLabel %|na|% NA_character_,
     stringsAsFactors = FALSE
   )
 }

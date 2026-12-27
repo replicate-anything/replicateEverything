@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,13 +97,13 @@
 <li>
 <strong>Registry-backed materials</strong> — fetch data and code from GitHub without manual downloads</li>
 <li>
-<strong>Study repositories</strong> — root <code>replication.yml</code> maps the DAG; canonical folders are <code>code/</code>, <code>data/</code>, and <code>outputs/</code>; yaml names any remapped path</li>
+<strong>Study repositories</strong> — root <code>replication.yml</code> maps the DAG; canonical folders are <code>code/</code>, <code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>; yaml names any remapped path</li>
 <li>
 <strong>Artifacts</strong> — load, validate, and save precomputed outputs (PNG, HTML, RDS) for fast display</li>
 <li>
 <strong>Display pipeline</strong> — optional <code>format_*</code> steps turn analysis objects into HTML tables and ggplot figures</li>
 <li>
-<strong>Shiny demo</strong> — <a href="https://shiny2.wzb.eu/ipi/replicate/" class="external-link">live app</a>; <code><a href="reference/run_shiny_app.html">run_shiny_app()</a></code> locally; <code><a href="reference/save_local_shiny.html">save_local_shiny()</a></code> to deploy on Shiny Server</li>
+<strong>Shiny demo</strong> — <a href="https://shiny2.wzb.eu/ipi/replicate/" class="external-link">live app</a>; <code><a href="reference/run_shiny_app.html">run_shiny_app()</a></code> locally; public <code><a href="reference/save_local_shiny.html">save_local_shiny()</a></code> deploys display-only unless Live Run is opted in</li>
 <li>
 <strong>Contributor tooling</strong> — validate with <code><a href="reference/check_and_bake_study.html">check_and_bake_study()</a></code>, then a maintainer registers with <code><a href="reference/register_study.html">register_study()</a></code> — no study-local registry handoff</li>
 <li>
@@ -123,9 +123,9 @@
 </h2>
 <p>Install from GitHub with <code>remotes</code> or <code>devtools</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span>
 <span><span class="co"># or</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"replicate-anything/replicateEverything"</span><span class="op">)</span></span></code></pre></div>
 <p>Requires R (&gt;= 4.1.0).</p>
 </div>
 <div class="section level2">
@@ -153,7 +153,7 @@
 <div class="section level2">
 <h2 id="how-it-works">How it works<a class="anchor" aria-label="anchor" href="#how-it-works"></a>
 </h2>
-<p>The <a href="https://github.com/replicate-anything/registry" class="external-link">registry</a> indexes studies via lightweight stub files in <code>studies/&lt;folder&gt;.yml</code>. Each study repo keeps code, data, and display outputs. <code>replicateEverything</code> reads the stub, loads the full <code>replication.yml</code> from the study repo, and runs the registered scripts. Canonical locations are <code>code/</code>, <code>data/</code>, and <code>outputs/</code>. If a study uses another layout, yaml names the paths.</p>
+<p>The <a href="https://github.com/replicate-anything/registry" class="external-link">registry</a> indexes studies via lightweight stub files in <code>studies/&lt;folder&gt;.yml</code>. Each study repo keeps code, data, and display outputs. <code>replicateEverything</code> reads the stub, loads the full <code>replication.yml</code> from the study repo, and runs the registered scripts. Canonical locations are <code>code/</code>, <code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. If a study uses another layout, yaml names the paths.</p>
 <pre><code>Registry                         Study repo
   studies/&lt;folder&gt;.yml  ───────►  replication.yml
   index.csv                      data/  code/  outputs/
@@ -173,7 +173,8 @@
 data/
 code/
 outputs/
-tests/testthat/</code></pre>
+truth/
+tests/</code></pre>
 <p>When a path differs, <code>replication.yml</code> names it. The package uses the default, else the yaml pointer.</p>
 <p>The <code>&lt;folder&gt;</code> name comes from the registry <code>index.csv</code> (for example <code>10.1177_00491241211036161</code> or <code>10.1017S0003055403000534</code>).</p>
 </div>
@@ -184,46 +185,45 @@ tests/testthat/</code></pre>
 <p><code>replication.yml</code> is a <strong>DAG</strong>: each entry is a node with <code>id</code>, <code>type</code>, <code>code</code>, its data/inputs, its <code>outputs</code>, and (for anything downstream of another step) <code>parents</code>. Yaml is the sole authority for what runs and in what order — nothing about the pipeline is inferred or guessed.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">paper</span><span class="kw">:</span></span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="at">  </span><span class="fu">title</span><span class="kw">:</span><span class="at"> My wonderful paper</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="at">  </span><span class="fu">authors</span><span class="kw">:</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> replicateEverything, Team</span></span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="at">  </span><span class="fu">year</span><span class="kw">:</span><span class="at"> </span><span class="dv">2024</span></span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="at">  </span><span class="fu">doi</span><span class="kw">:</span><span class="at"> </span><span class="fl">1.2.3.4</span></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="at">  </span><span class="fu">journal</span><span class="kw">:</span><span class="at"> Sample journal</span></span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="at">  </span><span class="fu">source_repository</span><span class="kw">:</span><span class="at"> https://github.com/replicate-anything/replicateEverything</span></span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="fu">maintainer</span><span class="kw">:</span></span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Jane Maintainer</span></span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="at">  </span><span class="fu">email</span><span class="kw">:</span><span class="at"> maintainer@example.org</span></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a></span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="fu">collections</span><span class="kw">:</span></span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> PED</span></span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a></span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="fu">languages</span><span class="kw">:</span></span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r</span></span>
-<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a></span>
-<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> fig_1</span></span>
-<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> figure</span></span>
-<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Figure 1</span></span>
-<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> Example figure</span></span>
-<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a><span class="at">    </span><span class="fu">data</span><span class="kw">:</span><span class="at"> data/fig_1.csv</span></span>
-<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/fig_1.R</span></span>
-<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span></span>
-<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> outputs/fig_1.png</span></span>
-<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a></span>
-<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1</span></span>
-<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
-<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Table 1</span></span>
-<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> Example table</span></span>
-<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a><span class="at">    </span><span class="fu">data</span><span class="kw">:</span><span class="at"> data/tab_1.csv</span></span>
-<span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/tab_1.R</span></span>
-<span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span></span>
-<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> outputs/tab_1.html</span></span>
-<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a></span>
-<span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1_format</span></span>
-<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> format</span></span>
-<span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a><span class="at">    </span><span class="fu">parent</span><span class="kw">:</span><span class="at"> tab_1</span></span>
-<span id="cb6-42"><a href="#cb6-42" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/format_tab_1.R</span></span></code></pre></div>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="at">  </span><span class="fu">author</span><span class="kw">:</span><span class="at"> </span><span class="st">"replicateEverything, Team"</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="at">  </span><span class="fu">year</span><span class="kw">:</span><span class="at"> </span><span class="dv">2024</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="at">  </span><span class="fu">doi</span><span class="kw">:</span><span class="at"> </span><span class="fl">1.2.3.4</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="at">  </span><span class="fu">journal</span><span class="kw">:</span><span class="at"> Sample journal</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="at">  </span><span class="fu">source_repository</span><span class="kw">:</span><span class="at"> https://github.com/replicate-anything/replicateEverything</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="fu">maintainer</span><span class="kw">:</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Jane Maintainer</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="at">  </span><span class="fu">email</span><span class="kw">:</span><span class="at"> maintainer@example.org</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="fu">collections</span><span class="kw">:</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> PED</span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="fu">languages</span><span class="kw">:</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r</span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> fig_1</span></span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> figure</span></span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Figure 1</span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> Example figure</span></span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="at">    </span><span class="fu">data</span><span class="kw">:</span><span class="at"> data/fig_1.csv</span></span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/fig_1.R</span></span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span></span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> outputs/fig_1.png</span></span>
+<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a></span>
+<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1</span></span>
+<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> table</span></span>
+<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a><span class="at">    </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Table 1</span></span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> Example table</span></span>
+<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a><span class="at">    </span><span class="fu">data</span><span class="kw">:</span><span class="at"> data/tab_1.csv</span></span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/tab_1.R</span></span>
+<span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a><span class="at">    </span><span class="fu">outputs</span><span class="kw">:</span></span>
+<span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> outputs/tab_1.html</span></span>
+<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a></span>
+<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> tab_1_format</span></span>
+<span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> format</span></span>
+<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a><span class="at">    </span><span class="fu">parent</span><span class="kw">:</span><span class="at"> tab_1</span></span>
+<span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a><span class="at">    </span><span class="fu">code</span><span class="kw">:</span><span class="at"> code/format_tab_1.R</span></span></code></pre></div>
 <p>Root steps (nothing in-repo produces their inputs) omit <code>parents:</code> entirely — never write <code>parents: []</code>. A step that reads another step’s <code>outputs:</code> declares <code>parents: [&lt;upstream id&gt;]</code>. See <code>rep-template/replication.yml</code> for a fully commented gold example.</p>
 </div>
 </div>
@@ -236,8 +236,8 @@ tests/testthat/</code></pre>
 </h3>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">make_fig_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">ggplot</span><span class="op">(</span><span class="va">data</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">aes</span><span class="op">(</span><span class="va">group</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">geom_col</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">data</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">group</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -245,7 +245,7 @@ tests/testthat/</code></pre>
 </h3>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">make_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu">summarise</span><span class="op">(</span><span class="va">data</span>, mean_value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="va">data</span>, mean_value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">format_tab_1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span><span class="op">)</span> <span class="op">{</span></span>
@@ -263,7 +263,7 @@ tests/testthat/</code></pre>
 <div class="section level2">
 <h2 id="folder-backed-replications">Folder-backed replications<a class="anchor" aria-label="anchor" href="#folder-backed-replications"></a>
 </h2>
-<p>Studies maintained as a <strong>simple Git repository</strong> (<code>code/</code>, <code>data/</code>, <code>outputs/</code>) can be linked from the registry. Keep a stub in <code>studies/&lt;folder&gt;.yml</code> only:</p>
+<p>Studies maintained as a <strong>simple Git repository</strong> (canonical <code>code/</code>, <code>data/</code>, <code>outputs/</code>, <code>truth/</code>, <code>tests/</code>) can be linked from the registry. Keep a stub in <code>studies/&lt;folder&gt;.yml</code> only:</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">paper</span><span class="kw">:</span></span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="at">  </span><span class="fu">doi</span><span class="kw">:</span><span class="at"> https://doi.org/10.1177/00491241211036161</span></span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="at">  </span><span class="fu">title</span><span class="kw">:</span><span class="at"> Bounding Causes of Effects With Mediators</span></span>
@@ -286,7 +286,7 @@ tests/testthat/</code></pre>
 <span><span class="fu"><a href="reference/build_study_outputs.html">build_study_outputs</a></span><span class="op">(</span>location <span class="op">=</span> <span class="st">"."</span>, install_deps <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 2. Run tests</span></span>
-<span><span class="fu">testthat</span><span class="fu">::</span><span class="fu">test_dir</span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span>
+<span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 3. Contributor: validate (checklist only — writes nothing)</span></span>
 <span><span class="fu"><a href="reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"."</span>, build_artifacts <span class="op">=</span> <span class="cn">FALSE</span>, registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
@@ -403,7 +403,7 @@ tests/testthat/</code></pre>
 </tr>
 </tbody>
 </table>
-<p>Set <code>install_deps = TRUE</code> on run functions to install missing CRAN dependencies automatically.</p>
+<p>Display, <code><a href="reference/get_code.html">get_code()</a></code>, <code><a href="reference/list_replications.html">list_replications()</a></code>, and Live Run do not install packages. <code>run_replication(..., install_deps = TRUE)</code> also does not install unless a maintainer has opted in with <code><a href="reference/install_dependencies.html">install_dependencies()</a></code> or <code>build_study_outputs(install_deps = TRUE)</code>, which set <code>options(replicateEverything.install_dependencies = TRUE)</code>.</p>
 <div class="section level3">
 <h3 id="ai-skills">AI skills<a class="anchor" aria-label="anchor" href="#ai-skills"></a>
 </h3>
@@ -455,9 +455,9 @@ tests/testthat/</code></pre>
 <div class="sourceCode" id="cb15"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/replicate-anything/replicateEverything</span>
 <span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="bu">cd</span> replicateEverything</span></code></pre></div>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install</span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">check</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">test</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">check</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Documentation site: <a href="https://replicate-anything.github.io/replicateEverything/">replicate-anything.github.io/replicateEverything</a></p>
 </div>
 <div class="section level2">
@@ -467,7 +467,7 @@ tests/testthat/</code></pre>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/replicate-anything/replicateEverything" class="external-link">replicateEverything</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/run_shiny_app.html">run_shiny_app</a></span><span class="op">(</span><span class="op">)</span>                              <span class="co"># run from installed package</span></span>
-<span><span class="fu"><a href="reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/path/to/shiny/replicate"</span><span class="op">)</span> <span class="co"># materialize app.R + www/ for serving</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/path/to/shiny/replicate"</span><span class="op">)</span> <span class="co"># display-only public deploy by default</span></span></code></pre></div>
 <p>See <code><a href="articles/shiny-app.html">vignette("shiny-app", package = "replicateEverything")</a></code> for server update workflows and <code>local.R</code> configuration.</p>
 </div>
 <div class="section level2">

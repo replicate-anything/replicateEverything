@@ -4,8 +4,9 @@ Returns a compact `replicate_study` **handle**: registry index fields
 plus step counts, related studies, and gap tags from the study
 `replication.yml`, resolved once. Pass a journal DOI, registry handle
 (e.g. `"rep-template"`), or `"local"` / `"here"` / a study path (see
-`resolve_doi_input()`). Omit `doi` (or pass `NULL`) when the working
-directory contains `replication.yml`.
+[`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
+Omit `doi` (or pass `NULL`) when the working directory contains
+`replication.yml`.
 
 ## Usage
 
@@ -18,8 +19,9 @@ get_study(doi = NULL, repo = NULL, folder = NULL)
 - doi:
 
   Character. DOI, registry handle, or `"local"` / `"here"` / study path
-  (see `resolve_doi_input()`). Defaults to the working-directory study
-  when omitted.
+  (see
+  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md)).
+  Defaults to the working-directory study when omitted.
 
 - repo:
 
@@ -45,14 +47,14 @@ for a console overview, use the handle to:
   `st$languages`, `st$step_counts`, `st$related`, `st$gaps`, `st$repo`,
   ...).
 
-- Feed DOI / handle strings into other consumer verbs — e.g.
+- Feed DOI / handle strings into other consumer verbs – e.g.
   [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
   [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md),
   [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
   (via a local path),
   [`describe_study_dag()`](https://replicate-anything.github.io/replicateEverything/reference/describe_study_dag.md),
   [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
-  — which take character keys, not the handle object itself:
+  – which take character keys, not the handle object itself:
   `list_replications(st$doi)` or `describe_study_dag(st$handle)`.
 
 - Filter or join against

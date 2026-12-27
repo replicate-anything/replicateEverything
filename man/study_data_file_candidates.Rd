@@ -20,7 +20,7 @@ an absolute / home-relative path.}
 Character vector of paths checked.
 }
 \description{
-Checks (1) an absolute / \code{~/…} yaml path as written, (2) the study
+Checks (1) an absolute / \code{~/...} yaml path as written, (2) the study
 checkout at \code{study_root/<rel_path>}, (3) a sibling monorepo study repo
 when configured, then (4) deployed Shiny data at
 \code{<study_data_root>/data/<study_folder>/<basename>}.

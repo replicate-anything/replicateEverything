@@ -99,7 +99,7 @@ missing_replication_steps_message <- function(
     return(conditionMessage(normalize_error))
   }
 
-  n_steps <- length(meta$steps %||% list())
+  n_steps <- length(meta$steps %|na|% list())
   if (n_steps > 0L && !is.null(normalize_error)) {
     return(conditionMessage(normalize_error))
   }
@@ -132,8 +132,8 @@ missing_replication_steps_message <- function(
 folder_study_repo_unavailable_message <- function(meta, ctx = NULL) {
   repo <- study_repo_slug(meta, ctx)
   ref <- study_repo_ref(meta, ctx)
-  repo <- as.character(repo %||% "")
-  ref <- as.character(ref %||% "main")
+  repo <- as.character(repo %|na|% "")
+  ref <- as.character(ref %|na|% "main")
 
   local_notes <- character(0)
   if (!is.null(ctx) && !is.null(ctx$local_root) && nzchar(as.character(ctx$local_root))) {
@@ -224,7 +224,7 @@ folder_study_steps_unavailable_message <- function(meta, ctx = NULL) {
 package_study_steps_unavailable_message <- function(meta, ctx = NULL) {
   repo <- package_repo_slug(meta, ctx)
   ref <- package_repo_ref(meta)
-  pkg <- as.character(meta$paper$package[[1]] %||% "")
+  pkg <- as.character(meta$paper$package[[1]] %|na|% "")
   header <- paste0(
     "Could not load replication steps for this study.\n\n",
     "Package-backed study ", if (nzchar(pkg)) paste0("(", pkg, ") ") else "",
@@ -269,7 +269,7 @@ describe_fetched_yaml_without_usable_steps <- function(
   parsed,
   probe = NULL
 ) {
-  n_steps <- length(parsed$steps %||% list())
+  n_steps <- length(parsed$steps %|na|% list())
   if (n_steps == 0L) {
     if (!is.null(parsed$prep) || !is.null(parsed$replications)) {
       return(paste0(
@@ -303,7 +303,7 @@ describe_fetched_yaml_without_usable_steps <- function(
     header, "\n\n",
     "Fetched ", source_label, " with ", n_steps,
     " step(s), but none are listable display tables/figures",
-    if (!is.null(probe) && nzchar(probe$status %||% "")) {
+    if (!is.null(probe) && nzchar(probe$status %|na|% "")) {
       paste0(" [", probe$status, "]")
     } else {
       ""

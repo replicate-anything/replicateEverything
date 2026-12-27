@@ -15,7 +15,7 @@ script_has_make_call(lines, what)
 Logical scalar.
 }
 \description{
-Detects optional top-level / footer calls. Not required for Live Run —
+Detects optional top-level / footer calls. Not required for Live Run --
 \code{\link[=run_replication]{run_replication()}} loads definitions and calls \code{make_*} from yaml.
 }
 \keyword{internal}

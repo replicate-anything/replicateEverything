@@ -55,7 +55,7 @@
 get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   doi <- prepare_doi_for_replication(doi)
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
-  paper <- meta$paper %||% list()
+  paper <- meta$paper %|na|% list()
   lookup <- tryCatch(
     study_lookup_from_paper(paper, folder = folder),
     error = function(e) as.character(doi)
@@ -67,9 +67,9 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
     index <- ensure_index_handles(index)
     hit <- match_related_ref_to_index(
       list(
-        doi = paper$doi %||% lookup,
-        handle = paper$study_handle %||% paper$handle %||% lookup,
-        repo = meta$repo %||% paper$study_repo %||% NULL
+        doi = paper$doi %|na|% lookup,
+        handle = paper$study_handle %|na|% paper$handle %|na|% lookup,
+        repo = meta$repo %|na|% paper$study_repo %|na|% NULL
       ),
       index
     )
@@ -81,8 +81,8 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   doi_out <- if (!is.null(row)) {
     index_row_field(row, "doi", "")
   } else {
-    doi_raw <- paper$doi %||% ""
-    if (nzchar(trimws(as.character(doi_raw[[1]] %||% doi_raw)))) {
+    doi_raw <- paper$doi %|na|% ""
+    if (nzchar(trimws(as.character(doi_raw[[1]] %|na|% doi_raw)))) {
       normalize_doi(doi_raw)
     } else {
       ""
@@ -91,12 +91,12 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   handle_out <- if (!is.null(row)) {
     index_row_field(row, "handle", lookup)
   } else {
-    as.character(paper$study_handle %||% paper$handle %||% lookup)
+    as.character(paper$study_handle %|na|% paper$handle %|na|% lookup)
   }
   title <- if (!is.null(row) && nzchar(index_row_field(row, "title", ""))) {
     index_row_field(row, "title", "")
   } else {
-    as.character(paper$title[[1]] %||% paper$title %||% "")
+    as.character(paper$title[[1]] %|na|% paper$title %|na|% "")
   }
   authors <- if (!is.null(row)) {
     index_row_field(row, "authors", "")
@@ -106,7 +106,7 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   journal <- if (!is.null(row)) {
     index_row_field(row, "journal", "")
   } else {
-    as.character(paper$journal %||% "")
+    as.character(paper$journal %|na|% "")
   }
   year <- if (!is.null(row)) {
     y <- index_row_field(row, "year", "")
@@ -119,7 +119,7 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   } else {
     paste(
       unique(na.omit(as.character(unlist(
-        meta$collections %||% paper$collections %||% character(0),
+        meta$collections %|na|% paper$collections %|na|% character(0),
         use.names = FALSE
       )))),
       collapse = "|"
@@ -133,17 +133,17 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   maintainer_name <- if (!is.null(row)) {
     index_row_field(row, "maintainer_name", "")
   } else {
-    as.character(meta$maintainer$name %||% "")
+    as.character(meta$maintainer$name %|na|% "")
   }
   maintainer_email <- if (!is.null(row)) {
     index_row_field(row, "maintainer_email", "")
   } else {
-    as.character(meta$maintainer$email %||% "")
+    as.character(meta$maintainer$email %|na|% "")
   }
   repo_slug <- if (!is.null(row) && nzchar(index_row_field(row, "repo", ""))) {
     index_row_field(row, "repo", "")
   } else {
-    as.character((meta$repo %||% paper$study_repo %||% paper$package_repo %||% "")[[1]])
+    as.character((meta$repo %|na|% paper$study_repo %|na|% paper$package_repo %|na|% "")[[1]])
   }
   source_repositories <- paper_source_repositories(paper = paper)
   source_repository <- if (length(source_repositories)) {
@@ -155,7 +155,7 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
   related <- if (!is.null(row)) {
     related_studies_for_index_row(row, index = index)
   } else {
-    up_keys <- resolve_upstream_keys_for_meta(meta, index %||% data.frame())
+    up_keys <- resolve_upstream_keys_for_meta(meta, index %|na|% data.frame())
     list(
       upstream = resolve_related_studies(up_keys, direction = "upstream", index = index),
       downstream = list()
@@ -187,7 +187,7 @@ get_study <- function(doi = NULL, repo = NULL, folder = NULL) {
       gaps = gaps,
       gap_counts = gap_counts,
       related = related,
-      source_repository = source_repository %||% "",
+      source_repository = source_repository %|na|% "",
       source_repository_kind = if (!is.null(source_repository) && nzchar(source_repository)) {
         source_repository_kind(source_repository)
       } else {
@@ -249,7 +249,7 @@ study_step_type_counts <- function(entries) {
   }
   counts$steps <- length(entries)
   for (entry in entries) {
-    type <- tolower(as.character(entry$type %||% ""))
+    type <- tolower(as.character(entry$type %|na|% ""))
     if (identical(type, "table")) {
       counts$tables <- counts$tables + 1L
     } else if (identical(type, "figure")) {
@@ -286,8 +286,8 @@ study_gap_step_counts <- function(entries) {
     } else if (identical(gap$kind, "hammer")) {
       out$missing_engine <- out$missing_engine + 1L
     }
-    inc <- entry$incomplete %||% NULL
-    if (isTRUE(inc) || identical(tolower(as.character(inc[[1]] %||% "")), "true")) {
+    inc <- entry$incomplete %|na|% NULL
+    if (isTRUE(inc) || identical(tolower(as.character(inc[[1]] %|na|% "")), "true")) {
       out$incomplete <- out$incomplete + 1L
     }
   }
@@ -305,10 +305,10 @@ study_gap_step_counts <- function(entries) {
 #' @keywords internal
 #' @exportS3Method print replicate_study
 print.replicate_study <- function(x, ...) {
-  title <- trimws(as.character(x$title %||% ""))
-  key <- trimws(as.character(x$doi %||% ""))
+  title <- trimws(as.character(x$title %|na|% ""))
+  key <- trimws(as.character(x$doi %|na|% ""))
   if (!nzchar(key)) {
-    key <- trimws(as.character(x$handle %||% ""))
+    key <- trimws(as.character(x$handle %|na|% ""))
   }
   if (nzchar(title)) {
     cat(title, "\n", sep = "")
@@ -341,20 +341,20 @@ print.replicate_study <- function(x, ...) {
 #' @export
 #' @exportS3Method summary replicate_study
 summary.replicate_study <- function(object, ...) {
-  title <- trimws(as.character(object$title %||% ""))
-  doi <- trimws(as.character(object$doi %||% ""))
-  handle <- trimws(as.character(object$handle %||% ""))
-  authors <- trimws(as.character(object$authors %||% ""))
-  journal <- trimws(as.character(object$journal %||% ""))
+  title <- trimws(as.character(object$title %|na|% ""))
+  doi <- trimws(as.character(object$doi %|na|% ""))
+  handle <- trimws(as.character(object$handle %|na|% ""))
+  authors <- trimws(as.character(object$authors %|na|% ""))
+  journal <- trimws(as.character(object$journal %|na|% ""))
   year <- object$year
-  collections <- trimws(as.character(object$collections %||% ""))
-  languages <- trimws(as.character(object$languages %||% ""))
-  maint_name <- trimws(as.character(object$maintainer_name %||% ""))
-  maint_email <- trimws(as.character(object$maintainer_email %||% ""))
-  repo <- normalize_repo_slug(object$repo %||% "")
-  counts <- object$step_counts %||% list()
-  gap_counts <- object$gap_counts %||% list()
-  related <- object$related %||% list()
+  collections <- trimws(as.character(object$collections %|na|% ""))
+  languages <- trimws(as.character(object$languages %|na|% ""))
+  maint_name <- trimws(as.character(object$maintainer_name %|na|% ""))
+  maint_email <- trimws(as.character(object$maintainer_email %|na|% ""))
+  repo <- normalize_repo_slug(object$repo %|na|% "")
+  counts <- object$step_counts %|na|% list()
+  gap_counts <- object$gap_counts %|na|% list()
+  related <- object$related %|na|% list()
 
   cat("Study summary\n")
   cat(strrep("-", 40), "\n", sep = "")
@@ -395,17 +395,17 @@ summary.replicate_study <- function(object, ...) {
   if (nzchar(repo)) {
     cat("Repo:        ", paste0("https://github.com/", repo), "\n", sep = "")
   }
-  srcs <- normalize_source_repository_values(object$source_repositories %||% NULL)
+  srcs <- normalize_source_repository_values(object$source_repositories %|na|% NULL)
   if (!length(srcs)) {
-    srcs <- normalize_source_repository_values(object$source_repository %||% "")
+    srcs <- normalize_source_repository_values(object$source_repository %|na|% "")
   }
   if (length(srcs)) {
-    kinds <- normalize_source_repository_values(object$source_repository_kinds %||% NULL)
+    kinds <- normalize_source_repository_values(object$source_repository_kinds %|na|% NULL)
     for (i in seq_along(srcs)) {
       kind <- if (length(kinds) >= i) kinds[[i]] else {
-        trimws(as.character(object$source_repository_kind %||% ""))
+        trimws(as.character(object$source_repository_kind %|na|% ""))
       }
-      kind_bit <- if (nzchar(kind %||% "")) paste0(" [", kind, "]") else ""
+      kind_bit <- if (nzchar(kind %|na|% "")) paste0(" [", kind, "]") else ""
       prefix <- if (length(srcs) > 1L && i == 1L) {
         "Sources:     "
       } else if (length(srcs) > 1L) {
@@ -417,10 +417,10 @@ summary.replicate_study <- function(object, ...) {
     }
   }
 
-  n_steps <- as.integer(counts$steps %||% 0L)
-  n_tab <- as.integer(counts$tables %||% 0L)
-  n_fig <- as.integer(counts$figures %||% 0L)
-  n_tr <- as.integer(counts$transforms %||% 0L)
+  n_steps <- as.integer(counts$steps %|na|% 0L)
+  n_tab <- as.integer(counts$tables %|na|% 0L)
+  n_fig <- as.integer(counts$figures %|na|% 0L)
+  n_tr <- as.integer(counts$transforms %|na|% 0L)
   cat(
     "Steps:       ",
     n_steps,
@@ -432,8 +432,8 @@ summary.replicate_study <- function(object, ...) {
     sep = ""
   )
 
-  up <- related$upstream %||% list()
-  down <- related$downstream %||% list()
+  up <- related$upstream %|na|% list()
+  down <- related$downstream %|na|% list()
   if (length(up) || length(down)) {
     cat("Related:\n")
     for (item in up) {
@@ -447,9 +447,9 @@ summary.replicate_study <- function(object, ...) {
   }
 
   gap_bits <- character(0)
-  n_inc <- as.integer(gap_counts$incomplete %||% 0L)
-  n_data <- as.integer(gap_counts$data_unavailable %||% 0L)
-  n_eng <- as.integer(gap_counts$missing_engine %||% 0L)
+  n_inc <- as.integer(gap_counts$incomplete %|na|% 0L)
+  n_data <- as.integer(gap_counts$data_unavailable %|na|% 0L)
+  n_eng <- as.integer(gap_counts$missing_engine %|na|% 0L)
   if (n_inc > 0L) {
     gap_bits <- c(gap_bits, paste0(n_inc, " incomplete"))
   }
@@ -471,9 +471,9 @@ summary.replicate_study <- function(object, ...) {
 #' One-line related study label for summary()
 #' @keywords internal
 related_summary_line <- function(item) {
-  title <- trimws(as.character(item$title %||% ""))
-  key <- trimws(as.character(item$key %||% ""))
-  repo <- trimws(as.character(item$repo %||% ""))
+  title <- trimws(as.character(item$title %|na|% ""))
+  key <- trimws(as.character(item$key %|na|% ""))
+  repo <- trimws(as.character(item$repo %|na|% ""))
   if (nzchar(title) && nzchar(key)) {
     return(paste0(title, " [", key, "]"))
   }

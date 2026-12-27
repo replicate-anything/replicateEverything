@@ -4,7 +4,8 @@ Light path (`audit = FALSE`, default):
 
 1.  Rebuild `index.csv` from `studies/*.yml` stubs
 
-2.  Rebuild `shiny_studies.json` (via internal `build_registry_index()`)
+2.  Rebuild `shiny_studies.json` (via internal
+    [`build_registry_index()`](https://replicate-anything.github.io/replicateEverything/reference/build_registry_index.md))
 
 3.  Seed `audit_jobs.csv` gaps from bake timings / artifacts / prior RDS
     (no live engines)

@@ -4,7 +4,7 @@
 #' @return Logical scalar.
 #' @keywords internal
 is_prep_entry <- function(rep) {
-  type <- tolower(as.character(rep$type %||% ""))
+  type <- tolower(as.character(rep$type %|na|% ""))
   if (type %in% c("table", "figure", "format")) {
     return(FALSE)
   }
@@ -27,7 +27,7 @@ prep_output_path <- function(prep, ctx, meta = NULL) {
     return(p)
   }
   outs <- step_primary_declared_output_rels(prep)
-  if (length(outs) == 0L || !nzchar(as.character(outs[[1]] %||% ""))) {
+  if (length(outs) == 0L || !nzchar(as.character(outs[[1]] %|na|% ""))) {
     return(NULL)
   }
   out <- as.character(outs[[1]])
@@ -74,11 +74,11 @@ find_prep_entry <- function(meta, step_id) {
 #' @return Single-line character scalar.
 #' @keywords internal
 short_prep_display_blurb <- function(text, max_chars = 140L) {
-  txt <- trimws(gsub("\\s+", " ", as.character(text %||% ""), perl = TRUE))
+  txt <- trimws(gsub("\\s+", " ", as.character(text %|na|% ""), perl = TRUE))
   if (!nzchar(txt)) {
     return("")
   }
-  max_chars <- as.integer(max_chars[[1]] %||% 140L)
+  max_chars <- as.integer(max_chars[[1]] %|na|% 140L)
   if (!is.finite(max_chars) || max_chars < 24L) {
     max_chars <- 140L
   }
@@ -100,13 +100,13 @@ prep_step_display_caption <- function(prep) {
   if (is.null(prep) || !is.list(prep)) {
     return("pipeline step")
   }
-  id <- as.character(prep$id %||% "step")
-  label <- trimws(as.character(prep$label %||% id))
+  id <- as.character(prep$id %|na|% "step")
+  label <- trimws(as.character(prep$label %|na|% id))
   note <- short_prep_display_blurb(
-    prep$path_note[[1]] %||% prep$path_note %||% ""
+    prep$path_note[[1]] %|na|% prep$path_note %|na|% ""
   )
   desc <- short_prep_display_blurb(
-    prep$description %||% prep$desc %||% ""
+    prep$description %|na|% prep$desc %|na|% ""
   )
   blurb <- if (nzchar(note)) note else desc
   step_name <- paste0("`", label, "` step")
@@ -119,7 +119,7 @@ prep_step_display_caption <- function(prep) {
 #' Whether a prep output path is a marker sink (.done / stamp), not a table
 #' @keywords internal
 is_prep_marker_sink <- function(path) {
-  if (is.null(path) || !nzchar(as.character(path[[1]] %||% ""))) {
+  if (is.null(path) || !nzchar(as.character(path[[1]] %|na|% ""))) {
     return(FALSE)
   }
   base <- basename(as.character(path[[1]]))
@@ -136,7 +136,7 @@ prep_declared_product_rels <- function(prep) {
   if (is.null(prep) || !is.list(prep)) {
     return(character(0))
   }
-  raw <- prep$products %||% prep$display_products %||% NULL
+  raw <- prep$products %|na|% prep$display_products %|na|% NULL
   if (is.null(raw) || length(raw) == 0L) {
     return(character(0))
   }
@@ -221,7 +221,7 @@ list_prep_output_dir_notes <- function(dir, max_n = 12L) {
       n <- length(list.files(p, recursive = TRUE, all.files = FALSE))
       paste0(basename(p), "/ (", n, " files)")
     } else {
-      cheap_tabular_file_note(p) %||% basename(p)
+      cheap_tabular_file_note(p) %|na|% basename(p)
     }
   }, character(1))
   if (length(files) > length(show)) {
@@ -243,8 +243,8 @@ list_prep_output_dir_notes <- function(dir, max_n = 12L) {
 #' @return A \code{prep_output_preview} with a multi-line \code{note}.
 #' @keywords internal
 summarize_prep_transform_sink <- function(meta, ctx, prep, path = NULL) {
-  id <- as.character(prep$id %||% "step")
-  label <- trimws(as.character(prep$label %||% id))
+  id <- as.character(prep$id %|na|% "step")
+  label <- trimws(as.character(prep$label %|na|% id))
   lines <- character(0)
 
   stamp <- NULL
@@ -274,7 +274,7 @@ summarize_prep_transform_sink <- function(meta, ctx, prep, path = NULL) {
   lines <- c(lines, header)
 
   path_note <- short_prep_display_blurb(
-    prep$path_note[[1]] %||% prep$path_note %||% "",
+    prep$path_note[[1]] %|na|% prep$path_note %|na|% "",
     max_chars = 220L
   )
   if (nzchar(path_note)) {
@@ -283,16 +283,16 @@ summarize_prep_transform_sink <- function(meta, ctx, prep, path = NULL) {
 
   if (!is.null(path) && nzchar(path)) {
     rel_marker <- tryCatch(
-      prep_manifest_output_path(path, ctx$local_path %||% ctx$folder %||% NULL),
+      prep_manifest_output_path(path, ctx$local_path %|na|% ctx$folder %|na|% NULL),
       error = function(e) path
     )
-    lines <- c(lines, paste0("Marker / primary output: ", rel_marker %||% path))
+    lines <- c(lines, paste0("Marker / primary output: ", rel_marker %|na|% path))
   }
 
   product_rels <- prep_declared_product_rels(prep)
   if (length(product_rels)) {
     lines <- c(lines, "Products:")
-    root <- ctx$local_path %||% NULL
+    root <- ctx$local_path %|na|% NULL
     for (rel in product_rels) {
       abs <- if (!is.null(root) && nzchar(root)) {
         file.path(root, rel)
@@ -321,7 +321,7 @@ summarize_prep_transform_sink <- function(meta, ctx, prep, path = NULL) {
     lines <- c(lines, paste0("  ", dir_notes))
   }
 
-  ins <- as.character(unlist(prep$inputs %||% list(), use.names = FALSE))
+  ins <- as.character(unlist(prep$inputs %|na|% list(), use.names = FALSE))
   ins <- trimws(ins)
   ins <- ins[nzchar(ins)]
   if (length(ins)) {
@@ -334,7 +334,7 @@ summarize_prep_transform_sink <- function(meta, ctx, prep, path = NULL) {
 
   structure(
     list(
-      path = path %||% NA_character_,
+      path = path %|na|% NA_character_,
       note = paste(lines, collapse = "\n"),
       label = label,
       products = product_rels
@@ -369,7 +369,7 @@ resolve_prep_display_object <- function(obj, n = 6L) {
     return(obj)
   }
   if (inherits(obj, "prep_output_preview")) {
-    path <- obj$path %||% NULL
+    path <- obj$path %|na|% NULL
     if (!is.null(path) && nzchar(path) && file.exists(path)) {
       ext <- tolower(tools::file_ext(path))
       if (ext %in% c("rds", "csv", "dta")) {
@@ -512,7 +512,7 @@ replicate_fn_result_object <- function(result) {
 replication_requires_prep <- function(rep) {
   if (!is.null(rep[["requires"]]) || !is.null(rep[["depends_on"]])) {
     stop(
-      "Step '", as.character(rep$id %||% "?"),
+      "Step '", as.character(rep$id %|na|% "?"),
       "' uses requires:/depends_on:; use parents: only.",
       call. = FALSE
     )
@@ -534,13 +534,13 @@ collect_required_prep_ids <- function(meta, replications) {
   graph <- study_step_graph(steps)
   needed <- character(0)
   for (rep in replications) {
-    tid <- as.character(rep$id %||% "")
+    tid <- as.character(rep$id %|na|% "")
     if (nzchar(tid) && tid %in% graph$ids) {
       needed <- union(needed, step_ancestors(tid, graph))
     }
   }
   pipeline <- steps[vapply(steps, function(x) {
-    is_pipeline_step_type(x$type %||% "")
+    is_pipeline_step_type(x$type %|na|% "")
   }, logical(1))]
   pipeline_ids <- vapply(pipeline, function(x) as.character(x$id), character(1))
   ordered <- needed[needed %in% pipeline_ids]
@@ -560,8 +560,8 @@ collect_required_prep_ids <- function(meta, replications) {
 prep_steps_for_build <- function(meta, display_reps = NULL) {
   steps <- tryCatch(normalize_study_steps(meta), error = function(e) list())
   all_prep <- steps[vapply(steps, function(x) {
-    is_pipeline_step_type(x$type %||% "") &&
-      !isTRUE(x$incomplete %||% FALSE)
+    is_pipeline_step_type(x$type %|na|% "") &&
+      !isTRUE(x$incomplete %|na|% FALSE)
   }, logical(1))]
   if (length(all_prep) == 0L) {
     return(list())
@@ -637,15 +637,15 @@ run_build_prep_steps <- function(
           doi,
           step_id,
           install_deps = install_deps,
-          repo = ctx$repo %||% NULL,
-          folder = ctx$folder %||% NULL
+          repo = ctx$repo %|na|% NULL,
+          folder = ctx$folder %|na|% NULL
         )
-        path <- result$output_path %||% prep_output_path(prep, ctx, meta = meta)
+        path <- result$output_path %|na|% prep_output_path(prep, ctx, meta = meta)
         list(
           status = "ok",
           output = prep_manifest_output_path(path, study_root),
-          source = result$source %||% "prep",
-          engine = result$engine %||% result$language %||% NULL
+          source = result$source %|na|% "prep",
+          engine = result$engine %|na|% result$language %|na|% NULL
         )
       }
     }, error = function(e) {
@@ -706,7 +706,7 @@ ensure_study_ancestor_steps <- function(
   if (length(steps) == 0L) {
     return(invisible(NULL))
   }
-  target_id <- as.character(rep$id %||% "")
+  target_id <- as.character(rep$id %|na|% "")
   if (!nzchar(target_id)) {
     return(invisible(NULL))
   }
@@ -719,8 +719,8 @@ ensure_study_ancestor_steps <- function(
     return(invisible(NULL))
   }
   step_by_id <- setNames(steps, vapply(steps, function(x) as.character(x$id), character(1)))
-  repo <- repo %||% ctx$repo %||% NULL
-  folder <- folder %||% ctx$folder %||% NULL
+  repo <- repo %|na|% ctx$repo %|na|% NULL
+  folder <- folder %|na|% ctx$folder %|na|% NULL
   for (step_id in ancestors) {
     step <- step_by_id[[step_id]]
     run_ctx <- step_run_context(step, meta, ctx)
@@ -774,8 +774,8 @@ ensure_prep_dependencies <- function(
       doi,
       step_id,
       install_deps = install_deps,
-      repo = ctx$repo %||% NULL,
-      folder = ctx$folder %||% NULL
+      repo = ctx$repo %|na|% NULL,
+      folder = ctx$folder %|na|% NULL
     )
   }
   invisible(NULL)

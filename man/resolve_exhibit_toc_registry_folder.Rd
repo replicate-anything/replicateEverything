@@ -15,7 +15,7 @@ resolve_exhibit_toc_registry_folder(doi = NULL, folder = NULL)
 Character folder key (no extension).
 }
 \description{
-Prefer DOI → \code{doi_to_registry_folder()} (same stem as
+Prefer DOI -> \code{doi_to_registry_folder()} (same stem as
 \code{studies/<folder>.yml}). Fall back to an explicit registry
 \code{folder} / handle when no DOI is available.
 }

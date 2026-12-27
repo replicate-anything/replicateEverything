@@ -9,6 +9,7 @@ vignette: >
 
 ```{r, include = FALSE}
 library(replicateEverything)
+`%|na|%` <- getFromNamespace("%|na|%", "replicateEverything")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 audit_rds <- system.file(
   "vignette-data", "audit_latest.rds",
@@ -255,12 +256,12 @@ results <- audit$results
 | Successful | `r sm$success` |
 | Failed | `r sm$failed` |
 | Timed out | `r sm$timed_out` |
-| Skipped | `r sm$skipped %||% 0L` |
+| Skipped | `r sm$skipped %|na|% 0L` |
 | Audit started | `r format(audit$started_at, "%Y-%m-%d %H:%M")` |
 | Audit finished | `r format(audit$finished_at, "%Y-%m-%d %H:%M")` |
 
 ```{r pass-rate}
-attempted <- sm$runs - (sm$skipped %||% 0L)
+attempted <- sm$runs - (sm$skipped %|na|% 0L)
 if (attempted > 0) {
   pct <- round(100 * sm$success / attempted, 1)
   cat(sprintf("**Pass rate (excluding skipped):** %s%%\n", pct))

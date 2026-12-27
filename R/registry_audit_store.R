@@ -39,7 +39,7 @@ AUDIT_JOBS_COLUMNS <- c(
 #' @return Character path, or \code{""} if the registry root is unknown.
 #' @keywords internal
 registry_audit_jobs_path <- function(registry_root = NULL) {
-  root <- registry_root %||% getOption("replicateEverything.registry_root", NULL)
+  root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
   if (is.null(root) || !nzchar(root)) {
     root <- auto_detect_registry_root()
   }
@@ -83,7 +83,7 @@ audit_jobs_format_time <- function(x) {
   if (inherits(x, "POSIXt")) {
     return(format(x, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
   }
-  x <- trimws(as.character(x[[1]] %||% x %||% ""))
+  x <- trimws(as.character(x[[1]] %|na|% x %|na|% ""))
   if (!nzchar(x) || identical(x, "NA")) {
     return(NA_character_)
   }
@@ -94,7 +94,7 @@ audit_jobs_format_time <- function(x) {
 #' @keywords internal
 audit_jobs_row_key <- function(doi, object, engine) {
   doi_n <- vapply(
-    as.character(doi %||% ""),
+    as.character(doi %|na|% ""),
     function(d) {
       d <- trimws(d)
       if (!nzchar(d)) {
@@ -104,9 +104,9 @@ audit_jobs_row_key <- function(doi, object, engine) {
     },
     character(1)
   )
-  obj <- trimws(as.character(object %||% ""))
+  obj <- trimws(as.character(object %|na|% ""))
   obj[is.na(obj)] <- ""
-  eng <- tolower(trimws(as.character(engine %||% "")))
+  eng <- tolower(trimws(as.character(engine %|na|% "")))
   eng[is.na(eng)] <- ""
   paste(doi_n, obj, eng, sep = "\t")
 }
@@ -158,29 +158,29 @@ normalize_audit_jobs_df <- function(df) {
       df[[nm]] <- rep(defaults[[nm]], n)
     }
   }
-  df$doi <- as.character(df$doi %||% "")
-  df$folder <- as.character(df$folder %||% "")
-  df$title <- as.character(df$title %||% "")
-  df$object <- as.character(df$object %||% "")
-  df$object_label <- as.character(df$object_label %||% "")
-  df$type <- as.character(df$type %||% "")
-  df$engine <- as.character(df$engine %||% "")
+  df$doi <- as.character(df$doi %|na|% "")
+  df$folder <- as.character(df$folder %|na|% "")
+  df$title <- as.character(df$title %|na|% "")
+  df$object <- as.character(df$object %|na|% "")
+  df$object_label <- as.character(df$object_label %|na|% "")
+  df$type <- as.character(df$type %|na|% "")
+  df$engine <- as.character(df$engine %|na|% "")
   df$success <- audit_jobs_as_logical(df$success)
   df$run_ok <- audit_jobs_as_logical(df$run_ok)
   df$substantive_ok <- audit_jobs_as_logical(df$substantive_ok)
   df$seconds <- as.numeric(df$seconds)
-  df$runtime_category <- as.character(df$runtime_category %||% "")
+  df$runtime_category <- as.character(df$runtime_category %|na|% "")
   df$timed_out <- audit_jobs_as_logical(df$timed_out)
   df$timed_out[is.na(df$timed_out)] <- FALSE
   df$skipped <- audit_jobs_as_logical(df$skipped)
   df$skipped[is.na(df$skipped)] <- FALSE
   df$timeout_seconds <- as.numeric(df$timeout_seconds)
-  df$error_snippet <- as.character(df$error_snippet %||% "")
+  df$error_snippet <- as.character(df$error_snippet %|na|% "")
   df$error_snippet[is.na(df$error_snippet)] <- ""
-  df$progress_category <- as.character(df$progress_category %||% "")
-  df$last_checked_at <- as.character(df$last_checked_at %||% "")
-  df$last_success_at <- as.character(df$last_success_at %||% "")
-  df$source <- as.character(df$source %||% "")
+  df$progress_category <- as.character(df$progress_category %|na|% "")
+  df$last_checked_at <- as.character(df$last_checked_at %|na|% "")
+  df$last_success_at <- as.character(df$last_success_at %|na|% "")
+  df$source <- as.character(df$source %|na|% "")
 
   # Recompute progress_category when blank.
   blank_cat <- !nzchar(trimws(df$progress_category)) |
@@ -270,19 +270,19 @@ audit_job_bake_success_at <- function(
   folder = NULL,
   study_root = NULL
 ) {
-  object <- as.character(object[[1]] %||% "")
+  object <- as.character(object[[1]] %|na|% "")
   if (!nzchar(object)) {
     return(NA_character_)
   }
 
   root <- study_root
-  if (is.null(root) || !nzchar(as.character(root[[1]] %||% ""))) {
+  if (is.null(root) || !nzchar(as.character(root[[1]] %|na|% ""))) {
     root <- tryCatch(
       resolve_local_study_folder(doi),
       error = function(e) NULL
     )
   }
-  if (is.null(root) && !is.null(folder) && nzchar(as.character(folder[[1]] %||% ""))) {
+  if (is.null(root) && !is.null(folder) && nzchar(as.character(folder[[1]] %|na|% ""))) {
     folders_root <- getOption("replicateEverything.study_folders_root", NULL)
     if (!is.null(folders_root) && nzchar(folders_root)) {
       cand <- file.path(folders_root, as.character(folder[[1]]))
@@ -292,14 +292,14 @@ audit_job_bake_success_at <- function(
     }
   }
 
-  if (!is.null(root) && nzchar(as.character(root[[1]] %||% ""))) {
+  if (!is.null(root) && nzchar(as.character(root[[1]] %|na|% ""))) {
     timings <- tryCatch(
       read_study_replication_timings(root),
       error = function(e) list(steps = list())
     )
     rec <- timings$steps[[object]]
     if (is.list(rec)) {
-      at <- audit_jobs_format_time(rec$recorded_at %||% "")
+      at <- audit_jobs_format_time(rec$recorded_at %|na|% "")
       if (!is.na(at) && nzchar(at)) {
         return(at)
       }
@@ -425,24 +425,24 @@ audit_results_to_jobs_rows <- function(
   out <- data.frame(
     doi = as.character(results$doi),
     folder = folder,
-    title = as.character(results$title %||% ""),
-    object = as.character(results$object %||% ""),
-    object_label = as.character(results$object_label %||% ""),
-    type = as.character(results$type %||% ""),
-    engine = as.character(results$engine %||% ""),
+    title = as.character(results$title %|na|% ""),
+    object = as.character(results$object %|na|% ""),
+    object_label = as.character(results$object_label %|na|% ""),
+    type = as.character(results$type %|na|% ""),
+    engine = as.character(results$engine %|na|% ""),
     success = success,
     run_ok = run_ok,
     substantive_ok = substantive_ok,
     seconds = as.numeric(results$seconds),
-    runtime_category = as.character(results$runtime_category %||% ""),
+    runtime_category = as.character(results$runtime_category %|na|% ""),
     timed_out = timed_out,
     skipped = skipped,
-    timeout_seconds = as.numeric(results$timeout_seconds %||% NA_real_),
+    timeout_seconds = as.numeric(results$timeout_seconds %|na|% NA_real_),
     error_snippet = err,
     progress_category = progress,
     last_checked_at = rep(checked, n),
     last_success_at = last_success,
-    source = rep(as.character(source[[1]] %||% "audit"), n),
+    source = rep(as.character(source[[1]] %|na|% "audit"), n),
     stringsAsFactors = FALSE
   )
   normalize_audit_jobs_df(out)
@@ -565,16 +565,16 @@ summary_from_audit_jobs <- function(jobs, meta = list()) {
   n_studies <- length(unique(jobs$doi[nzchar(trimws(jobs$doi))]))
 
   list(
-    studies = as.integer(meta$studies %||% n_studies),
+    studies = as.integer(meta$studies %|na|% n_studies),
     runs = nrow(jobs),
     success = n_ok,
     failed = n_fail,
     timed_out = n_timeout,
     skipped = n_skip,
     substantive_failed = n_substantive_fail,
-    missing_engine = as.integer(progress[["missing_engine"]] %||% 0L),
+    missing_engine = as.integer(progress[["missing_engine"]] %|na|% 0L),
     progress = as.list(progress),
-    missing_source_repository = meta$missing_source_repository %||% list()
+    missing_source_repository = meta$missing_source_repository %|na|% list()
   )
 }
 
@@ -600,7 +600,7 @@ write_derived_registry_audit_summary <- function(
   meta <- list()
   if (!is.null(audit) && is.list(audit$summary)) {
     meta$missing_source_repository <- as.list(
-      audit$summary$missing_source_repository %||% character(0)
+      audit$summary$missing_source_repository %|na|% character(0)
     )
     # Prefer portfolio study count from index when present on this audit.
     if (!is.null(audit$summary$studies)) {
@@ -635,11 +635,11 @@ write_derived_registry_audit_summary <- function(
     success = sm$success,
     failed = sm$failed,
     timed_out = sm$timed_out,
-    skipped = sm$skipped %||% 0L,
-    substantive_failed = sm$substantive_failed %||% 0L,
-    missing_engine = sm$missing_engine %||% 0L,
+    skipped = sm$skipped %|na|% 0L,
+    substantive_failed = sm$substantive_failed %|na|% 0L,
+    missing_engine = sm$missing_engine %|na|% 0L,
     progress = sm$progress,
-    missing_source_repository = sm$missing_source_repository %||% list()
+    missing_source_repository = sm$missing_source_repository %|na|% list()
   )
   jsonlite::write_json(
     payload,
@@ -654,8 +654,8 @@ write_derived_registry_audit_summary <- function(
   snap <- structure(
     list(
       patience = patience,
-      substantive = audit$substantive %||% TRUE,
-      collections = audit$collections %||% NULL,
+      substantive = audit$substantive %|na|% TRUE,
+      collections = audit$collections %|na|% NULL,
       started_at = started_at,
       finished_at = finished_at,
       results = results,
@@ -770,7 +770,7 @@ seed_registry_audit_jobs <- function(
         }
         rds_rows <- audit_results_to_jobs_rows(
           snap$results,
-          checked_at = snap$finished_at %||% checked,
+          checked_at = snap$finished_at %|na|% checked,
           source = "audit",
           prior_jobs = existing
         )
@@ -796,17 +796,17 @@ seed_registry_audit_jobs <- function(
       )
       for (i in seq_len(nrow(index))) {
         row <- index[i, , drop = FALSE]
-        doi_raw <- as.character(row$doi[[1]] %||% "")
+        doi_raw <- as.character(row$doi[[1]] %|na|% "")
         doi <- if (nzchar(trimws(doi_raw))) {
           tryCatch(normalize_doi(doi_raw), error = function(e) doi_raw)
         } else if ("handle" %in% names(row)) {
-          as.character(row$handle[[1]] %||% "")
+          as.character(row$handle[[1]] %|na|% "")
         } else {
           ""
         }
-        title <- as.character(row$title[[1]] %||% doi)
+        title <- as.character(row$title[[1]] %|na|% doi)
         folder <- if ("folder" %in% names(row)) {
-          as.character(row$folder[[1]] %||% "")
+          as.character(row$folder[[1]] %|na|% "")
         } else {
           ""
         }
@@ -843,12 +843,12 @@ seed_registry_audit_jobs <- function(
 
         for (j in seq_len(nrow(jobs))) {
           job <- jobs[j, , drop = FALSE]
-          what <- as.character(job$what[[1]] %||% "")
-          engine <- as.character(job$engine[[1]] %||% "")
-          label <- as.character(job$label[[1]] %||% what)
-          type <- as.character(job$type[[1]] %||% "")
+          what <- as.character(job$what[[1]] %|na|% "")
+          engine <- as.character(job$engine[[1]] %|na|% "")
+          label <- as.character(job$label[[1]] %|na|% what)
+          type <- as.character(job$type[[1]] %|na|% "")
           skip_reason <- if ("skip_reason" %in% names(job)) {
-            as.character(job$skip_reason[[1]] %||% "")
+            as.character(job$skip_reason[[1]] %|na|% "")
           } else {
             ""
           }
@@ -1026,7 +1026,7 @@ audit_report <- function(registry_root = NULL, by_study = TRUE) {
 
   progress <- audit_progress_counts(summary = summary, results = NULL)
   if (
-    identical(as.integer(progress[["total"]] %||% 0L), 0L) &&
+    identical(as.integer(progress[["total"]] %|na|% 0L), 0L) &&
       nrow(jobs) > 0L
   ) {
     # Prefer classifying from CSV when summary progress is empty.
@@ -1039,11 +1039,11 @@ audit_report <- function(registry_root = NULL, by_study = TRUE) {
 
   by_study_df <- NULL
   if (isTRUE(by_study) && nrow(jobs) > 0L) {
-    title <- as.character(jobs$title %||% jobs$doi %||% "")
-    doi <- as.character(jobs$doi %||% "")
-    success <- jobs$success %||% NA
-    timed_out <- isTRUE_vec(jobs$timed_out %||% FALSE)
-    skipped <- isTRUE_vec(jobs$skipped %||% FALSE)
+    title <- as.character(jobs$title %|na|% jobs$doi %|na|% "")
+    doi <- as.character(jobs$doi %|na|% "")
+    success <- jobs$success %|na|% NA
+    timed_out <- isTRUE_vec(jobs$timed_out %|na|% FALSE)
+    skipped <- isTRUE_vec(jobs$skipped %|na|% FALSE)
     status <- audit_result_status(success, timed_out, skipped)
     key <- ifelse(nzchar(trimws(title)), title, doi)
     split_idx <- split(seq_along(key), key)
@@ -1052,7 +1052,7 @@ audit_report <- function(registry_root = NULL, by_study = TRUE) {
       st <- status[ix]
       data.frame(
         study = nm,
-        doi = doi[[ix[[1]]]] %||% "",
+        doi = doi[[ix[[1]]]] %|na|% "",
         jobs = length(ix),
         ok = sum(st == "OK", na.rm = TRUE),
         failed = sum(st == "Failed", na.rm = TRUE),
@@ -1073,7 +1073,7 @@ audit_report <- function(registry_root = NULL, by_study = TRUE) {
       summary = summary,
       progress = progress,
       by_study = by_study_df,
-      registry_root = registry_root %||%
+      registry_root = registry_root %|na|%
         getOption("replicateEverything.registry_root", NULL),
       n_jobs = nrow(jobs)
     ),
@@ -1090,18 +1090,18 @@ isTRUE_vec <- function(x) {
 #' @export
 #' @exportS3Method print audit_report
 print.audit_report <- function(x, ...) {
-  prog <- x$progress %||% integer(0)
-  sm <- x$summary %||% list()
+  prog <- x$progress %|na|% integer(0)
+  sm <- x$summary %|na|% list()
   cat("Registry audit report (read-only)\n")
-  if (!is.null(x$registry_root) && nzchar(as.character(x$registry_root %||% ""))) {
+  if (!is.null(x$registry_root) && nzchar(as.character(x$registry_root %|na|% ""))) {
     cat("  registry: ", as.character(x$registry_root), "\n", sep = "")
   }
   if (length(sm)) {
     cat(
-      "  studies: ", as.integer(sm$studies %||% NA_integer_),
-      "  runs: ", as.integer(sm$runs %||% x$n_jobs %||% NA_integer_),
-      "  success: ", as.integer(sm$success %||% NA_integer_),
-      "  failed: ", as.integer(sm$failed %||% NA_integer_),
+      "  studies: ", as.integer(sm$studies %|na|% NA_integer_),
+      "  runs: ", as.integer(sm$runs %|na|% x$n_jobs %|na|% NA_integer_),
+      "  success: ", as.integer(sm$success %|na|% NA_integer_),
+      "  failed: ", as.integer(sm$failed %|na|% NA_integer_),
       "\n",
       sep = ""
     )

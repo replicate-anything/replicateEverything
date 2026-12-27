@@ -13,7 +13,7 @@ for every study in the registry index (see load_index()).'><meta property="og:im
 
     <a class="navbar-brand me-2" href="../index.html">replicateEverything</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,8 @@ for every study in the registry index (see <code><a href="load_index.html">load_
 <span>  registry_root <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  repo <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  folder <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  engines <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -97,6 +98,17 @@ registry index.</p></dd>
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Logical. Print progress lines. Only used when
 <code>what = "everywhere"</code>.</p></dd>
+
+
+<dt id="arg-engines">engines<a class="anchor" aria-label="anchor" href="#arg-engines"></a></dt>
+<dd><p>Optional character vector of engines to install.
+Accepts <code>"r"</code>, <code>"python"</code>, <code>"stata"</code>, and
+<code>"julia"</code> (case-insensitive). A single string or a vector such as
+<code>c("r", "stata", "python", "julia")</code> is allowed.
+<code>NULL</code> or <code>"all"</code> (the default) installs every engine this
+function currently handles: R, Python, and Stata.
+<code>"julia"</code> is accepted but skipped with a message because Julia
+packages are not installed yet. Unknown names error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -129,6 +141,12 @@ explicit source (no GitHub guessing).</p>
 <span class="r-in"><span><span class="fu">install_dependencies</span><span class="op">(</span><span class="st">"path/to/study-repo"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">install_dependencies</span><span class="op">(</span><span class="st">"everywhere"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">install_dependencies</span><span class="op">(</span><span class="st">"everywhere"</span>, engines <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">install_dependencies</span><span class="op">(</span><span class="st">"10.1017/S0003055403000534"</span>, engines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"r"</span>, <span class="st">"python"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">install_dependencies</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="st">"everywhere"</span>,</span></span>
+<span class="r-in"><span>  engines <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"r"</span>, <span class="st">"stata"</span>, <span class="st">"python"</span>, <span class="st">"julia"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

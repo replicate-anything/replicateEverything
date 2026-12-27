@@ -62,7 +62,7 @@ test_that("read_yaml_url loads vaccine study package replication.yml", {
   )
   meta <- read_yaml_url(url)
   skip_if(is.null(meta), "could not reach GitHub")
-  expect_gt(length(meta$steps %||% list()), 0)
+  expect_gt(length(meta$steps %|na|% list()), 0)
 })
 
 test_that("list_replications lists figures without installing study package", {
@@ -74,7 +74,7 @@ test_that("list_replications lists figures without installing study package", {
     "10.1371/journal.pone.0278337",
     folder = "10.1371_journal.pone.0278337"
   )
-  types <- vapply(reps, function(x) as.character(x$type %||% ""), character(1))
+  types <- vapply(reps, function(x) as.character(x$type %|na|% ""), character(1))
   expect_true(any(types == "figure"))
   expect_true(any(types == "table"))
 })
@@ -91,7 +91,7 @@ test_that("fetch_package_replication_yaml loads study metadata without install",
   ctx <- list(folder = "10.1371_journal.pone.0278337", repo = "replicate-anything/registry")
   pkg_meta <- fetch_package_replication_yaml(meta, ctx)
   skip_if(is.null(pkg_meta), "could not reach GitHub")
-  expect_gt(length(pkg_meta$steps %||% list()), 0)
+  expect_gt(length(pkg_meta$steps %|na|% list()), 0)
 })
 
 test_that("enrich_package_replication_meta merges remote package yaml", {
@@ -105,7 +105,7 @@ test_that("enrich_package_replication_meta merges remote package yaml", {
   )
   ctx <- list(folder = "10.1371_journal.pone.0278337", repo = "replicate-anything/registry")
   enriched <- enrich_package_replication_meta(stub, ctx)
-  skip_if(length(enriched$steps %||% list()) == 0, "could not reach GitHub / package yaml")
+  skip_if(length(enriched$steps %|na|% list()) == 0, "could not reach GitHub / package yaml")
   expect_true(any(vapply(enriched$steps, function(x) identical(x$id, "fig_1"), logical(1))))
 })
 

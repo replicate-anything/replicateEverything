@@ -24,7 +24,7 @@ study_replication_timings_path <- function(study_root) {
 #' @keywords internal
 read_study_replication_timings <- function(study_root) {
   empty <- list(generated_at = NULL, steps = list())
-  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %||% ""))) {
+  if (is.null(study_root) || !nzchar(as.character(study_root[[1]] %|na|% ""))) {
     return(empty)
   }
   path <- study_replication_timings_path(study_root)
@@ -35,12 +35,12 @@ read_study_replication_timings <- function(study_root) {
   if (!is.list(raw)) {
     return(empty)
   }
-  steps <- raw$steps %||% list()
+  steps <- raw$steps %|na|% list()
   if (!is.list(steps)) {
     steps <- list()
   }
   list(
-    generated_at = raw$generated_at %||% NULL,
+    generated_at = raw$generated_at %|na|% NULL,
     steps = steps
   )
 }
@@ -52,7 +52,7 @@ read_study_replication_timings <- function(study_root) {
 #' @return Numeric seconds, or \code{NA_real_} when unknown.
 #' @keywords internal
 lookup_study_replication_timing <- function(study_root, step_id) {
-  step_id <- as.character(step_id[[1L]] %||% "")
+  step_id <- as.character(step_id[[1L]] %|na|% "")
   if (!nzchar(step_id)) {
     return(NA_real_)
   }
@@ -61,7 +61,7 @@ lookup_study_replication_timing <- function(study_root, step_id) {
   if (is.null(rec)) {
     return(NA_real_)
   }
-  secs <- as.numeric(rec$seconds %||% rec$elapsed_seconds %||% NA_real_)
+  secs <- as.numeric(rec$seconds %|na|% rec$elapsed_seconds %|na|% NA_real_)
   if (!is.finite(secs) || secs < 0) {
     return(NA_real_)
   }
@@ -88,9 +88,9 @@ record_study_replication_timing <- function(
   engine = NULL,
   status = "ok"
 ) {
-  root <- as.character(study_root[[1L]] %||% "")
-  step_id <- as.character(step_id[[1L]] %||% "")
-  seconds <- as.numeric(seconds[[1L]] %||% NA_real_)
+  root <- as.character(study_root[[1L]] %|na|% "")
+  step_id <- as.character(step_id[[1L]] %|na|% "")
+  seconds <- as.numeric(seconds[[1L]] %|na|% NA_real_)
   if (!nzchar(root) || !dir.exists(root) || !nzchar(step_id)) {
     return(invisible(NULL))
   }
@@ -108,10 +108,10 @@ record_study_replication_timing <- function(
   )
   rec <- list(
     seconds = round(seconds, 3),
-    status = as.character(status[[1L]] %||% "ok"),
+    status = as.character(status[[1L]] %|na|% "ok"),
     recorded_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   )
-  eng <- trimws(as.character(engine[[1L]] %||% ""))
+  eng <- trimws(as.character(engine[[1L]] %|na|% ""))
   if (nzchar(eng)) {
     rec$engine <- eng
   }

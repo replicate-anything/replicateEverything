@@ -336,7 +336,7 @@ build_outputs <- function(
     }
     paper <- meta$paper
     study_doi <- study_lookup_from_paper(paper)
-    study_folder <- if (!is.null(paper$doi) && nzchar(as.character(paper$doi[[1]] %||% ""))) {
+    study_folder <- if (!is.null(paper$doi) && nzchar(as.character(paper$doi[[1]] %|na|% ""))) {
       doi_to_registry_folder(study_doi)
     } else {
       registry_folder_from_paper(paper)

@@ -38,7 +38,7 @@ study_repo_folder_name <- function(repo_slug) {
   if (is.null(repo_slug) || length(repo_slug) == 0L) {
     return("")
   }
-  repo_slug <- as.character(repo_slug[[1]] %||% repo_slug)
+  repo_slug <- as.character(repo_slug[[1]] %|na|% repo_slug)
   if (!nzchar(repo_slug)) {
     return("")
   }
@@ -72,8 +72,8 @@ resolve_study_repo_local_root <- function(repo_slug) {
 #' Load base study replication.yml for an extension
 #' @keywords internal
 load_extended_base_meta <- function(extends) {
-  repo <- as.character(extends$repo[[1]] %||% extends$repo)
-  ref <- as.character(extends$ref[[1]] %||% extends$ref %||% "main")
+  repo <- as.character(extends$repo[[1]] %|na|% extends$repo)
+  ref <- as.character(extends$ref[[1]] %|na|% extends$ref %|na|% "main")
   local_root <- resolve_study_repo_local_root(repo)
   if (!is.null(local_root)) {
     yml <- file.path(local_root, "replication.yml")
@@ -99,17 +99,17 @@ load_extended_base_meta <- function(extends) {
 #' Build paper context for the base study of an extension
 #' @keywords internal
 extended_base_paper_context <- function(extends, base_meta = NULL) {
-  repo <- as.character(extends$repo[[1]] %||% extends$repo)
-  ref <- as.character(extends$ref[[1]] %||% extends$ref %||% "main")
+  repo <- as.character(extends$repo[[1]] %|na|% extends$repo)
+  ref <- as.character(extends$ref[[1]] %|na|% extends$ref %|na|% "main")
   parent_base_url <- registry_url(
     paste0("https://raw.githubusercontent.com/", repo),
     paste0(ref, "/")
   )
-  doi <- extends$doi %||% base_meta$paper$doi %||% NULL
-  if (!is.null(doi) && nzchar(as.character(doi[[1]] %||% doi))) {
+  doi <- extends$doi %|na|% base_meta$paper$doi %|na|% NULL
+  if (!is.null(doi) && nzchar(as.character(doi[[1]] %|na|% doi))) {
     ctx <- paper_context(normalize_doi(doi))
     if (is.null(ctx$local_root) || !dir.exists(ctx$local_root)) {
-      local_root <- base_meta$.local_root %||% resolve_study_repo_local_root(repo)
+      local_root <- base_meta$.local_root %|na|% resolve_study_repo_local_root(repo)
       if (!is.null(local_root)) {
         ctx$local_root <- local_root
       }
@@ -120,7 +120,7 @@ extended_base_paper_context <- function(extends, base_meta = NULL) {
     ctx$base_url <- parent_base_url
     return(ctx)
   }
-  local_root <- base_meta$.local_root %||% resolve_study_repo_local_root(repo)
+  local_root <- base_meta$.local_root %|na|% resolve_study_repo_local_root(repo)
   list(
     doi = NA_character_,
     repo = DEFAULT_REGISTRY_REPO,
@@ -157,7 +157,7 @@ merge_extended_study_steps <- function(extension_meta, base_meta, extends) {
   base_steps <- normalize_study_steps(base_meta)
   base_by_id <- setNames(base_steps, vapply(base_steps, function(x) x$id, character(1)))
 
-  ext_raw <- extension_meta$steps %||% list()
+  ext_raw <- extension_meta$steps %|na|% list()
   if (length(ext_raw) == 0L && length(base_steps) == 0L) {
     return(list())
   }
@@ -185,7 +185,7 @@ merge_extended_study_steps <- function(extension_meta, base_meta, extends) {
         }
       }
       for (field in c("label", "description", "parents", "code", "format", "parent")) {
-        val <- entry[[field]] %||% NULL
+        val <- entry[[field]] %|na|% NULL
         if (!is.null(val) && length(val) > 0L) {
           step[[field]] <- val
         }
@@ -213,11 +213,11 @@ merge_extended_study_steps <- function(extension_meta, base_meta, extends) {
 #' Merge extension metadata with its base study
 #' @keywords internal
 merge_extended_study_meta <- function(meta, ctx = NULL) {
-  extends <- meta$paper$extends %||% meta$extends %||% NULL
+  extends <- meta$paper$extends %|na|% meta$extends %|na|% NULL
   if (is.null(extends) || length(extends) == 0L) {
     return(meta)
   }
-  if (is.null(extends$repo) || !nzchar(as.character(extends$repo[[1]] %||% extends$repo))) {
+  if (is.null(extends$repo) || !nzchar(as.character(extends$repo[[1]] %|na|% extends$repo))) {
     stop("paper.extends.repo is required for extension studies.", call. = FALSE)
   }
 
@@ -234,9 +234,9 @@ merge_extended_study_meta <- function(meta, ctx = NULL) {
     "stata_dependencies",
     "stata_packages"
   )) {
-    val <- meta[[field]] %||% NULL
+    val <- meta[[field]] %|na|% NULL
     if (is.null(val) || length(val) == 0L) {
-      base_val <- base_meta[[field]] %||% NULL
+      base_val <- base_meta[[field]] %|na|% NULL
       if (!is.null(base_val) && length(base_val) > 0L) {
         meta[[field]] <- base_val
       }
@@ -245,8 +245,8 @@ merge_extended_study_meta <- function(meta, ctx = NULL) {
 
   meta$.extends <- extends
   meta$.extends_context <- list(
-    repo = as.character(extends$repo[[1]] %||% extends$repo),
-    ref = as.character(extends$ref[[1]] %||% extends$ref %||% "main"),
+    repo = as.character(extends$repo[[1]] %|na|% extends$repo),
+    ref = as.character(extends$ref[[1]] %|na|% extends$ref %|na|% "main"),
     doi = if (!is.null(extends$doi)) normalize_doi(extends$doi) else NA_character_,
     local_root = base_ctx$local_root,
     base_url = base_ctx$base_url,
@@ -259,16 +259,16 @@ merge_extended_study_meta <- function(meta, ctx = NULL) {
 #' Local root of the base study for an extension, if any
 #' @keywords internal
 extended_study_base_root <- function(meta) {
-  ctx <- meta$.extends_context %||% NULL
+  ctx <- meta$.extends_context %|na|% NULL
   if (is.null(ctx)) {
     return(NULL)
   }
-  root <- ctx$local_root %||% NULL
+  root <- ctx$local_root %|na|% NULL
   if (!is.null(root) && nzchar(root) && dir.exists(root)) {
     return(root)
   }
-  repo <- ctx$repo %||% ctx$materials_repo %||% NULL
-  if (is.null(repo) || !nzchar(as.character(repo[[1]] %||% repo))) {
+  repo <- ctx$repo %|na|% ctx$materials_repo %|na|% NULL
+  if (is.null(repo) || !nzchar(as.character(repo[[1]] %|na|% repo))) {
     return(NULL)
   }
   resolve_study_repo_local_root(repo)
@@ -284,15 +284,15 @@ step_run_context <- function(step, meta, ctx) {
   if (!is_inherited_step(step)) {
     return(ctx)
   }
-  base <- meta$.extends_context %||% list()
-  base_root <- base$local_root %||% extended_study_base_root(meta)
+  base <- meta$.extends_context %|na|% list()
+  base_root <- base$local_root %|na|% extended_study_base_root(meta)
   if (!is.null(base_root) && nzchar(as.character(base_root)) && !dir.exists(base_root)) {
     base_root <- NULL
   }
   updates <- list(
-    base_url = base$base_url %||% ctx$base_url,
-    materials_repo = base$materials_repo %||% ctx$materials_repo,
-    materials_ref = base$ref %||% ctx$materials_ref %||% "main",
+    base_url = base$base_url %|na|% ctx$base_url,
+    materials_repo = base$materials_repo %|na|% ctx$materials_repo,
+    materials_ref = base$ref %|na|% ctx$materials_ref %|na|% "main",
     is_folder_study = TRUE
   )
   if (!is.null(base_root) && nzchar(as.character(base_root))) {
@@ -327,7 +327,7 @@ step_code_context <- function(step, meta, ctx) {
   if (!is_inherited_step(step)) {
     return(ctx)
   }
-  code_rel <- as.character(step$code[[1]] %||% step$code %||% "")
+  code_rel <- as.character(step$code[[1]] %|na|% step$code %|na|% "")
   if (!nzchar(code_rel)) {
     return(step_run_context(step, meta, ctx))
   }

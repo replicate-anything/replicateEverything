@@ -28,7 +28,7 @@ test_that("record_study_replication_timing updates generated_at atomically", {
     study_replication_timings_path(root),
     simplifyVector = FALSE
   )
-  expect_true(nzchar(raw$generated_at %||% ""))
+  expect_true(nzchar(raw$generated_at %|na|% ""))
   expect_equal(raw$steps$fig_1$seconds, 10)
   expect_equal(raw$steps$tab_1$seconds, 20)
   expect_false(file.exists(paste0(study_replication_timings_path(root), ".tmp")))

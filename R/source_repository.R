@@ -36,13 +36,13 @@ normalize_source_repository_values <- function(val) {
 #' @keywords internal
 paper_source_repositories <- function(paper = NULL, meta = NULL) {
   if (is.null(paper) && !is.null(meta)) {
-    paper <- meta$paper %||% NULL
+    paper <- meta$paper %|na|% NULL
   }
   if (is.null(paper) || !length(paper)) {
     return(character(0))
   }
   for (field in c("source_repository", "source_url", "source_repo")) {
-    vals <- normalize_source_repository_values(paper[[field]] %||% NULL)
+    vals <- normalize_source_repository_values(paper[[field]] %|na|% NULL)
     if (length(vals)) {
       return(unique(vals))
     }
@@ -83,7 +83,7 @@ paper_source_repository <- function(paper = NULL, meta = NULL) {
 #'   \code{"replicateEverything"}, or \code{"other"}.
 #' @keywords internal
 source_repository_kind <- function(value) {
-  raw <- trimws(as.character(value %||% ""))
+  raw <- trimws(as.character(value %|na|% ""))
   if (!nzchar(raw)) {
     return("other")
   }
@@ -153,7 +153,7 @@ source_repository_kind <- function(value) {
 #' @keywords internal
 source_repository_kind_label <- function(kind) {
   switch(
-    as.character(kind %||% "other"),
+    as.character(kind %|na|% "other"),
     dataverse = "Dataverse",
     osf = "OSF",
     worldbank = "World Bank",
@@ -174,7 +174,7 @@ source_repository_kind_label <- function(kind) {
 #' @return Character URL, or \code{NULL}.
 #' @keywords internal
 source_repository_href <- function(value) {
-  raw <- trimws(as.character(value %||% ""))
+  raw <- trimws(as.character(value %|na|% ""))
   if (!nzchar(raw)) {
     return(NULL)
   }
@@ -241,7 +241,7 @@ check_paper_source_repository <- function(paper, required = TRUE) {
 #'   source repository credit.
 #' @keywords internal
 registry_source_repository_gaps <- function(registry_root = NULL, index = NULL) {
-  root <- registry_root %||% getOption("replicateEverything.registry_root", NULL)
+  root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
   if (is.null(root) || !nzchar(as.character(root)) || !dir.exists(root)) {
     return(character(0))
   }
@@ -258,7 +258,7 @@ registry_source_repository_gaps <- function(registry_root = NULL, index = NULL) 
   studies_dir <- registry_studies_dir(root)
   gaps <- character(0)
   for (i in seq_len(nrow(index))) {
-    folder <- as.character(index$folder[[i]] %||% "")
+    folder <- as.character(index$folder[[i]] %|na|% "")
     if (!nzchar(folder)) {
       next
     }
@@ -270,9 +270,9 @@ registry_source_repository_gaps <- function(registry_root = NULL, index = NULL) 
     }
     src <- paper_source_repository(meta = meta)
     if (is.null(src) || !nzchar(src)) {
-      doi <- trimws(as.character(index$doi[[i]] %||% ""))
+      doi <- trimws(as.character(index$doi[[i]] %|na|% ""))
       handle <- if ("handle" %in% names(index)) {
-        trimws(as.character(index$handle[[i]] %||% ""))
+        trimws(as.character(index$handle[[i]] %|na|% ""))
       } else {
         ""
       }

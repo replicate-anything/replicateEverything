@@ -23,10 +23,11 @@ list_replications(
 
   Character. DOI, registry handle, or local study path. Pass `"local"`
   or `"here"` (or omit / `NULL` / `""` / `"."`) to use the study in the
-  current working directory when it contains `replication.yml` — no
-  registry lookup is needed; see `resolve_doi_input()`. When omitted and
-  no local yaml is found, errors clearly (does not fall through to the
-  registry).
+  current working directory when it contains `replication.yml` – no
+  registry lookup is needed; see
+  [`resolve_doi_input()`](https://replicate-anything.github.io/replicateEverything/reference/resolve_doi_input.md).
+  When omitted and no local yaml is found, errors clearly (does not fall
+  through to the registry).
 
 - repo:
 
@@ -70,7 +71,7 @@ list_replications("rep-template")
 
 # Working on a study repo checked out locally: setwd() to the study repo
 # root (or open its RStudio project), then omit doi or pass "local" /
-# "here" — no registry or DOI lookup required.
+# "here" -- no registry or DOI lookup required.
 setwd("path/to/rep-my-study")
 list_replications()
 list_replications("local")

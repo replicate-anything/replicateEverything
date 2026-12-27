@@ -7,7 +7,7 @@ NULL
 #' Whether a path is inside a root directory
 #' @keywords internal
 canon_fs_path <- function(path) {
-  path <- as.character(path[[1]] %||% "")
+  path <- as.character(path[[1]] %|na|% "")
   if (!nzchar(path)) {
     return("")
   }
@@ -55,8 +55,8 @@ study_resolution_is_local <- function(study_root = NULL, ctx = NULL) {
   if (isTRUE(getOption("replicate_shiny.hosted", FALSE))) {
     return(FALSE)
   }
-  root <- study_root %||% (if (!is.null(ctx)) ctx$local_root else NULL)
-  if (is.null(root) || !nzchar(as.character(root[[1]] %||% ""))) {
+  root <- study_root %|na|% (if (!is.null(ctx)) ctx$local_root else NULL)
+  if (is.null(root) || !nzchar(as.character(root[[1]] %|na|% ""))) {
     return(FALSE)
   }
   root <- normalizePath(as.character(root[[1]]), winslash = "/", mustWork = FALSE)
@@ -82,7 +82,7 @@ study_resolution_is_local <- function(study_root = NULL, ctx = NULL) {
 #' @return Normalized path.
 #' @keywords internal
 assert_study_rel_path <- function(rel, study_root, allow_absolute = FALSE) {
-  rel <- trimws(gsub("\\\\", "/", as.character(rel[[1]] %||% "")))
+  rel <- trimws(gsub("\\\\", "/", as.character(rel[[1]] %|na|% "")))
   if (!nzchar(rel)) {
     stop("Empty study path.", call. = FALSE)
   }
@@ -125,7 +125,7 @@ assert_safe_zip_archive <- function(zip_path) {
       stop("Could not read zip archive: ", conditionMessage(e), call. = FALSE)
     }
   )
-  names <- as.character(listing$Name %||% character(0))
+  names <- as.character(listing$Name %|na|% character(0))
   if (!length(names)) {
     stop("Zip archive is empty.", call. = FALSE)
   }

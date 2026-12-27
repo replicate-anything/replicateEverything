@@ -11,13 +11,13 @@ enrich_package_replication_meta <- function(meta, ctx) {
   if (!is_package_replication(meta)) {
     return(meta)
   }
-  steps <- meta$steps %||% list()
+  steps <- meta$steps %|na|% list()
   if (length(steps) > 0L) {
     return(meta)
   }
 
   pkg_meta <- fetch_package_replication_yaml(meta, ctx)
-  if (!is.null(pkg_meta) && length(pkg_meta$steps %||% list()) > 0L) {
+  if (!is.null(pkg_meta) && length(pkg_meta$steps %|na|% list()) > 0L) {
     meta$steps <- pkg_meta$steps
     return(meta)
   }
@@ -29,7 +29,7 @@ enrich_package_replication_meta <- function(meta, ctx) {
       read_package_replication_meta(pkg),
       error = function(e) NULL
     )
-    if (!is.null(pkg_meta) && length(pkg_meta$steps %||% list()) > 0L) {
+    if (!is.null(pkg_meta) && length(pkg_meta$steps %|na|% list()) > 0L) {
       meta$steps <- pkg_meta$steps
     }
   }
@@ -85,7 +85,7 @@ get_replication_meta_impl <- function(doi, repo = NULL, folder = NULL) {
   if (is.null(meta)) {
     registry_root <- getOption("replicateEverything.registry_root", NULL)
     if (!is.null(registry_root) && dir.exists(registry_root)) {
-      stub_path <- ctx$registry_stub_path %||%
+      stub_path <- ctx$registry_stub_path %|na|%
         registry_study_yaml_path(registry_root, ctx$folder)
       if (!is.null(stub_path) && file.exists(stub_path)) {
         meta <- tryCatch(yaml::read_yaml(stub_path), error = function(e) NULL)
@@ -171,8 +171,8 @@ get_replication_meta <- function(doi, repo = NULL, folder = NULL) {
   }
   key <- paste(
     doi_key,
-    repo %||% "",
-    folder %||% "",
+    repo %|na|% "",
+    folder %|na|% "",
     root_key,
     sep = "\x1f"
   )
@@ -206,7 +206,7 @@ replication_meta_worth_caching <- function(meta) {
   if (is.null(meta) || !is.list(meta)) {
     return(FALSE)
   }
-  if (length(meta$steps %||% list()) > 0L) {
+  if (length(meta$steps %|na|% list()) > 0L) {
     return(TRUE)
   }
   # Non-folder studies (or stubs with no study repo) may legitimately lack
@@ -450,7 +450,7 @@ render_replication <- function(
   }
   # Scope readiness to the engine being run. Otherwise a multi-language study
   # (e.g. R + Stata) fails every R audit/live run when Stata is absent.
-  if (is.null(language) || !nzchar(trimws(as.character(language[[1]] %||% "")))) {
+  if (is.null(language) || !nzchar(trimws(as.character(language[[1]] %|na|% "")))) {
     rep_for_engine <- tryCatch(
       find_replication_entry(meta, what, language = NULL),
       error = function(e) NULL
@@ -464,7 +464,7 @@ render_replication <- function(
     (is.null(engines_for_ready) || !length(engines_for_ready)) &&
       !is.null(language)
   ) {
-    lang <- tolower(trimws(as.character(language[[1]] %||% "")))
+    lang <- tolower(trimws(as.character(language[[1]] %|na|% "")))
     if (nzchar(lang)) {
       engines_for_ready <- lang
     }
@@ -522,13 +522,13 @@ render_replication <- function(
     } else {
       list(id = what, type = "unknown", description = "Package-backed replication")
     }
-    has_fmt <- !is.null(rep$format) && nzchar(as.character(rep$format[[1]] %||% ""))
+    has_fmt <- !is.null(rep$format) && nzchar(as.character(rep$format[[1]] %|na|% ""))
     return(structure(
       list(
         id = what,
-        type = rep$type %||% "unknown",
+        type = rep$type %|na|% "unknown",
         object = obj,
-        format = infer_result_format(obj, rep$type %||% "unknown"),
+        format = infer_result_format(obj, rep$type %|na|% "unknown"),
         has_format = has_fmt,
         meta = rep,
         source = "package"
@@ -549,7 +549,7 @@ render_replication <- function(
           id = what,
           entry_id = rep$id,
           language = replication_engine(rep, meta$paper),
-          type = rep$type %||% "step",
+          type = rep$type %|na|% "step",
           object = preview_data_file(out_path),
           output_path = out_path,
           status = paste0("Using existing output: ", basename(out_path)),
@@ -573,7 +573,7 @@ render_replication <- function(
           id = what,
           entry_id = rep$id,
           language = replication_engine(rep, meta$paper),
-          type = rep$type %||% "step",
+          type = rep$type %|na|% "step",
           object = preview_data_file(out_path),
           output_path = out_path,
           status = paste0("Using existing output: ", basename(out_path)),
@@ -593,7 +593,7 @@ render_replication <- function(
       stale_path <- stash_transform_output(out_path)
       declared_rels <- step_primary_declared_output_rels(rep)
       for (rel in declared_rels) {
-        rel <- as.character(rel[[1]] %||% rel)
+        rel <- as.character(rel[[1]] %|na|% rel)
         dest <- tryCatch(
           resolve_study_file(rel, run_ctx, meta = meta, local_only = TRUE, step = rep),
           error = function(e) NULL
@@ -641,7 +641,7 @@ render_replication <- function(
       prep_obj <- with_r_run_timeout(with_replicate_study_root(study_root, {
         env <- new.env(parent = globalenv())
         source_replication_scripts(rep, run_ctx, env, install_deps = install_deps, include_format = FALSE, meta = meta)
-        fn <- get_analysis_function(env, what, rep$type %||% "step")
+        fn <- get_analysis_function(env, what, rep$type %|na|% "step")
         data_paths <- replication_data_paths(rep)
         data <- if (length(data_paths) > 0L) {
           load_replication_data(data_paths, run_ctx, meta = meta)
@@ -671,7 +671,7 @@ render_replication <- function(
         id = what,
         entry_id = rep$id,
         language = replication_engine(rep, meta$paper),
-        type = rep$type %||% "step",
+        type = rep$type %|na|% "step",
         object = preview,
         output_path = out_path,
         status = status_msg,
@@ -731,7 +731,7 @@ render_replication <- function(
   if (is_python_replication(rep, meta$paper)) {
     ensure_python_available(rep)
     obj <- run_python_replication(rep, run_ctx, meta = meta, install_deps = install_deps)
-    obj_type <- rep$type %||% "figure"
+    obj_type <- rep$type %|na|% "figure"
     return(structure(
       list(
         id = what,
@@ -873,6 +873,22 @@ get_artifact_path <- function(doi, what, repo = NULL, folder = NULL, language = 
 #' @return Character vector of local paths or URLs (may be length 0).
 #' @keywords internal
 get_artifact_paths <- function(doi, what, repo = NULL, folder = NULL, language = NULL) {
+  toc_paths <- tryCatch(
+    exhibit_toc_artifact_paths(
+      doi,
+      what,
+      language = language,
+      repo = repo,
+      folder = folder
+    ),
+    error = function(e) character(0)
+  )
+  if (length(toc_paths)) {
+    local_hits <- toc_paths[!grepl("^https?://", toc_paths, ignore.case = TRUE)]
+    if (length(local_hits)) {
+      return(unique(local_hits[nzchar(local_hits)]))
+    }
+  }
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   ctx <- paper_context(doi, repo = repo, folder = folder)
   rep <- tryCatch(
@@ -941,6 +957,19 @@ get_artifact_paths <- function(doi, what, repo = NULL, folder = NULL, language =
 #' @inheritParams load_artifact
 #' @keywords internal
 load_artifact_panels <- function(doi, what, repo = NULL, folder = NULL, language = NULL) {
+  toc_loaded <- tryCatch(
+    load_display_artifact_from_exhibit_toc(
+      doi,
+      what,
+      language = language,
+      repo = repo,
+      folder = folder
+    ),
+    error = function(e) NULL
+  )
+  if (!is.null(toc_loaded) && !artifact_content_missing(toc_loaded)) {
+    return(toc_loaded)
+  }
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   rep <- tryCatch(
     find_replication_entry(meta, what, language = NULL),
@@ -1069,6 +1098,22 @@ load_artifact <- function(doi, what, repo = NULL, folder = NULL, language = NULL
 #' @inheritParams get_artifact_path
 #' @keywords internal
 artifact_lookup_candidates <- function(doi, what, repo = NULL, folder = NULL, language = NULL) {
+  toc_paths <- tryCatch(
+    exhibit_toc_artifact_paths(
+      doi,
+      what,
+      language = language,
+      repo = repo,
+      folder = folder
+    ),
+    error = function(e) character(0)
+  )
+  if (length(toc_paths)) {
+    local_hits <- toc_paths[!grepl("^https?://", toc_paths, ignore.case = TRUE)]
+    if (length(local_hits)) {
+      return(unique(local_hits[nzchar(local_hits)]))
+    }
+  }
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   ctx <- paper_context(doi, repo = repo, folder = folder)
 
@@ -1187,9 +1232,9 @@ save_artifact <- function(
     dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   }
 
-  rep <- result$meta %||% list()
+  rep <- result$meta %|na|% list()
   object <- replication_object(result)
-  format_type <- infer_result_format(object, result$type %||% rep$type %||% "unknown")
+  format_type <- infer_result_format(object, result$type %|na|% rep$type %|na|% "unknown")
 
   study_meta <- NULL
   if (!is.null(doi) && nzchar(as.character(doi))) {
@@ -1211,7 +1256,7 @@ save_artifact <- function(
       repo = repo,
       folder = folder
     )
-    format_type <- infer_result_format(object, result$type %||% rep$type %||% "unknown")
+    format_type <- infer_result_format(object, result$type %|na|% rep$type %|na|% "unknown")
   }
 
   natural_ext <- switch(
@@ -1230,7 +1275,7 @@ save_artifact <- function(
     # output file already is, not a hardcoded "smcl" - onboarding_notes/
     # openicpsr-aer-239169.md "tab_1/tab_2 stata_output extension mismatch".
     stata_output = if (inherits(object, "stata_replication_result")) {
-      path <- object$output_path %||% object$smcl_path
+      path <- object$output_path %|na|% object$smcl_path
       ext <- if (!is.null(path)) stata_output_extension(path) else ""
       if (nzchar(ext)) ext else "smcl"
     } else {
@@ -1286,8 +1331,8 @@ save_artifact <- function(
     )
     writeLines(html, out_path, useBytes = TRUE)
   } else if (format_type == "stata_output" && inherits(object, "stata_replication_result")) {
-    src <- object$output_path %||% object$smcl_path
-    if (is.null(src) || !nzchar(as.character(src[[1]] %||% ""))) {
+    src <- object$output_path %|na|% object$smcl_path
+    if (is.null(src) || !nzchar(as.character(src[[1]] %|na|% ""))) {
       stop("stata_output result has no output_path to save.", call. = FALSE)
     }
     src_n <- normalizePath(src, winslash = "/", mustWork = FALSE)
@@ -1319,7 +1364,7 @@ save_artifact <- function(
 #' Move a declared transform sink aside before a forced recompute
 #' @keywords internal
 stash_transform_output <- function(path) {
-  if (is.null(path) || !nzchar(as.character(path[[1]] %||% ""))) {
+  if (is.null(path) || !nzchar(as.character(path[[1]] %|na|% ""))) {
     return(NULL)
   }
   path <- as.character(path[[1]])
@@ -1340,7 +1385,7 @@ stash_transform_output <- function(path) {
 #' Drop a partial transform sink after a failed recompute
 #' @keywords internal
 drop_partial_transform_output <- function(path) {
-  if (is.null(path) || !nzchar(as.character(path[[1]] %||% ""))) {
+  if (is.null(path) || !nzchar(as.character(path[[1]] %|na|% ""))) {
     return(invisible(NULL))
   }
   path <- as.character(path[[1]])
@@ -1353,7 +1398,7 @@ drop_partial_transform_output <- function(path) {
 #' Remove a stashed transform sink after a successful recompute
 #' @keywords internal
 drop_stashed_transform_output <- function(stale) {
-  if (is.null(stale) || !nzchar(as.character(stale[[1]] %||% ""))) {
+  if (is.null(stale) || !nzchar(as.character(stale[[1]] %|na|% ""))) {
     return(invisible(NULL))
   }
   unlink(stale, recursive = TRUE, force = TRUE)
@@ -1363,7 +1408,7 @@ drop_stashed_transform_output <- function(stale) {
 #' Write declared .rds/.csv transform outputs atomically
 #' @keywords internal
 persist_transform_output_atomic <- function(prep_obj, out_path, force = FALSE) {
-  if (is.null(out_path) || !nzchar(as.character(out_path[[1]] %||% "")) || is.null(prep_obj)) {
+  if (is.null(out_path) || !nzchar(as.character(out_path[[1]] %|na|% "")) || is.null(prep_obj)) {
     return(invisible(NULL))
   }
   out_path <- as.character(out_path[[1]])

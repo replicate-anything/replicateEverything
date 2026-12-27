@@ -2,11 +2,11 @@
 % Please edit documentation in R/code_tab_setup.R
 \name{declared_engine_requirements}
 \alias{declared_engine_requirements}
-\title{Declared dependency summary for one engine (yaml only — no probe)}
+\title{Declared dependency summary for one engine (yaml only -- no probe)}
 \usage{
 declared_engine_requirements(meta, engine)
 }
 \description{
-Declared dependency summary for one engine (yaml only — no probe)
+Declared dependency summary for one engine (yaml only -- no probe)
 }
 \keyword{internal}

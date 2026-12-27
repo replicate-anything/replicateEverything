@@ -16,6 +16,6 @@ install_package_dependencies(meta, ctx, engines = NULL)
 \description{
 Loads or installs the study package, then installs declared R, Python, and
 Stata dependencies from its \code{replication.yml}. Does not build
-\code{inst/report/outputs/} — use \code{\link[=build_study_outputs]{build_study_outputs()}} for that.
+\code{inst/report/outputs/} -- use \code{\link[=build_study_outputs]{build_study_outputs()}} for that.
 }
 \keyword{internal}

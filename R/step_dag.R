@@ -8,7 +8,7 @@ study_step_graph <- function(steps) {
   parents <- setNames(
     lapply(steps, function(x) {
       if (identical(as.character(x$type), "format")) {
-        p <- as.character(x$parent %||% "")
+        p <- as.character(x$parent %|na|% "")
         if (nzchar(p)) return(p) else return(character(0))
       }
       step_parent_ids(x)
@@ -21,13 +21,13 @@ study_step_graph <- function(steps) {
   )
   labels <- setNames(
     vapply(steps, function(x) {
-      lab <- as.character(x$label %||% x$id)
+      lab <- as.character(x$label %|na|% x$id)
       if (nzchar(lab)) lab else as.character(x$id)
     }, character(1)),
     ids
   )
   descriptions <- setNames(
-    vapply(steps, function(x) as.character(x$description %||% ""), character(1)),
+    vapply(steps, function(x) as.character(x$description %|na|% ""), character(1)),
     ids
   )
   format_children <- setNames(
@@ -35,7 +35,7 @@ study_step_graph <- function(steps) {
       if (!identical(as.character(x$type), "format")) {
         return("")
       }
-      as.character(x$parent %||% "")
+      as.character(x$parent %|na|% "")
     }, character(1)),
     ids
   )
@@ -63,7 +63,7 @@ validate_study_step_graph <- function(graph) {
       }
     }
     if (identical(graph$types[[id]], "format")) {
-      parent <- graph$format_children[[id]] %||% graph$parents[[id]][[1]]
+      parent <- graph$format_children[[id]] %|na|% graph$parents[[id]][[1]]
       if (is.null(parent) || !nzchar(parent)) {
         errors <- c(errors, paste0("Format step '", id, "' must declare parent."))
       } else if (!parent %in% ids) {
@@ -88,7 +88,7 @@ validate_study_step_graph <- function(graph) {
 #' @keywords internal
 step_ancestors <- function(step_id, graph) {
   visited <- character(0)
-  queue <- graph$parents[[step_id]] %||% character(0)
+  queue <- graph$parents[[step_id]] %|na|% character(0)
   out <- character(0)
   while (length(queue) > 0L) {
     node <- queue[[1L]]
@@ -104,7 +104,7 @@ step_ancestors <- function(step_id, graph) {
       next
     }
     out <- c(out, node)
-    queue <- unique(c(graph$parents[[node]] %||% character(0), queue))
+    queue <- unique(c(graph$parents[[node]] %|na|% character(0), queue))
   }
   out
 }
@@ -112,7 +112,7 @@ step_ancestors <- function(step_id, graph) {
 #' Direct analytical parents (excludes format)
 #' @keywords internal
 step_direct_parents <- function(step_id, graph) {
-  graph$parents[[step_id]] %||% character(0)
+  graph$parents[[step_id]] %|na|% character(0)
 }
 
 #' Normalize the given argument
@@ -292,7 +292,7 @@ assert_parents_ready <- function(target_id, graph, ctx, meta, force = FALSE) {
     }
   }
   if (length(missing) > 0L) {
-    study_root <- ctx$local_root %||% NULL
+    study_root <- ctx$local_root %|na|% NULL
     missing_inputs <- tryCatch(
       missing_declared_data_paths(meta, study_root),
       error = function(e) character(0)
@@ -383,9 +383,9 @@ study_dag_components <- function(graph) {
       }
       comp <- c(comp, node)
       children <- analytical[vapply(analytical, function(x) {
-        node %in% (graph$parents[[x]] %||% character(0))
+        node %in% (graph$parents[[x]] %|na|% character(0))
       }, logical(1))]
-      queue <- unique(c(queue, graph$parents[[node]] %||% character(0), children))
+      queue <- unique(c(queue, graph$parents[[node]] %|na|% character(0), children))
     }
     comp <- comp[comp %in% analytical]
     visited <- unique(c(visited, comp))
@@ -402,7 +402,7 @@ study_dag_paths <- function(comp, graph) {
   }
   children <- setNames(vector("list", length(comp)), comp)
   for (id in comp) {
-    for (p in graph$parents[[id]] %||% character(0)) {
+    for (p in graph$parents[[id]] %|na|% character(0)) {
       if (p %in% comp) {
         children[[p]] <- c(children[[p]], id)
       }
@@ -412,7 +412,7 @@ study_dag_paths <- function(comp, graph) {
     children[[id]] <- unique(children[[id]])
   }
   roots <- comp[vapply(comp, function(id) {
-    parents <- graph$parents[[id]] %||% character(0)
+    parents <- graph$parents[[id]] %|na|% character(0)
     length(parents[parents %in% comp]) == 0L
   }, logical(1))]
   sinks <- comp[vapply(comp, function(id) {
@@ -454,11 +454,11 @@ dag_path_node_records <- function(path_ids, graph, steps, produced_outputs) {
   }
   for (id in path_ids) {
     step <- step_by_id[[id]]
-    incomplete <- isTRUE(step$incomplete %||% FALSE)
+    incomplete <- isTRUE(step$incomplete %|na|% FALSE)
     data_tok <- if (incomplete) {
       as.character(
-        step$data_unavailable[[1]] %||% step$data_unavailable %||%
-          step$unavailable_reason[[1]] %||% step$unavailable_reason %||% ""
+        step$data_unavailable[[1]] %|na|% step$data_unavailable %|na|%
+          step$unavailable_reason[[1]] %|na|% step$unavailable_reason %|na|% ""
       )
     } else {
       ""
@@ -468,7 +468,7 @@ dag_path_node_records <- function(path_ids, graph, steps, produced_outputs) {
       data_tok <- ""
     }
     req_eng <- if (incomplete) {
-      as.character(step$requires_engine[[1]] %||% step$requires_engine %||% "")
+      as.character(step$requires_engine[[1]] %|na|% step$requires_engine %|na|% "")
     } else {
       ""
     }
@@ -489,8 +489,8 @@ dag_path_node_records <- function(path_ids, graph, steps, produced_outputs) {
 #' Display label for one DAG node (adds engine tag when labels collide)
 #' @keywords internal
 step_graph_display_label <- function(step_id, graph, steps) {
-  base <- graph$labels[[step_id]] %||% step_id
-  type <- graph$types[[step_id]] %||% ""
+  base <- graph$labels[[step_id]] %|na|% step_id
+  type <- graph$types[[step_id]] %|na|% ""
   if (!type %in% c("table", "figure")) {
     return(as.character(base))
   }
@@ -602,7 +602,7 @@ study_dag_display <- function(meta = NULL, repo = NULL, folder = NULL) {
 #' Last step node on a display path
 #' @keywords internal
 path_sink_step <- function(path) {
-  step_nodes <- path[vapply(path, function(n) identical(n$kind %||% "", "step"), logical(1))]
+  step_nodes <- path[vapply(path, function(n) identical(n$kind %|na|% "", "step"), logical(1))]
   if (length(step_nodes) == 0L) {
     return(NULL)
   }
@@ -630,7 +630,7 @@ study_dag_facets <- function(meta = NULL, repo = NULL, folder = NULL) {
     for (path in comp) {
       sink <- path_sink_step(path)
       key <- if (is.null(sink)) "other" else as.character(sink$id)
-      by_sink[[key]] <- c(by_sink[[key]] %||% list(), list(path))
+      by_sink[[key]] <- c(by_sink[[key]] %|na|% list(), list(path))
     }
     table_paths <- list()
     rest <- list()
@@ -663,7 +663,7 @@ study_dag_facets <- function(meta = NULL, repo = NULL, folder = NULL) {
 #' @keywords internal
 study_dag_for_step <- function(meta, step_id, repo = NULL, folder = NULL) {
   meta <- resolve_study_meta_input(meta, repo = repo, folder = folder)
-  step_id <- trimws(as.character(step_id %||% ""))
+  step_id <- trimws(as.character(step_id %|na|% ""))
   if (!nzchar(step_id)) {
     return(list())
   }

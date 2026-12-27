@@ -247,7 +247,7 @@ ensure_python_dependencies <- function(
     return(invisible(TRUE))
   }
 
-  req_rel <- replication_meta$requirements %||% NULL
+  req_rel <- replication_meta$requirements %|na|% NULL
   req_path <- NULL
   if (!is.null(req_rel) && nzchar(as.character(req_rel))) {
     if (!is.null(ctx)) {
@@ -360,13 +360,13 @@ run_python_replication <- function(rep, ctx, meta = NULL, install_deps = FALSE) 
   py_deps <- python_replication_deps(rep, meta)
   ensure_python_dependencies(
     rep,
-    paper_meta = meta$paper %||% NULL,
+    paper_meta = meta$paper %|na|% NULL,
     ctx = ctx,
     meta = meta,
     install_missing = allow_dependency_install(install_deps)
   )
   python <- find_python_executable(py_deps)
-  code_rel <- as.character(rep$code %||% "")
+  code_rel <- as.character(rep$code %|na|% "")
   if (!nzchar(code_rel)) {
     stop("Python replication ", rep$id, " is missing a code path.", call. = FALSE)
   }

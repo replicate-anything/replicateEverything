@@ -2,7 +2,7 @@ library(shiny)
 library(bslib)
 library(htmltools)
 
-`%||%` <- function(a, b) {
+`%|na|%` <- function(a, b) {
   if (is.null(a) || (length(a) == 1L && is.na(a))) b else a
 }
 
@@ -89,7 +89,7 @@ app_welcome_intro <- function() {
 
 #' JS onclick for the same Shiny input as the Studies table Go button
 go_to_study_onclick <- function(study_key) {
-  key <- trimws(as.character(study_key %||% ""))
+  key <- trimws(as.character(study_key %|na|% ""))
   sprintf(
     "Shiny.setInputValue('go_to_study', '%s', {priority: 'event'}); return false;",
     gsub("'", "\\\\'", key, fixed = TRUE)
@@ -104,7 +104,7 @@ study_go_link_ui <- function(
   title = "Open this study",
   href = "#"
 ) {
-  key <- trimws(as.character(study_key %||% ""))
+  key <- trimws(as.character(study_key %|na|% ""))
   if (!nzchar(key)) {
     return(tags$span(class = class, ...))
   }
@@ -410,7 +410,7 @@ ensure_replicate_everything <- function() {
   ref <- "main"
   local_sha <- tryCatch({
     desc <- utils::packageDescription("replicateEverything")
-    sha <- desc$RemoteSha %||% ""
+    sha <- desc$RemoteSha %|na|% ""
     if (nzchar(sha)) sha else NA_character_
   }, error = function(e) NA_character_)
   remote_sha <- tryCatch({
@@ -424,7 +424,7 @@ ensure_replicate_everything <- function() {
       NA_character_
     } else {
       parsed <- httr::content(resp, as = "parsed", type = "application/json")
-      as.character(parsed$sha %||% NA_character_)
+      as.character(parsed$sha %|na|% NA_character_)
     }
   }, error = function(e) NA_character_)
   if (is.na(remote_sha) || !nzchar(remote_sha)) {
@@ -511,7 +511,7 @@ shiny_live_run_enabled <- function() {
 }
 
 shiny_normalize_live_run_engine <- function(engine = NULL) {
-  eng <- tolower(trimws(as.character(engine[[1]] %||% engine %||% "")))
+  eng <- tolower(trimws(as.character(engine[[1]] %|na|% engine %|na|% "")))
   if (!nzchar(eng) || identical(eng, "dataverse")) {
     return("r")
   }
@@ -556,7 +556,7 @@ shiny_live_run_for_engine <- function(engine = NULL) {
 shiny_live_run_engine_disabled_message <- function(engine = NULL) {
   fn <- shiny_live_run_pkg_fn("shiny_live_run_engine_disabled_message")
   if (is.function(fn)) {
-    return(as.character(fn(engine))[[1]] %||% "")
+    return(as.character(fn(engine))[[1]] %|na|% "")
   }
   eng <- shiny_normalize_live_run_engine(engine)
   label <- switch(
@@ -585,7 +585,7 @@ shiny_live_run_engines_footer_note_ui <- function() {
 shiny_format_live_run_engine_labels <- function(engines) {
   fn <- shiny_live_run_pkg_fn("format_shiny_live_run_engine_labels")
   if (is.function(fn)) {
-    return(as.character(fn(engines))[[1]] %||% "")
+    return(as.character(fn(engines))[[1]] %|na|% "")
   }
   if (!length(engines)) {
     return("")
@@ -746,7 +746,7 @@ git_head_info <- function(start_path) {
 }
 
 short_build_sha <- function(sha) {
-  sha <- as.character(sha[[1]] %||% sha)
+  sha <- as.character(sha[[1]] %|na|% sha)
   if (length(sha) != 1L || is.na(sha) || !nzchar(sha)) {
     return(NA_character_)
   }
@@ -795,7 +795,7 @@ package_build_sha <- function() {
       get("package_bundled_sha", envir = ns)("replicateEverything"),
       error = function(e) NA_character_
     )
-    if (nzchar(sha %||% "")) {
+    if (nzchar(sha %|na|% "")) {
       return(sha)
     }
   }
@@ -805,8 +805,8 @@ package_build_sha <- function() {
       error = function(e) NULL
     )
     if (!is.null(info)) {
-      sha <- info$bundled_sha %||% info$sha
-      if (nzchar(sha %||% "")) {
+      sha <- info$bundled_sha %|na|% info$sha
+      if (nzchar(sha %|na|% "")) {
         return(sha)
       }
     }
@@ -869,8 +869,8 @@ replicate_everything_build_info <- function() {
     namespace_stale = namespace_stale,
     version_stale = version_stale,
     app_bundle_mismatch = isTRUE(
-      nzchar(app_sha %||% "") &&
-        nzchar(package_sha %||% "") &&
+      nzchar(app_sha %|na|% "") &&
+        nzchar(package_sha %|na|% "") &&
         !identical(app_sha, package_sha)
     ),
     app_stale = isTRUE(version_stale || namespace_stale || deploy_lib_stale)
@@ -880,17 +880,17 @@ replicate_everything_build_info <- function() {
 replicate_everything_build_label <- function() {
   info <- replicate_everything_build_info()
   parts <- c(paste0("replicateEverything ", info$version))
-  if (nzchar(info$package_sha %||% "")) {
+  if (nzchar(info$package_sha %|na|% "")) {
     sha_label <- info$package_sha
     if (isTRUE(info$dirty)) {
       sha_label <- paste0(sha_label, "+")
     }
     parts <- c(parts, paste0("pkg ", sha_label))
   }
-  if (nzchar(info$app_sha %||% "")) {
+  if (nzchar(info$app_sha %|na|% "")) {
     parts <- c(parts, paste0("app ", info$app_sha))
   }
-  if (nzchar(info$library_path %||% "")) {
+  if (nzchar(info$library_path %|na|% "")) {
     parts <- c(parts, paste0("lib ", info$library_path))
   }
   if (!is.null(info$branch) && nzchar(info$branch) && !identical(info$branch, "HEAD")) {
@@ -916,8 +916,8 @@ shiny_app_stale_footer_note <- function(info = replicate_everything_build_info()
       return(tryCatch(
         get("format_shiny_deploy_stale_note", envir = ns)(
           version_stale = info$version_stale,
-          deploy_version = info$deploy_version %||% "",
-          installed_version = info$version %||% "",
+          deploy_version = info$deploy_version %|na|% "",
+          installed_version = info$version %|na|% "",
           deploy_lib_stale = info$deploy_lib_stale,
           namespace_stale = info$namespace_stale
         ),
@@ -927,8 +927,8 @@ shiny_app_stale_footer_note <- function(info = replicate_everything_build_info()
   }
   # Inline fallback for workers whose installed package predates the helper.
   notes <- character()
-  deploy_version <- as.character(info$deploy_version %||% "")
-  installed_version <- as.character(info$version %||% "")
+  deploy_version <- as.character(info$deploy_version %|na|% "")
+  installed_version <- as.character(info$version %|na|% "")
   if (isTRUE(info$version_stale) && nzchar(deploy_version) && nzchar(installed_version) &&
       !identical(deploy_version, installed_version)) {
     notes <- c(
@@ -973,7 +973,7 @@ shiny_auto_update_banner_ui <- function() {
     return(NULL)
   }
   if (isTRUE(status$updated) || isTRUE(status$refresh_needed)) {
-    detail <- status$message %||% paste0(
+    detail <- status$message %|na|% paste0(
       "replicateEverything was updated from GitHub. ",
       "Please refresh this page (restart Shiny workers if needed)."
     )
@@ -983,7 +983,7 @@ shiny_auto_update_banner_ui <- function() {
       detail
     ))
   }
-  if (nzchar(status$warning %||% "")) {
+  if (nzchar(status$warning %|na|% "")) {
     return(tags$div(
       class = "alert alert-warning py-2 px-3 mb-0 rounded-0 border-0 border-bottom",
       tags$strong("Version check. "),
@@ -1131,7 +1131,7 @@ maintainer_hint <- function(...) {
     for (eng in c("r", "python", "stata")) {
       block <- audit$dependencies[[eng]]
       if (is.null(block)) next
-      missing <- block$missing %||% character(0)
+      missing <- block$missing %|na|% character(0)
       if (length(missing) == 0L || isTRUE(block$ok)) next
       label <- switch(eng, r = "R", python = "Python", stata = "Stata", eng)
       lines <- c(lines, paste0(label, " missing: ", paste(missing, collapse = ", ")))
@@ -1159,7 +1159,7 @@ maintainer_hint <- function(...) {
 resolve_study_doi_input <- function(doi_input, from_registry = FALSE) {
   doi_input <- tryCatch(
     replicate_fn("unwrap_quoted_study_input", doi_input),
-    error = function(e) trimws(as.character(doi_input %||% ""))
+    error = function(e) trimws(as.character(doi_input %|na|% ""))
   )
   allow_local <- tryCatch(
     replicate_fn("shiny_allow_local_study_paths"),
@@ -1197,7 +1197,7 @@ doi_resolved_url <- function(doi, paper = NULL) {
     # Drop GitHub study_url values that may have leaked into article_url.
     for (field in c("article_url", "landing_url", "publisher_url", "study_url")) {
       if (is.null(paper[[field]])) next
-      val <- trimws(as.character(paper[[field]][[1]] %||% paper[[field]]))
+      val <- trimws(as.character(paper[[field]][[1]] %|na|% paper[[field]]))
       if (nzchar(val) && grepl("github\\.com", val, ignore.case = TRUE)) {
         paper[[field]] <- NULL
       }
@@ -1266,18 +1266,18 @@ is_table_replication <- function(type) {
 }
 
 is_step_replication <- function(type) {
-  type <- tolower(as.character(type %||% ""))
+  type <- tolower(as.character(type %|na|% ""))
   type %in% c("step", "prep", "pipeline", "transform")
 }
 
 entry_engine <- function(x) {
-  eng <- tolower(as.character(x$engine %||% ""))
+  eng <- tolower(as.character(x$engine %|na|% ""))
   if (identical(eng, "stata")) return("stata")
   if (identical(eng, "python") || identical(eng, "py")) return("python")
   if (identical(eng, "r") || identical(eng, "dataverse")) return("r")
   if (eng %in% c("mathematica", "wolfram", "wolframscript")) return("mathematica")
-  id <- as.character(x$id %||% "")
-  code <- as.character(x$code %||% "")
+  id <- as.character(x$id %|na|% "")
+  code <- as.character(x$code %|na|% "")
   if (grepl("_stata$", id, ignore.case = TRUE) || grepl("\\.do$", code, ignore.case = TRUE)) {
     return("stata")
   }
@@ -1295,7 +1295,7 @@ prep_step_title <- function(prep_df, step_id) {
   if (nrow(match) == 0) {
     return(NULL)
   }
-  match$label_full[[1]] %||% match$label[[1]]
+  match$label_full[[1]] %|na|% match$label[[1]]
 }
 
 prep_step_entry <- function(prep_steps, step_id) {
@@ -1356,7 +1356,7 @@ is_live_source <- function(source) {
 }
 
 replication_source_label <- function(source, title) {
-  title <- trimws(as.character(title %||% ""))
+  title <- trimws(as.character(title %|na|% ""))
   if (!nzchar(title)) {
     title <- "this item"
   }
@@ -1413,8 +1413,8 @@ selected_replication_title <- function(state) {
   }
   coalesce_chr(
     replication_stub_label(
-      state$selected_type %||% "table",
-      state$selected_replication %||% ""
+      state$selected_type %|na|% "table",
+      state$selected_replication %|na|% ""
     ),
     state$selected_replication,
     "this item"
@@ -1477,7 +1477,7 @@ study_materials_summary_ui <- function(
   if (is.null(info)) {
     return(NULL)
   }
-  translation_notes <- as.character(translation_notes %||% character(0))
+  translation_notes <- as.character(translation_notes %|na|% character(0))
   translation_notes <- translation_notes[nzchar(trimws(translation_notes))]
   tags$p(
     class = "mb-0",
@@ -1639,7 +1639,7 @@ load_studies_session_data <- function() {
   )
   # DOIs are already normalized when the cache is built; only normalize if needed.
   if (!is.null(index) && "doi" %in% names(index)) {
-    raw <- as.character(index$doi %||% "")
+    raw <- as.character(index$doi %|na|% "")
     needs <- nzchar(raw) & !grepl("^10\\.", raw)
     if (any(needs)) {
       index$doi[needs] <- vapply(raw[needs], function(d) {
@@ -1728,8 +1728,8 @@ shiny_studies_collection_choices_global <- c("All studies" = ALL_STUDIES_COLLECT
 if (!is.null(.shiny_studies_preload) && !is.null(.shiny_studies_preload$cache)) {
   shiny_studies_cache_global <- .shiny_studies_preload$cache
   registry_index <- .shiny_studies_preload$index
-  shiny_studies_select_choices_global <- .shiny_studies_preload$select_choices %||% character(0)
-  shiny_studies_collection_choices_global <- .shiny_studies_preload$collection_choices %||%
+  shiny_studies_select_choices_global <- .shiny_studies_preload$select_choices %|na|% character(0)
+  shiny_studies_collection_choices_global <- .shiny_studies_preload$collection_choices %|na|%
     c("All studies" = ALL_STUDIES_COLLECTION)
 }
 .registry_audit_summary_preload <- tryCatch(
@@ -1774,16 +1774,16 @@ study_audit_dep_line <- function(engine, dep) {
     "Missing"
   }
   detail <- character(0)
-  if (identical(engine, "r") && length(dep$required %||% character(0)) > 0L) {
+  if (identical(engine, "r") && length(dep$required %|na|% character(0)) > 0L) {
     detail <- c(detail, paste(dep$required, collapse = ", "))
   }
-  if (identical(engine, "stata") && nzchar(dep$probe %||% "")) {
+  if (identical(engine, "stata") && nzchar(dep$probe %|na|% "")) {
     detail <- c(detail, paste0("probe: ", dep$probe))
   }
-  if (identical(engine, "python") && length(dep$required %||% character(0)) > 0L) {
+  if (identical(engine, "python") && length(dep$required %|na|% character(0)) > 0L) {
     detail <- c(detail, paste(dep$required, collapse = ", "))
   }
-  missing <- dep$missing %||% character(0)
+  missing <- dep$missing %|na|% character(0)
   if (length(missing) > 0L) {
     detail <- c(detail, paste0("missing: ", paste(missing, collapse = ", ")))
   }
@@ -1808,9 +1808,9 @@ study_audit_ui <- function(audit, compact = FALSE) {
     ))
   }
 
-  engines <- audit$languages %||% audit$engines %||% character(0)
-  deps <- audit$dependencies %||% list()
-  reg <- audit$registry_audit %||% list()
+  engines <- audit$languages %|na|% audit$engines %|na|% character(0)
+  deps <- audit$dependencies %|na|% list()
+  reg <- audit$registry_audit %|na|% list()
 
   engine_label <- if (length(engines) == 0L) {
     "none declared"
@@ -1831,10 +1831,10 @@ study_audit_ui <- function(audit, compact = FALSE) {
       "Registry audit: this study was not in the latest audit snapshot."
     )
   } else {
-    reg_ok <- (reg$failed %||% 0L) == 0L
-    n_skip <- as.integer(reg$skipped %||% 0L)
+    reg_ok <- (reg$failed %|na|% 0L) == 0L
+    n_skip <- as.integer(reg$skipped %|na|% 0L)
     reg_class <- if (reg_ok) "study-audit-ok" else "study-audit-fail"
-    checked <- trimws(as.character(reg$last_checked_at %||% reg$finished_at %||% ""))
+    checked <- trimws(as.character(reg$last_checked_at %|na|% reg$finished_at %|na|% ""))
     tagList(
       tags$p(
         class = "study-audit-row mb-1",
@@ -1843,8 +1843,8 @@ study_audit_ui <- function(audit, compact = FALSE) {
           sprintf(
             "Registry audit%s: %d / %d passed%s",
             if (nzchar(checked)) paste0(" (last checked ", checked, ")") else "",
-            reg$passed %||% 0L,
-            reg$total %||% 0L,
+            reg$passed %|na|% 0L,
+            reg$total %|na|% 0L,
             if (n_skip > 0L) sprintf(" (%d skipped)", n_skip) else ""
           )
         )
@@ -1854,9 +1854,9 @@ study_audit_ui <- function(audit, compact = FALSE) {
           class = "study-audit-failures small mb-0",
           lapply(seq_len(min(6L, nrow(reg$failures))), function(i) {
             row <- reg$failures[i, , drop = FALSE]
-            label <- row$object_label %||% row$object %||% "?"
-            eng <- row$engine %||% "?"
-            snippet <- trimws(as.character(row$error_snippet %||% ""))
+            label <- row$object_label %|na|% row$object %|na|% "?"
+            eng <- row$engine %|na|% "?"
+            snippet <- trimws(as.character(row$error_snippet %|na|% ""))
             if (nchar(snippet) > 80L) {
               snippet <- paste0(substr(snippet, 1L, 77L), "...")
             }
@@ -1875,9 +1875,9 @@ study_audit_ui <- function(audit, compact = FALSE) {
           class = "study-audit-skips small mb-0",
           lapply(seq_len(min(6L, nrow(reg$skips))), function(i) {
             row <- reg$skips[i, , drop = FALSE]
-            label <- row$object_label %||% row$object %||% "?"
-            eng <- row$engine %||% "?"
-            snippet <- trimws(as.character(row$error_snippet %||% ""))
+            label <- row$object_label %|na|% row$object %|na|% "?"
+            eng <- row$engine %|na|% "?"
+            snippet <- trimws(as.character(row$error_snippet %|na|% ""))
             if (nchar(snippet) > 80L) {
               snippet <- paste0(substr(snippet, 1L, 77L), "...")
             }
@@ -1920,7 +1920,7 @@ study_audit_ui <- function(audit, compact = FALSE) {
     )
   )
 
-  py_exe <- audit$dependencies$python$python %||% NULL
+  py_exe <- audit$dependencies$python$python %|na|% NULL
   py_note <- if (!is.null(py_exe) && nzchar(py_exe)) {
     tags$p(
       class = "study-audit-row mb-0 text-muted",
@@ -1960,7 +1960,7 @@ study_audit_ui <- function(audit, compact = FALSE) {
 
 dependency_hint_modal <- function(session, doi, audit = NULL, title = "Missing dependencies") {
   # Prefer stable package-level message from check_study_compatibility().
-  hint <- as.character(audit$message %||% audit$error %||% "")
+  hint <- as.character(audit$message %|na|% audit$error %|na|% "")
   if (!nzchar(hint)) {
     hint <- tryCatch(
       maintainer_hint(
@@ -1986,7 +1986,7 @@ dependency_hint_modal <- function(session, doi, audit = NULL, title = "Missing d
 }
 
 partial_replication_modal <- function(message, engines = character(0), data_unavailable = character(0)) {
-  msg <- trimws(as.character(message %||% ""))
+  msg <- trimws(as.character(message %|na|% ""))
   if (!nzchar(msg)) {
     return(invisible(FALSE))
   }
@@ -2019,11 +2019,11 @@ partial_replication_modal <- function(message, engines = character(0), data_unav
 #' Modal for a single data-unavailable / proprietary step (padlock click)
 #' @deprecated Prefer title-tooltip on the padlock; kept for rare call sites.
 data_unavailable_step_modal <- function(message, data_token = "") {
-  msg <- trimws(as.character(message %||% ""))
+  msg <- trimws(as.character(message %|na|% ""))
   if (!nzchar(msg)) {
     msg <- "This output is unavailable because required data are not included in the public deposit."
   }
-  tok <- tolower(trimws(as.character(data_token %||% "")))
+  tok <- tolower(trimws(as.character(data_token %|na|% "")))
   title_bit <- if (nzchar(tok)) {
     paste0("Data not available (", tok, ")")
   } else {
@@ -2048,8 +2048,8 @@ data_unavailable_step_modal <- function(message, data_token = "") {
 
 #' Run-slot control: padlock selects step and opens Code
 run_unavailable_padlock_button <- function(step_key, message, data_token = "") {
-  msg <- trimws(as.character(message %||% ""))
-  tok <- tolower(trimws(as.character(data_token %||% "")))
+  msg <- trimws(as.character(message %|na|% ""))
+  tok <- tolower(trimws(as.character(data_token %|na|% "")))
   title <- if (nzchar(msg)) {
     msg
   } else if (nzchar(tok)) {
@@ -2073,11 +2073,11 @@ run_unavailable_padlock_button <- function(step_key, message, data_token = "") {
 #' Modal for a missing-engine / not-reproducible step (tool click)
 #' @deprecated Prefer title-tooltip on the tool icon; kept for rare call sites.
 engine_gap_step_modal <- function(message, engine = "") {
-  msg <- trimws(as.character(message %||% ""))
+  msg <- trimws(as.character(message %|na|% ""))
   if (!nzchar(msg)) {
     msg <- "This output cannot be replicated because a required system engine is not available."
   }
-  eng <- trimws(as.character(engine %||% ""))
+  eng <- trimws(as.character(engine %|na|% ""))
   title_bit <- if (nzchar(eng)) {
     paste0("Missing engine (", eng, ")")
   } else {
@@ -2102,8 +2102,8 @@ engine_gap_step_modal <- function(message, engine = "") {
 
 #' Run-slot control: missing-engine tool icon selects step and opens Code
 run_unavailable_hammer_button <- function(step_key, message, engine = "") {
-  msg <- trimws(as.character(message %||% ""))
-  eng <- trimws(as.character(engine %||% ""))
+  msg <- trimws(as.character(message %|na|% ""))
+  eng <- trimws(as.character(engine %|na|% ""))
   title <- if (nzchar(msg)) {
     msg
   } else if (nzchar(eng)) {
@@ -2137,12 +2137,12 @@ registry_health_bar_ui <- function(summary) {
   )
   if (is.null(counts)) {
     counts <- c(
-      replicating = as.integer(summary$success %||% 0L),
-      timed_out = as.integer(summary$timed_out %||% 0L),
-      substantive_fail = as.integer(summary$substantive_failed %||% 0L),
-      missing_engine = as.integer(summary$missing_engine %||% 0L),
+      replicating = as.integer(summary$success %|na|% 0L),
+      timed_out = as.integer(summary$timed_out %|na|% 0L),
+      substantive_fail = as.integer(summary$substantive_failed %|na|% 0L),
+      missing_engine = as.integer(summary$missing_engine %|na|% 0L),
       other = 0L,
-      total = as.integer(summary$runs %||% 0L)
+      total = as.integer(summary$runs %|na|% 0L)
     )
   }
   # `counts` may come from an older/newer installed replicateEverything (via
@@ -2179,8 +2179,8 @@ registry_health_bar_ui <- function(summary) {
   # Normalize widths to 100% of classified rows (usually == total).
   denom <- max(sum(segs), total)
   finished <- tryCatch(
-    replicate_fn("format_audit_ui_date", summary$finished_at %||% ""),
-    error = function(e) as.character(summary$finished_at %||% "")
+    replicate_fn("format_audit_ui_date", summary$finished_at %|na|% ""),
+    error = function(e) as.character(summary$finished_at %|na|% "")
   )
   seg_meta <- list(
     replicating = list(class = "registry-health-ok", label = "replicating"),
@@ -2276,9 +2276,9 @@ nice_doi_choices <- function(index_df) {
     labels <- vapply(seq_len(nrow(idx)), function(i) {
       row <- idx[i, , drop = FALSE]
       author <- format_author_label(row$authors[[1]])
-      year <- row$year[[1]] %||% ""
+      year <- row$year[[1]] %|na|% ""
       if (is.na(year)) year <- ""
-      title_snip <- truncate_label(row$title[[1]] %||% "", 16L)
+      title_snip <- truncate_label(row$title[[1]] %|na|% "", 16L)
       paste0(
         author,
         if (nzchar(as.character(year))) paste0(" (", year, ")") else "",
@@ -2288,17 +2288,17 @@ nice_doi_choices <- function(index_df) {
     values <- if ("doi" %in% names(idx) && any(nzchar(idx$doi))) {
       vapply(seq_len(nrow(idx)), function(i) {
         row <- idx[i, , drop = FALSE]
-        doi_val <- as.character(row$doi[[1]] %||% "")
+        doi_val <- as.character(row$doi[[1]] %|na|% "")
         if (nzchar(doi_val)) {
           return(tryCatch(
             replicate_fn("normalize_doi", doi_val),
             error = function(e) doi_val
           ))
         }
-        as.character(row$handle[[1]] %||% row$folder[[1]] %||% "")
+        as.character(row$handle[[1]] %|na|% row$folder[[1]] %|na|% "")
       }, character(1))
     } else {
-      as.character(idx$handle %||% idx$folder)
+      as.character(idx$handle %|na|% idx$folder)
     }
     ord <- order(
       vapply(idx$authors, first_author_family, character(1)),
@@ -2307,10 +2307,10 @@ nice_doi_choices <- function(index_df) {
     )
     list(values = values[ord], labels = labels[ord])
   }
-  with_doi <- index_df[nzchar(as.character(index_df$doi %||% "")), , drop = FALSE]
+  with_doi <- index_df[nzchar(as.character(index_df$doi %|na|% "")), , drop = FALSE]
   handle_only <- index_df[
-    !nzchar(as.character(index_df$doi %||% "")) &
-      nzchar(as.character(index_df$handle %||% "")),
+    !nzchar(as.character(index_df$doi %|na|% "")) &
+      nzchar(as.character(index_df$handle %|na|% "")),
     ,
     drop = FALSE
   ]
@@ -2348,7 +2348,7 @@ local_study_select_choice <- function() {
   )
   title <- NULL
   if (!is.null(meta) && !is.null(meta$paper)) {
-    title <- trimws(as.character(meta$paper$title %||% meta$paper$study_handle %||% "")[[1]])
+    title <- trimws(as.character(meta$paper$title %|na|% meta$paper$study_handle %|na|% "")[[1]])
   }
   suffix <- if (!is.null(title) && nzchar(title)) truncate_label(title, 40L) else basename(local_root)
   stats::setNames("local", paste0("\U0001f4c2 Local study (this folder): ", suffix))
@@ -2543,7 +2543,7 @@ engine_icon_long_run <- function() {
 
 #' Decorative mark beside Run when audit timed out (long live run)
 run_long_run_mark <- function(title) {
-  msg <- trimws(as.character(title %||% ""))
+  msg <- trimws(as.character(title %|na|% ""))
   if (!nzchar(msg)) {
     msg <- "This step may take a long time to Run."
   }
@@ -2697,9 +2697,9 @@ related_icon_downstream <- function() {
 #' One Related-column icon link (upstream or downstream)
 related_study_icon_link <- function(item, direction = c("upstream", "downstream")) {
   direction <- match.arg(direction)
-  label <- as.character(item$label %||% item$key %||% "Related study")
-  key <- trimws(as.character(item$key %||% ""))
-  href <- trimws(as.character(item$href %||% ""))
+  label <- as.character(item$label %|na|% item$key %|na|% "Related study")
+  key <- trimws(as.character(item$key %|na|% ""))
+  href <- trimws(as.character(item$href %|na|% ""))
   icon <- if (identical(direction, "upstream")) {
     related_icon_upstream()
   } else {
@@ -2731,8 +2731,8 @@ study_related_icons_display <- function(row, index_df = NULL) {
   related <- tryCatch(
     replicate_fn("related_studies_for_index_row", row, index = index_df),
     error = function(e) {
-      up_keys <- as.character(row$related_upstream[[1]] %||% row$related_upstream %||% "")
-      down_keys <- as.character(row$related_downstream[[1]] %||% row$related_downstream %||% "")
+      up_keys <- as.character(row$related_upstream[[1]] %|na|% row$related_upstream %|na|% "")
+      down_keys <- as.character(row$related_downstream[[1]] %|na|% row$related_downstream %|na|% "")
       list(
         upstream = if (nzchar(trimws(up_keys))) {
           lapply(strsplit(up_keys, "|", fixed = TRUE)[[1]], function(k) {
@@ -2751,8 +2751,8 @@ study_related_icons_display <- function(row, index_df = NULL) {
       )
     }
   )
-  up <- related$upstream %||% list()
-  down <- related$downstream %||% list()
+  up <- related$upstream %|na|% list()
+  down <- related$downstream %|na|% list()
   if (!length(up) && !length(down)) {
     return(NULL)
   }
@@ -2895,7 +2895,7 @@ source_repo_icon_other <- function() {
 
 source_repository_icon_for_kind <- function(kind) {
   switch(
-    as.character(kind %||% "other"),
+    as.character(kind %|na|% "other"),
     dataverse = source_repo_icon_dataverse(),
     osf = source_repo_icon_osf(),
     worldbank = source_repo_icon_worldbank(),
@@ -2913,11 +2913,11 @@ source_repository_icon_ui <- function(
   kind = NULL,
   class = "engine-badge source-repo-badge"
 ) {
-  src <- trimws(as.character(source_repository %||% ""))
+  src <- trimws(as.character(source_repository %|na|% ""))
   if (!nzchar(src)) {
     return(NULL)
   }
-  kind_val <- trimws(as.character(kind %||% ""))
+  kind_val <- trimws(as.character(kind %|na|% ""))
   if (!nzchar(kind_val)) {
     kind_val <- tryCatch(
       replicate_fn("source_repository_kind", src),
@@ -2979,7 +2979,7 @@ source_repository_icons_ui <- function(
     return(NULL)
   }
   kind_vec <- shiny_normalize_source_repositories(kinds)
-  if (!length(kind_vec) && length(kind) == 1L && nzchar(trimws(as.character(kind %||% "")))) {
+  if (!length(kind_vec) && length(kind) == 1L && nzchar(trimws(as.character(kind %|na|% "")))) {
     kind_vec <- rep(trimws(as.character(kind)), length(srcs))
   }
   icons <- lapply(seq_along(srcs), function(i) {
@@ -3058,7 +3058,7 @@ source_repository_details_ui <- function(
 }
 
 study_repo_url_for_row <- function(row) {
-  slug <- if ("repo" %in% names(row)) as.character(row$repo[[1]] %||% "") else ""
+  slug <- if ("repo" %in% names(row)) as.character(row$repo[[1]] %|na|% "") else ""
   if (length(slug) != 1L || is.na(slug) || !nzchar(slug)) {
     return(NA_character_)
   }
@@ -3101,7 +3101,7 @@ study_engine_availability <- function(reps) {
       error = function(e) NULL
     )
     if (is.null(req)) {
-      raw <- tolower(as.character(x$requires_engine[[1]] %||% x$requires_engine %||% ""))
+      raw <- tolower(as.character(x$requires_engine[[1]] %|na|% x$requires_engine %|na|% ""))
       if (raw %in% c("mathematica", "wolfram", "wolframscript")) {
         req <- "Mathematica"
       }
@@ -3114,7 +3114,7 @@ study_engine_availability <- function(reps) {
 }
 
 parse_languages_engine_flags <- function(langs) {
-  parts <- tolower(strsplit(as.character(langs %||% ""), "[|;]")[[1]])
+  parts <- tolower(strsplit(as.character(langs %|na|% ""), "[|;]")[[1]])
   parts <- trimws(parts)
   parts <- parts[nzchar(parts)]
   list(
@@ -3132,11 +3132,11 @@ study_engine_availability_for_row <- function(row, repo = DEFAULT_REGISTRY_REPO)
 
 #' Engines + padlock/hammer from registry-baked index / cache row (no yaml fetch)
 study_row_chrome_for_row <- function(row, repo = DEFAULT_REGISTRY_REPO) {
-  langs <- row$languages[[1]] %||% ""
+  langs <- row$languages[[1]] %|na|% ""
   flags <- parse_languages_engine_flags(langs)
   gaps <- list(
-    data_unavailable = isTRUE(row$data_unavailable[[1]] %||% row$data_unavailable),
-    missing_engine = isTRUE(row$missing_engine[[1]] %||% row$missing_engine) ||
+    data_unavailable = isTRUE(row$data_unavailable[[1]] %|na|% row$data_unavailable),
+    missing_engine = isTRUE(row$missing_engine[[1]] %|na|% row$missing_engine) ||
       isTRUE(flags$mathematica)
   )
   if (!any(unlist(flags))) {
@@ -3147,10 +3147,10 @@ study_row_chrome_for_row <- function(row, repo = DEFAULT_REGISTRY_REPO) {
 
 #' Engines + gaps from a shiny_studies.json record
 study_chrome_from_cache_record <- function(rec) {
-  engines <- rec$engines %||% list(
+  engines <- rec$engines %|na|% list(
     r = FALSE, stata = FALSE, python = FALSE, mathematica = FALSE
   )
-  notes <- rec$notes %||% list(data_unavailable = FALSE, missing_engine = FALSE)
+  notes <- rec$notes %|na|% list(data_unavailable = FALSE, missing_engine = FALSE)
   if (!any(unlist(engines))) {
     engines <- list(r = TRUE, stata = FALSE, python = FALSE, mathematica = FALSE)
   }
@@ -3170,8 +3170,8 @@ study_chrome_from_cache_record <- function(rec) {
 
 #' Related icons from precomputed cache related_* records
 study_related_icons_from_cache_record <- function(rec) {
-  up <- rec$related_upstream %||% list()
-  down <- rec$related_downstream %||% list()
+  up <- rec$related_upstream %|na|% list()
+  down <- rec$related_downstream %|na|% list()
   tagList(
     lapply(up, function(item) related_study_icon_link(item, "upstream")),
     lapply(down, function(item) related_study_icon_link(item, "downstream"))
@@ -3180,7 +3180,7 @@ study_related_icons_from_cache_record <- function(rec) {
 
 entry_requires_engine_token <- function(x) {
   raw <- tolower(trimws(as.character(
-    x$requires_engine[[1]] %||% x$requires_engine %||% ""
+    x$requires_engine[[1]] %|na|% x$requires_engine %|na|% ""
   )))
   if (nzchar(raw)) {
     return(raw)
@@ -3197,8 +3197,8 @@ entry_requires_engine_token <- function(x) {
 
 entry_data_unavailable_token <- function(x) {
   raw <- tryCatch({
-    x$data_unavailable[[1]] %||% x$data_unavailable %||%
-      x$unavailable_reason[[1]] %||% x$unavailable_reason %||% ""
+    x$data_unavailable[[1]] %|na|% x$data_unavailable %|na|%
+      x$unavailable_reason[[1]] %|na|% x$unavailable_reason %|na|% ""
   }, error = function(e) "")
   raw <- tolower(trimws(as.character(raw)))
   if (nzchar(raw) && !raw %in% c("false", "no", "0", "na", "null", "none")) {
@@ -3215,7 +3215,7 @@ entry_data_unavailable_token <- function(x) {
 }
 
 parse_index_collections <- function(row) {
-  raw <- row$collections[[1]] %||% ""
+  raw <- row$collections[[1]] %|na|% ""
   if (!nzchar(raw)) {
     return(character(0))
   }
@@ -3363,8 +3363,8 @@ studies_symbols_legend_ui <- function() {
 }
 
 maintainer_link_ui <- function(row) {
-  name <- trimws(as.character(row$maintainer_name[[1]] %||% ""))
-  email <- trimws(as.character(row$maintainer_email[[1]] %||% ""))
+  name <- trimws(as.character(row$maintainer_name[[1]] %|na|% ""))
+  email <- trimws(as.character(row$maintainer_email[[1]] %|na|% ""))
   if (!nzchar(name) && !nzchar(email)) {
     return(NULL)
   }
@@ -3404,7 +3404,7 @@ filter_index_by_collection <- function(index_df, collection = "") {
   if (is.null(index_df) || nrow(index_df) == 0) {
     return(index_df)
   }
-  collection <- trimws(as.character(collection %||% ""))
+  collection <- trimws(as.character(collection %|na|% ""))
   if (!nzchar(collection) || identical(collection, ALL_STUDIES_COLLECTION)) {
     return(index_df)
   }
@@ -3416,7 +3416,7 @@ filter_index_by_collection <- function(index_df, collection = "") {
 
 #' Prefer registry handle/folder (URL-safe: `_` not `/`) for share / deep links.
 shiny_deep_link_study_key <- function(key, index_df = registry_index) {
-  key <- trimws(as.character(key %||% ""))
+  key <- trimws(as.character(key %|na|% ""))
   if (!nzchar(key)) {
     return("")
   }
@@ -3428,7 +3428,7 @@ shiny_deep_link_study_key <- function(key, index_df = registry_index) {
         error = function(err) NULL
       )
       if (!is.null(row) && nrow(row) > 0L) {
-        handle <- trimws(as.character(row$handle[[1]] %||% row$folder[[1]] %||% ""))
+        handle <- trimws(as.character(row$handle[[1]] %|na|% row$folder[[1]] %|na|% ""))
         if (nzchar(handle) && !grepl("/", handle, fixed = TRUE)) {
           return(handle)
         }
@@ -3564,7 +3564,7 @@ audit_status_cross_icon_svg <- function() {
 
 #' Human label for engine token in audit tooltips / badge titles
 exhibit_audit_engine_label <- function(engine = NULL) {
-  eng <- tolower(trimws(as.character(engine %||% "")))
+  eng <- tolower(trimws(as.character(engine %|na|% "")))
   if (!nzchar(eng)) {
     return("")
   }
@@ -3665,7 +3665,7 @@ exhibit_audit_bool_mark <- function(
 
 #' Runtime mark for exhibit-row audit timing
 exhibit_audit_runtime_mark <- function(audit, engine = NULL) {
-  label <- trimws(as.character(audit$runtime_label %||% ""))
+  label <- trimws(as.character(audit$runtime_label %|na|% ""))
   timed_out <- isTRUE(audit$timed_out)
   if (!nzchar(label) && !timed_out) {
     return(tags$span(
@@ -3697,7 +3697,7 @@ exhibit_audit_runtime_mark <- function(audit, engine = NULL) {
 #' Status follows the currently selected engine's TOC/audit entry (not an
 #' AND across bilingual siblings).
 exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL, doi = NULL) {
-  if (is.null(engine) || !nzchar(as.character(engine %||% ""))) {
+  if (is.null(engine) || !nzchar(as.character(engine %|na|% ""))) {
     engine <- tryCatch(entry_engine(entry), error = function(e) NULL)
   }
   audit <- tryCatch(
@@ -3714,13 +3714,13 @@ exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL, doi = NULL)
     }
   )
   last_checked <- ""
-  if (!is.null(doi) && nzchar(as.character(doi[[1]] %||% ""))) {
+  if (!is.null(doi) && nzchar(as.character(doi[[1]] %|na|% ""))) {
     last_checked <- tryCatch(
       {
         stamp <- replicate_fn(
           "registry_job_last_checked_at",
           doi = doi,
-          object = entry$id %||% entry$object %||% NULL,
+          object = entry$id %|na|% entry$object %|na|% NULL,
           engine = engine
         )
         replicate_fn("format_audit_ui_date", stamp)
@@ -3775,16 +3775,16 @@ study_dag_chain_ui <- function(path) {
   }
   nodes <- lapply(seq_along(path), function(i) {
     node <- path[[i]]
-    label <- as.character(node$label %||% node$id)
+    label <- as.character(node$label %|na|% node$id)
     short <- if (nchar(label) > 28L) {
       paste0(substr(label, 1L, 26L), "...")
     } else {
       label
     }
-    desc <- trimws(as.character(node$description %||% ""))
-    incomplete <- isTRUE(node$incomplete %||% FALSE)
-    data_tok <- tolower(trimws(as.character(node$data_unavailable %||% "")))
-    tip <- if (identical(node$kind %||% "", "data")) {
+    desc <- trimws(as.character(node$description %|na|% ""))
+    incomplete <- isTRUE(node$incomplete %|na|% FALSE)
+    data_tok <- tolower(trimws(as.character(node$data_unavailable %|na|% "")))
+    tip <- if (identical(node$kind %|na|% "", "data")) {
       if (nzchar(desc)) {
         paste0("Raw data\n", desc)
       } else {
@@ -3801,7 +3801,7 @@ study_dag_chain_ui <- function(path) {
     }
     node_class <- paste(
       "study-dag-node",
-      if (identical(node$kind %||% "", "data")) "is-data" else "is-step",
+      if (identical(node$kind %|na|% "", "data")) "is-data" else "is-step",
       if (incomplete && nzchar(data_tok)) "is-data-unavailable" else if (incomplete) "is-incomplete" else ""
     )
     tags$span(class = node_class, title = tip, short)
@@ -4000,9 +4000,9 @@ replication_stub_label <- function(type, id) {
 }
 
 replication_display_label <- function(x) {
-  yaml_label <- x$label %||% NULL
+  yaml_label <- x$label %|na|% NULL
   if (!is.null(yaml_label)) {
-    lab <- trimws(as.character(yaml_label[[1]] %||% yaml_label))
+    lab <- trimws(as.character(yaml_label[[1]] %|na|% yaml_label))
     if (length(lab) == 1L && !is.na(lab) && nzchar(lab)) {
       return(lab)
     }
@@ -4011,11 +4011,11 @@ replication_display_label <- function(x) {
 }
 
 replication_entry_description <- function(x) {
-  desc <- x$description %||% NULL
+  desc <- x$description %|na|% NULL
   if (is.null(desc) || length(desc) == 0L) {
     return("")
   }
-  d <- trimws(as.character(desc[[1]] %||% desc))
+  d <- trimws(as.character(desc[[1]] %|na|% desc))
   if (length(d) != 1L || is.na(d)) {
     return("")
   }
@@ -4030,7 +4030,7 @@ prep_to_df <- function(prep_steps) {
     if (!is.list(x) || is.null(x$id)) {
       return(NULL)
     }
-    label <- as.character(x$label %||% x$id)
+    label <- as.character(x$label %|na|% x$id)
     desc <- replication_entry_description(x)
     label_full <- if (nzchar(desc)) desc else label
     shiny_run <- tryCatch(
@@ -4043,9 +4043,9 @@ prep_to_df <- function(prep_steps) {
       label_full = label_full,
       engine = entry_engine(x),
       type = "transform",
-      incomplete = isTRUE(x$incomplete %||% FALSE),
+      incomplete = isTRUE(x$incomplete %|na|% FALSE),
       shiny_run = shiny_run,
-      blocked_reason = as.character(x$blocked_reason %||% ""),
+      blocked_reason = as.character(x$blocked_reason %|na|% ""),
       requires_engine = entry_requires_engine_token(x),
       data_unavailable = entry_data_unavailable_token(x),
       stringsAsFactors = FALSE
@@ -4059,10 +4059,10 @@ prep_to_df <- function(prep_steps) {
 replications_to_df <- function(reps) {
   if (is.null(reps) || length(reps) == 0) return(NULL)
   reps <- reps[vapply(reps, function(x) {
-    is.list(x) && !is.null(x$id) && nzchar(as.character(x$id[[1]] %||% x$id))
+    is.list(x) && !is.null(x$id) && nzchar(as.character(x$id[[1]] %|na|% x$id))
   }, logical(1))]
   reps <- reps[vapply(reps, function(x) {
-    type <- as.character(x$type %||% "")
+    type <- as.character(x$type %|na|% "")
     # "transform" is included so that split_replication_entries() can promote
     # cross-engine / multi-language path groups into this same grouped/toggle
     # pipeline; ordinary single-engine transform steps stay in prep_to_df().
@@ -4072,8 +4072,8 @@ replications_to_df <- function(reps) {
     # A displayable entry is runnable or has a precomputed display output.
     # Folder studies declare a `code:` path; package-backed studies declare
     # `make:` (an R function) instead. Either, or declared `outputs:`, qualifies.
-    has_code <- nzchar(as.character(x$code %||% ""))
-    has_make <- nzchar(as.character(x$make %||% ""))
+    has_code <- nzchar(as.character(x$code %|na|% ""))
+    has_make <- nzchar(as.character(x$make %|na|% ""))
     has_outputs <- !is.null(x$outputs) && length(x$outputs) > 0L
     has_code || has_make || has_outputs
   }, logical(1))]
@@ -4082,7 +4082,7 @@ replications_to_df <- function(reps) {
   rep_engine <- entry_engine
 
   rep_group <- function(x) {
-    grp <- as.character(x$group %||% "")
+    grp <- as.character(x$group %|na|% "")
     if (nzchar(grp)) return(grp)
     as.character(x$id)
   }
@@ -4159,15 +4159,15 @@ replications_to_df <- function(reps) {
       },
       type = as.character(primary$type),
       family = {
-        fam <- trimws(as.character(primary$family[[1]] %||% primary$family %||% ""))
+        fam <- trimws(as.character(primary$family[[1]] %|na|% primary$family %|na|% ""))
         fam
       },
-      incomplete = isTRUE(primary$incomplete %||% FALSE),
+      incomplete = isTRUE(primary$incomplete %|na|% FALSE),
       shiny_run = tryCatch(
         isTRUE(replicate_fn("step_shiny_run_enabled", primary)),
         error = function(e) TRUE
       ),
-      blocked_reason = as.character(primary$blocked_reason %||% ""),
+      blocked_reason = as.character(primary$blocked_reason %|na|% ""),
       requires_engine = entry_requires_engine_token(primary),
       data_unavailable = entry_data_unavailable_token(primary),
       entries = I(list(group_reps)),
@@ -4188,7 +4188,7 @@ replications_to_df <- function(reps) {
 #' (`replication_row()`) should look it up here instead.
 #' @keywords internal
 group_entry_for_engine <- function(row, engine) {
-  path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+  path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
   if (path_mode) {
     hit <- tryCatch(
       replicate_fn("group_entry_for_path_selector", row, engine),
@@ -4209,10 +4209,10 @@ group_entry_for_engine <- function(row, engine) {
 
 resolve_group_replication_id <- function(row, engine = c("r", "stata", "python", "mathematica")) {
   engine <- match.arg(engine)
-  path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+  path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
   if (path_mode) {
     hit <- group_entry_for_engine(row, engine)
-    if (!is.null(hit) && nzchar(as.character(hit$id %||% ""))) {
+    if (!is.null(hit) && nzchar(as.character(hit$id %|na|% ""))) {
       return(as.character(hit$id))
     }
   }
@@ -4244,12 +4244,12 @@ format_author_label <- function(authors_str) {
 }
 
 paper_author_string <- function(paper) {
-  paper <- paper %||% list()
-  raw <- paper$author %||% paper$authors %||% ""
+  paper <- paper %|na|% list()
+  raw <- paper$author %|na|% paper$authors %|na|% ""
   if (is.list(raw)) {
     raw <- paste(as.character(unlist(raw, use.names = FALSE)), collapse = " and ")
   }
-  trimws(as.character(raw[[1]] %||% raw %||% ""))
+  trimws(as.character(raw[[1]] %|na|% raw %|na|% ""))
 }
 
 format_authors_summary <- function(authors_str) {
@@ -4257,13 +4257,13 @@ format_authors_summary <- function(authors_str) {
 }
 
 truncate_title <- function(title, max_chars = 52) {
-  title <- trimws(title %||% "")
+  title <- trimws(title %|na|% "")
   if (nchar(title) <= max_chars) return(title)
   paste0(substr(title, 1, max_chars - 3), "...")
 }
 
 strip_html_entities <- function(x) {
-  x <- gsub("&amp;", "&", x %||% "", fixed = TRUE)
+  x <- gsub("&amp;", "&", x %|na|% "", fixed = TRUE)
   x <- gsub("&lt;", "<", x, fixed = TRUE)
   x <- gsub("&gt;", ">", x, fixed = TRUE)
   trimws(x)
@@ -4271,21 +4271,21 @@ strip_html_entities <- function(x) {
 
 format_study_citation <- function(row, study_key = NULL) {
   author <- format_author_label(row$authors[[1]])
-  year <- row$year[[1]] %||% ""
+  year <- row$year[[1]] %|na|% ""
   if (length(year) != 1L || is.na(year) || !nzchar(as.character(year))) {
     year <- ""
   } else {
     year <- as.character(year)
   }
   title <- truncate_title(row$title[[1]])
-  doi_raw <- row$doi[[1]] %||% ""
+  doi_raw <- row$doi[[1]] %|na|% ""
   doi <- if (nzchar(doi_raw)) {
     tryCatch(replicate_fn("normalize_doi", doi_raw), error = function(e) doi_raw)
   } else {
     ""
   }
   article_url <- if ("article_url" %in% names(row)) {
-    as.character(row$article_url[[1]] %||% "")
+    as.character(row$article_url[[1]] %|na|% "")
   } else {
     ""
   }
@@ -4327,7 +4327,7 @@ format_study_citation <- function(row, study_key = NULL) {
     journal_em
   }
   doi_bit <- if (nzchar(doi)) {
-    tagList(" ", doi_link_ui(doi_raw %||% doi, paper = paper_link))
+    tagList(" ", doi_link_ui(doi_raw %|na|% doi, paper = paper_link))
   } else if (!is.null(paper_url) && nzchar(paper_url) && nzchar(article_url)) {
     tagList(
       " ",
@@ -4347,7 +4347,7 @@ format_study_citation <- function(row, study_key = NULL) {
   } else {
     sprintf('%s "%s"', author, title)
   }
-  nav_key <- trimws(as.character(study_key %||% ""))
+  nav_key <- trimws(as.character(study_key %|na|% ""))
   line1 <- if (nzchar(nav_key)) {
     study_go_link_ui(
       nav_key,
@@ -4385,14 +4385,14 @@ registry_row_for <- function(doi, index_df = registry_index) {
 }
 
 study_index_key_for_row <- function(row) {
-  doi_val <- trimws(as.character(row$doi[[1]] %||% ""))
+  doi_val <- trimws(as.character(row$doi[[1]] %|na|% ""))
   if (nzchar(doi_val)) {
     return(tryCatch(
       replicate_fn("normalize_doi", doi_val),
       error = function(e) doi_val
     ))
   }
-  trimws(as.character(row$handle[[1]] %||% row$folder[[1]] %||% ""))
+  trimws(as.character(row$handle[[1]] %|na|% row$folder[[1]] %|na|% ""))
 }
 
 registry_index_row_for <- function(key, index_df = registry_index) {
@@ -4404,13 +4404,13 @@ registry_index_row_for <- function(key, index_df = registry_index) {
   if (is.null(index_df) || nrow(index_df) == 0L) {
     return(empty)
   }
-  key <- trimws(as.character(key %||% ""))
+  key <- trimws(as.character(key %|na|% ""))
   if (!nzchar(key)) {
     return(empty)
   }
   norm <- tryCatch(replicate_fn("normalize_doi", key), error = function(e) key)
   if ("doi" %in% names(index_df)) {
-    index_dois <- as.character(index_df$doi %||% "")
+    index_dois <- as.character(index_df$doi %|na|% "")
     normalized_index <- vapply(index_dois, function(x) {
       x <- trimws(x)
       if (!nzchar(x)) {
@@ -4423,7 +4423,7 @@ registry_index_row_for <- function(key, index_df = registry_index) {
       return(row)
     }
   }
-  row <- index_df[nzchar(as.character(index_df$doi %||% "")) & index_df$doi == norm, , drop = FALSE]
+  row <- index_df[nzchar(as.character(index_df$doi %|na|% "")) & index_df$doi == norm, , drop = FALSE]
   if (nrow(row) > 0L) {
     return(row)
   }
@@ -4445,7 +4445,7 @@ registry_index_row_for <- function(key, index_df = registry_index) {
       replicate_fn("normalize_doi", gsub("_", "/", key, fixed = TRUE)),
       error = function(e) gsub("_", "/", key, fixed = TRUE)
     )
-    index_dois <- as.character(index_df$doi %||% "")
+    index_dois <- as.character(index_df$doi %|na|% "")
     normalized_index <- vapply(index_dois, function(x) {
       x <- trimws(x)
       if (!nzchar(x)) {
@@ -4569,14 +4569,14 @@ yaml_url_status <- function(url) {
     if (is.null(parsed)) {
       return("local file exists but yaml parse failed")
     }
-    n <- length(parsed$replications %||% list())
+    n <- length(parsed$replications %|na|% list())
     return(paste0("ok (local file, ", n, " replications)"))
   }
   parsed <- read_yaml_from_url(url)
   if (is.null(parsed)) {
     return("could not read or parse yaml from url")
   }
-  n <- length(parsed$replications %||% list())
+  n <- length(parsed$replications %|na|% list())
   paste0("ok (", n, " replications in yaml)")
 }
 
@@ -4585,7 +4585,7 @@ replication_display_count <- function(reps) {
     return(0L)
   }
   sum(vapply(reps, function(x) {
-    type <- as.character(x$type %||% "")
+    type <- as.character(x$type %|na|% "")
     type %in% c("figure", "table")
   }, logical(1)))
 }
@@ -4612,17 +4612,17 @@ read_local_registry_stub <- function(folder) {
 #' Prefer prebuilt registry/exhibit_toc/<folder>.json when present (fast list load)
 read_study_exhibit_toc_entries <- function(stub, folder = NULL, repo = DEFAULT_REGISTRY_REPO) {
   ref <- as.character(
-    (stub$paper$study_ref %||% stub$study_ref %||% list("main"))[[1]] %||% "main"
+    (stub$paper$study_ref %|na|% stub$study_ref %|na|% list("main"))[[1]] %|na|% "main"
   )
-  lookup <- stub$paper$doi %||% stub$paper$study_handle %||% NULL
-  doi <- if (!is.null(lookup) && length(lookup) && nzchar(as.character(lookup[[1]] %||% lookup))) {
-    as.character(lookup[[1]] %||% lookup)
+  lookup <- stub$paper$doi %|na|% stub$paper$study_handle %|na|% NULL
+  doi <- if (!is.null(lookup) && length(lookup) && nzchar(as.character(lookup[[1]] %|na|% lookup))) {
+    as.character(lookup[[1]] %|na|% lookup)
   } else {
     NULL
   }
   folder_key <- folder
-  if (is.null(folder_key) || !nzchar(as.character(folder_key[[1]] %||% ""))) {
-    folder_key <- stub$folder %||% stub$handle %||% NULL
+  if (is.null(folder_key) || !nzchar(as.character(folder_key[[1]] %|na|% ""))) {
+    folder_key <- stub$folder %|na|% stub$handle %|na|% NULL
   }
   registry_root <- getOption("replicateEverything.registry_root", NULL)
   toc <- tryCatch(
@@ -4658,11 +4658,11 @@ read_local_study_replication_index <- function(stub, folder, repo = DEFAULT_REGI
   if (!is.null(toc_entries) && length(toc_entries) > 0L) {
     return(toc_entries)
   }
-  lookup <- stub$paper$doi %||% stub$paper$study_handle %||% NULL
-  if (is.null(lookup) || !length(lookup) || !nzchar(as.character(lookup[[1]] %||% lookup))) {
+  lookup <- stub$paper$doi %|na|% stub$paper$study_handle %|na|% NULL
+  if (is.null(lookup) || !length(lookup) || !nzchar(as.character(lookup[[1]] %|na|% lookup))) {
     return(NULL)
   }
-  lookup_key <- as.character(lookup[[1]] %||% lookup)
+  lookup_key <- as.character(lookup[[1]] %|na|% lookup)
   merged <- tryCatch(
     replicate_fn(
       "get_replication_meta",
@@ -4709,7 +4709,7 @@ study_yaml_replication_index <- function(study_meta, folder = NULL, repo = DEFAU
   # Prefer steps already on the fetched study yaml. Calling get_replication_meta
   # first can hit an in-process cache of the registry stub (no steps:) from an
   # earlier private-repo failure and throw — even when this study_meta is complete.
-  steps <- study_meta$steps %||% list()
+  steps <- study_meta$steps %|na|% list()
   if (length(steps) > 0L) {
     index <- tryCatch(
       replicate_fn("study_step_entries", study_meta),
@@ -4720,12 +4720,12 @@ study_yaml_replication_index <- function(study_meta, folder = NULL, repo = DEFAU
     }
   }
 
-  lookup <- study_meta$paper$doi %||% study_meta$paper$study_handle %||% NULL
-  if (!is.null(lookup) && nzchar(as.character(lookup[[1]] %||% lookup))) {
+  lookup <- study_meta$paper$doi %|na|% study_meta$paper$study_handle %|na|% NULL
+  if (!is.null(lookup) && nzchar(as.character(lookup[[1]] %|na|% lookup))) {
     merged <- tryCatch(
       replicate_fn(
         "get_replication_meta",
-        as.character(lookup[[1]] %||% lookup),
+        as.character(lookup[[1]] %|na|% lookup),
         folder = folder,
         repo = repo
       ),
@@ -4742,9 +4742,9 @@ study_yaml_replication_index <- function(study_meta, folder = NULL, repo = DEFAU
     }
   }
 
-  reps <- study_meta$replications %||% list()
+  reps <- study_meta$replications %|na|% list()
   if (length(reps) > 0L) {
-    return(c(study_meta$prep %||% list(), reps))
+    return(c(study_meta$prep %|na|% list(), reps))
   }
   NULL
 }
@@ -4759,17 +4759,17 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
     stop("Could not read registry stub for folder ", folder, call. = FALSE)
   }
 
-  reps <- stub$replications %||% list()
+  reps <- stub$replications %|na|% list()
   if (length(reps) > 0) {
-    return(c(stub$prep %||% list(), reps))
+    return(c(stub$prep %|na|% list(), reps))
   }
 
   is_package_study <- !is.null(stub$paper$package) &&
-    nzchar(as.character(stub$paper$package[[1]] %||% ""))
+    nzchar(as.character(stub$paper$package[[1]] %|na|% ""))
   is_folder_study <- !is_package_study && (
-    identical(as.character(stub$paper$materials %||% ""), "folder") ||
+    identical(as.character(stub$paper$materials %|na|% ""), "folder") ||
       {
-        study_repo <- stub$repo %||% stub$paper$study_repo %||% NULL
+        study_repo <- stub$repo %|na|% stub$paper$study_repo %|na|% NULL
         !is.null(study_repo) &&
           nzchar(as.character(study_repo[[1]])) &&
           !identical(as.character(study_repo[[1]]), DEFAULT_REGISTRY_REPO)
@@ -4786,8 +4786,8 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
     if (!is.null(local_reps) && length(local_reps) > 0L) {
       return(local_reps)
     }
-    study_repo <- as.character((stub$repo %||% stub$paper$study_repo)[[1]])
-    ref <- as.character((stub$paper$study_ref %||% stub$study_ref %||% list("main"))[[1]])
+    study_repo <- as.character((stub$repo %|na|% stub$paper$study_repo)[[1]])
+    ref <- as.character((stub$paper$study_ref %|na|% stub$study_ref %|na|% list("main"))[[1]])
     study_url <- sprintf(
       "https://raw.githubusercontent.com/%s/%s/replication.yml",
       study_repo, ref
@@ -4797,12 +4797,12 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
     if (!is.null(index) && length(index) > 0L) {
       return(index)
     }
-    lookup <- stub$paper$doi %||% stub$paper$study_handle %||% NULL
-    if (!is.null(lookup) && nzchar(as.character(lookup[[1]] %||% lookup))) {
+    lookup <- stub$paper$doi %|na|% stub$paper$study_handle %|na|% NULL
+    if (!is.null(lookup) && nzchar(as.character(lookup[[1]] %|na|% lookup))) {
       merged <- tryCatch(
         replicate_fn(
           "get_replication_meta",
-          as.character(lookup[[1]] %||% lookup),
+          as.character(lookup[[1]] %|na|% lookup),
           folder = folder,
           repo = repo
         ),
@@ -4821,17 +4821,17 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
     return(list())
   }
 
-  pkg_repo <- stub$repo %||% stub$paper$package_repo %||% NULL
+  pkg_repo <- stub$repo %|na|% stub$paper$package_repo %|na|% NULL
   if (is.null(pkg_repo) || !nzchar(as.character(pkg_repo[[1]]))) {
     return(list())
   }
   pkg_repo <- as.character(pkg_repo[[1]])
-  ref <- as.character((stub$paper$package_ref %||% stub$package_ref %||% list("main"))[[1]])
+  ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% list("main"))[[1]])
 
   for (pkg_url in package_replication_yaml_urls(pkg_repo, ref)) {
     pkg_meta <- read_yaml_from_url(pkg_url)
-    if (!is.null(pkg_meta) && length(pkg_meta$replications %||% list()) > 0) {
-      return(c(pkg_meta$prep %||% list(), pkg_meta$replications %||% list()))
+    if (!is.null(pkg_meta) && length(pkg_meta$replications %|na|% list()) > 0) {
+      return(c(pkg_meta$prep %|na|% list(), pkg_meta$replications %|na|% list()))
     }
   }
 
@@ -4848,19 +4848,19 @@ fetch_replication_code_shiny <- function(what, folder, repo = DEFAULT_REGISTRY_R
     stop("Replication ", what, " not found.", call. = FALSE)
   }
   entry <- match[[1]]
-  source_name <- entry$make %||% entry$code
+  source_name <- entry$make %|na|% entry$code
   if (is.null(source_name) || !nzchar(source_name)) {
     stop("Replication ", what, " has no make/code entry.", call. = FALSE)
   }
 
   registry_url <- registry_stub_yaml_url(folder)
   stub <- read_yaml_from_url(registry_url)
-  pkg_repo <- stub$repo %||% stub$paper$package_repo %||% NULL
+  pkg_repo <- stub$repo %|na|% stub$paper$package_repo %|na|% NULL
   if (is.null(pkg_repo) || !nzchar(as.character(pkg_repo[[1]]))) {
     stop("No package repo in registry stub.", call. = FALSE)
   }
   pkg_repo <- as.character(pkg_repo[[1]])
-  ref <- as.character((stub$paper$package_ref %||% stub$package_ref %||% list("main"))[[1]])
+  ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% list("main"))[[1]])
   package <- as.character(stub$paper$package[[1]])
 
   source_lines <- character(0)
@@ -4900,7 +4900,7 @@ fetch_replication_code_shiny <- function(what, folder, repo = DEFAULT_REGISTRY_R
 }
 
 build_replication_index_diagnostics <- function(doi, folder = NULL, repo = NULL, replications_loaded = NULL) {
-  index_repo <- repo %||% DEFAULT_REGISTRY_REPO
+  index_repo <- repo %|na|% DEFAULT_REGISTRY_REPO
   registry_url <- if (!is.null(folder) && nzchar(folder)) {
     registry_stub_yaml_url(folder)
   } else {
@@ -4930,23 +4930,23 @@ build_replication_index_diagnostics <- function(doi, folder = NULL, repo = NULL,
 
   if (!is.null(stub)) {
     is_package_study <- !is.null(stub$paper$package) &&
-      nzchar(as.character(stub$paper$package[[1]] %||% ""))
+      nzchar(as.character(stub$paper$package[[1]] %|na|% ""))
     is_folder_study <- !is_package_study && (
-      identical(as.character(stub$paper$materials %||% ""), "folder") ||
+      identical(as.character(stub$paper$materials %|na|% ""), "folder") ||
         {
-          candidate <- stub$repo %||% stub$paper$study_repo %||% NULL
+          candidate <- stub$repo %|na|% stub$paper$study_repo %|na|% NULL
           !is.null(candidate) &&
             nzchar(as.character(candidate[[1]])) &&
             !identical(as.character(candidate[[1]]), DEFAULT_REGISTRY_REPO)
         }
     )
-    reps <- stub$replications %||% list()
+    reps <- stub$replications %|na|% list()
     if (length(reps) > 0) {
       replications_found <- replication_display_count(reps)
     }
     if (is_folder_study) {
-      study_repo <- as.character((stub$repo %||% stub$paper$study_repo)[[1]])
-      study_ref <- as.character((stub$paper$study_ref %||% stub$study_ref %||% list("main"))[[1]])
+      study_repo <- as.character((stub$repo %|na|% stub$paper$study_repo)[[1]])
+      study_ref <- as.character((stub$paper$study_ref %|na|% stub$study_ref %|na|% list("main"))[[1]])
       study_url <- sprintf(
         "https://raw.githubusercontent.com/%s/%s/replication.yml",
         study_repo, study_ref
@@ -4959,25 +4959,25 @@ build_replication_index_diagnostics <- function(doi, folder = NULL, repo = NULL,
       )
       study_meta <- read_yaml_from_url(study_url)
       if (!is.null(study_meta)) {
-        if (length(study_meta$steps %||% list()) > 0L) {
+        if (length(study_meta$steps %|na|% list()) > 0L) {
           replications_found <- tryCatch(
             replication_display_count(replicate_fn("study_step_entries", study_meta)),
             error = function(e) {
               sum(vapply(study_meta$steps, function(x) {
-                type <- tolower(as.character(x$type %||% ""))
+                type <- tolower(as.character(x$type %|na|% ""))
                 type %in% c("figure", "table")
               }, logical(1)))
             }
           )
         } else {
-          replications_found <- replication_display_count(study_meta$replications %||% list())
+          replications_found <- replication_display_count(study_meta$replications %|na|% list())
         }
       }
     } else {
-      pkg_repo <- stub$repo %||% stub$paper$package_repo %||% NULL
+      pkg_repo <- stub$repo %|na|% stub$paper$package_repo %|na|% NULL
       if (!is.null(pkg_repo) && nzchar(as.character(pkg_repo[[1]]))) {
         package_repo <- as.character(pkg_repo[[1]])
-        package_ref <- as.character((stub$paper$package_ref %||% stub$package_ref %||% list("main"))[[1]])
+        package_ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% list("main"))[[1]])
         for (pkg_url in package_replication_yaml_urls(package_repo, package_ref)) {
           package_sources[[length(package_sources) + 1L]] <- list(
             label = "study package replication.yml",
@@ -4989,7 +4989,7 @@ build_replication_index_diagnostics <- function(doi, folder = NULL, repo = NULL,
         for (pkg_url in package_replication_yaml_urls(package_repo, package_ref)) {
           pkg_meta <- read_yaml_from_url(pkg_url)
           if (!is.null(pkg_meta)) {
-            replications_found <- replication_display_count(pkg_meta$replications %||% list())
+            replications_found <- replication_display_count(pkg_meta$replications %|na|% list())
             if (replications_found > 0L) {
               break
             }
@@ -5033,11 +5033,11 @@ split_replication_entries <- function(reps) {
     return(list(prep = list(), replications = list()))
   }
   is_display <- vapply(reps, function(x) {
-    type <- as.character(x$type %||% "")
+    type <- as.character(x$type %|na|% "")
     type %in% c("figure", "table")
   }, logical(1))
   is_prep <- vapply(reps, function(x) {
-    type <- tolower(as.character(x$type %||% ""))
+    type <- tolower(as.character(x$type %|na|% ""))
     type %in% c("step", "prep", "pipeline", "transform")
   }, logical(1))
 
@@ -5047,12 +5047,12 @@ split_replication_entries <- function(reps) {
   # alternatives that share a dispatch engine (e.g. Stata+R vs
   # Stata+Mathematica). Ordinary single-engine transforms stay in `prep`.
   transform_idx <- which(is_prep & vapply(reps, function(x) {
-    identical(tolower(as.character(x$type %||% "")), "transform")
+    identical(tolower(as.character(x$type %|na|% "")), "transform")
   }, logical(1)))
   if (length(transform_idx) > 0L) {
     groups_of <- vapply(reps[transform_idx], function(x) {
-      grp <- as.character(x$group %||% "")
-      if (nzchar(grp)) grp else as.character(x$id %||% "")
+      grp <- as.character(x$group %|na|% "")
+      if (nzchar(grp)) grp else as.character(x$id %|na|% "")
     }, character(1))
     shared_groups <- unique(groups_of[duplicated(groups_of) | duplicated(groups_of, fromLast = TRUE)])
     promote_groups <- shared_groups[vapply(shared_groups, function(g) {
@@ -5080,7 +5080,13 @@ split_replication_entries <- function(reps) {
 
 get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
   if (is.null(doi) || !nzchar(doi)) {
-    return(list(replications = NULL, prep = list(), error = NULL, diagnostics = NULL))
+    return(list(
+      replications = NULL,
+      prep = list(),
+      error = NULL,
+      diagnostics = NULL,
+      from_exhibit_toc = FALSE
+    ))
   }
   doi <- tryCatch(
     replicate_fn("prepare_doi_for_replication", doi),
@@ -5088,7 +5094,7 @@ get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
   )
   ctx <- list(
     folder = folder,
-    repo = repo %||% DEFAULT_REGISTRY_REPO
+    repo = repo %|na|% DEFAULT_REGISTRY_REPO
   )
 
   replications <- NULL
@@ -5150,7 +5156,7 @@ get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
     diagnostics$error_message <- conditionMessage(load_error)
   }
 
-  all_reps <- replications %||% list()
+  all_reps <- replications %|na|% list()
   from_exhibit_toc <- isTRUE(attr(all_reps, "from_exhibit_toc"))
   split <- split_replication_entries(all_reps)
   data_order <- tryCatch(
@@ -5158,16 +5164,16 @@ get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
     error = function(e) {
       # Fallback: prep ids then promoted transform groups (never promote-first).
       prep_ids <- vapply(split$prep, function(x) {
-        as.character(x$id[[1]] %||% x$id %||% "")
+        as.character(x$id[[1]] %|na|% x$id %|na|% "")
       }, character(1))
       prom_keys <- character(0)
       for (x in split$replications) {
-        type <- tolower(as.character(x$type %||% ""))
+        type <- tolower(as.character(x$type %|na|% ""))
         if (!type %in% c("step", "prep", "pipeline", "transform")) {
           next
         }
-        grp <- as.character(x$group[[1]] %||% x$group %||% "")
-        id <- as.character(x$id[[1]] %||% x$id %||% "")
+        grp <- as.character(x$group[[1]] %|na|% x$group %|na|% "")
+        id <- as.character(x$id[[1]] %|na|% x$id %|na|% "")
         key <- if (nzchar(grp)) grp else id
         if (nzchar(key) && !key %in% prom_keys) {
           prom_keys <- c(prom_keys, key)
@@ -5180,7 +5186,7 @@ get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
   # Exhibit TOC already carries sidebar labels — skip full yaml enrich.
   toc_sidebar <- attr(all_reps, "sidebar_labels")
   if (isTRUE(from_exhibit_toc)) {
-    sidebar_labels <- as.character(toc_sidebar %||% character(0))
+    sidebar_labels <- as.character(toc_sidebar %|na|% character(0))
   } else {
     full_meta <- tryCatch({
       replicate_fn(
@@ -5203,9 +5209,10 @@ get_replications_meta <- function(doi, folder = NULL, repo = NULL) {
     replications = split$replications,
     prep = split$prep,
     data_order = data_order,
-    sidebar_labels = as.character(sidebar_labels %||% character(0)),
+    sidebar_labels = as.character(sidebar_labels %|na|% character(0)),
     error = if (replication_display_count(split$replications) == 0L) load_error else NULL,
-    diagnostics = diagnostics
+    diagnostics = diagnostics,
+    from_exhibit_toc = isTRUE(from_exhibit_toc)
   )
 }
 
@@ -5385,16 +5392,16 @@ replication_index_debug_ui <- function(diag) {
 
   source_li <- function(src) {
     tags$li(
-      tags$strong(src$label %||% "source"),
+      tags$strong(src$label %|na|% "source"),
       " — ",
-      tags$code(src$status %||% "unknown"),
+      tags$code(src$status %|na|% "unknown"),
       tags$br(),
-      if (nzchar(src$browse_url %||% "")) {
+      if (nzchar(src$browse_url %|na|% "")) {
         tags$a(href = src$browse_url, target = "_blank", src$browse_url)
       } else {
-        tags$code(src$url %||% "")
+        tags$code(src$url %|na|% "")
       },
-      if (!identical(src$url, src$browse_url) && nzchar(src$url %||% "")) {
+      if (!identical(src$url, src$browse_url) && nzchar(src$url %|na|% "")) {
         tagList(tags$br(), tags$small(class = "text-muted", "raw: ", tags$code(src$url)))
       }
     )
@@ -5421,16 +5428,16 @@ replication_index_debug_ui <- function(diag) {
           "Checked registry replication.yml sources."
         }
       ),
-      if (length(diag$registry_sources %||% list()) > 0) {
+      if (length(diag$registry_sources %|na|% list()) > 0) {
         tagList(tags$p(class = "mb-1", tags$strong("Registry stub")), tags$ul(lapply(diag$registry_sources, source_li)))
       },
-      if (length(diag$package_sources %||% list()) > 0) {
+      if (length(diag$package_sources %|na|% list()) > 0) {
         tagList(
           tags$p(class = "mb-1 mt-2", tags$strong("Study package index (replication.yml)")),
           tags$ul(lapply(diag$package_sources, source_li))
         )
       },
-      if (length(diag$study_sources %||% list()) > 0) {
+      if (length(diag$study_sources %|na|% list()) > 0) {
         tagList(
           tags$p(class = "mb-1 mt-2", tags$strong("Study repo index (replication.yml)")),
           tags$ul(lapply(diag$study_sources, source_li))
@@ -5439,9 +5446,9 @@ replication_index_debug_ui <- function(diag) {
       tags$p(
         class = "mb-0 small text-muted",
         "Yaml lists ",
-        diag$replications_found %||% 0L,
+        diag$replications_found %|na|% 0L,
         " table/figure entries; app loaded ",
-        diag$replications_loaded %||% 0L,
+        diag$replications_loaded %|na|% 0L,
         ".",
         if (!is.null(diag$replicate_everything_version)) {
           tagList(tags$br(), "replicateEverything version: ", tags$code(diag$replicate_everything_version))
@@ -5747,7 +5754,7 @@ as_table_ui <- function(result) {
   # Stata result lists must not fall through to as.character() — that dumps
   # "path NULL study_root id" into Display instead of the table/log HTML.
   if (is.list(obj) && !is.data.frame(obj)) {
-    path <- obj$output_path %||% obj$smcl_path %||% NULL
+    path <- obj$output_path %|na|% obj$smcl_path %|na|% NULL
     if (is.character(path) && length(path) == 1L && nzchar(path) && file.exists(path)) {
       ext <- tolower(tools::file_ext(path))
       if (identical(ext, "html")) {
@@ -6465,7 +6472,7 @@ shiny_wzb_live_run_limit_seconds <- function() {
     return(tryCatch(fn(), error = function(e) Inf))
   }
   raw <- getOption("replicate_shiny.wzb_live_run_max_seconds", 600)
-  secs <- suppressWarnings(as.numeric(raw[[1L]] %||% raw))
+  secs <- suppressWarnings(as.numeric(raw[[1L]] %|na|% raw))
   if (!is.finite(secs) || secs <= 0) {
     return(Inf)
   }
@@ -6487,7 +6494,7 @@ format_run_duration_short <- function(seconds) {
 }
 
 replication_run_snippet <- function(doi, what, language = NULL, include_language = NULL) {
-  lang <- tolower(trimws(as.character(language %||% "")))
+  lang <- tolower(trimws(as.character(language %|na|% "")))
   args <- c(
     paste0("  doi = ", encodeString(doi, quote = '"')),
     paste0("  what = ", encodeString(what, quote = '"'))
@@ -6608,7 +6615,7 @@ linked_code_block_ui <- function(
       tags$div(
         class = paste(lang_class, "code-with-links"),
         id = block_id,
-        `data-plain` = plain_text %||% "",
+        `data-plain` = plain_text %|na|% "",
         HTML(html_content)
       )
     )
@@ -6631,9 +6638,9 @@ code_setup_box_ui <- function(content) {
   if (is.null(content)) {
     return(NULL)
   }
-  repo_slug <- content$repo_slug %||% ""
-  repo_url <- content$repo_url %||% ""
-  zip_url <- content$zip_url %||% ""
+  repo_slug <- content$repo_slug %|na|% ""
+  repo_url <- content$repo_url %|na|% ""
+  zip_url <- content$zip_url %|na|% ""
   step1_body <- tagList(
     if (nzchar(repo_slug)) {
       tagList(
@@ -6670,11 +6677,11 @@ code_setup_box_ui <- function(content) {
         )
       )
     } else {
-      tags$p(class = "mb-2", content$step1[[1L]] %||% "Clone the study repository.")
+      tags$p(class = "mb-2", content$step1[[1L]] %|na|% "Clone the study repository.")
     },
     tags$p(
       class = "mb-0",
-      content$step1[[length(content$step1)]] %||% ""
+      content$step1[[length(content$step1)]] %|na|% ""
     )
   )
   step2_body <- tagList(
@@ -6688,11 +6695,11 @@ code_setup_box_ui <- function(content) {
     ),
     tags$ul(
       class = "mb-1",
-      lapply(content$step2 %||% character(0), function(line) {
+      lapply(content$step2 %|na|% character(0), function(line) {
         tags$li(line)
       })
     ),
-    if (length(content$step2_prep %||% character(0)) > 0L) {
+    if (length(content$step2_prep %|na|% character(0)) > 0L) {
       lapply(content$step2_prep, function(note) {
         tags$p(class = "text-muted small mb-1", tags$em(note))
       })
@@ -6701,7 +6708,7 @@ code_setup_box_ui <- function(content) {
   step3_body <- tags$div(
     class = "code-setup-step3",
     style = "white-space: pre-wrap;",
-    content$step3 %||% content$one_liner %||%
+    content$step3 %|na|% content$one_liner %|na|%
       "Set your working directory to the study repository root, then run or paste the script below."
   )
   tags$details(
@@ -6711,7 +6718,7 @@ code_setup_box_ui <- function(content) {
       tags$span(class = "study-details-chevron", HTML("&#9660;")),
       tags$span(
         class = "ms-1",
-        strong(content$title %||% "See here for guidance on running this code")
+        strong(content$title %|na|% "See here for guidance on running this code")
       )
     ),
     tags$div(
@@ -6777,11 +6784,11 @@ ui <- tagList(
     app_favicon_tags(),
     tags$link(
       rel = "stylesheet",
-      href = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css"
+      href = "highlight/styles/github.min.css"
     ),
-    tags$script(src = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"),
-    tags$script(src = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/r.min.js"),
-    tags$script(src = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/stata.min.js"),
+    tags$script(src = "highlight/highlight.min.js"),
+    tags$script(src = "highlight/languages/r.min.js"),
+    tags$script(src = "highlight/languages/stata.min.js"),
     tags$script(HTML("
       function copyReplicationCode(elementId, buttonId) {
         var el = document.getElementById(elementId);
@@ -8418,7 +8425,7 @@ server <- function(input, output, session) {
     if (is.null(link)) {
       return(invisible(FALSE))
     }
-    doi <- trimws(as.character(link$doi %||% ""))
+    doi <- trimws(as.character(link$doi %|na|% ""))
     if (!nzchar(doi)) {
       return(invisible(FALSE))
     }
@@ -8566,7 +8573,7 @@ server <- function(input, output, session) {
   }
 
   row_has_engine <- function(row, engine) {
-    path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+    path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
     if (path_mode) {
       hit <- group_entry_for_engine(row, engine)
       return(!is.null(hit))
@@ -8584,7 +8591,7 @@ server <- function(input, output, session) {
   }
 
   row_engine_count <- function(row) {
-    path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+    path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
     if (path_mode) {
       ents <- row$entries[[1]]
       if (is.null(ents)) return(0L)
@@ -8602,11 +8609,11 @@ server <- function(input, output, session) {
   # MATLAB, ...) are for missing-tool display only, never dispatched live -
   # R stays the preferred default whenever both are declared in a group.
   default_row_engine <- function(row) {
-    path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+    path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
     if (path_mode) {
       ents <- row$entries[[1]]
       return(tryCatch(
-        replicate_fn("default_path_selector_language", ents %||% list()),
+        replicate_fn("default_path_selector_language", ents %|na|% list()),
         error = function(e) "r"
       ))
     }
@@ -8665,7 +8672,7 @@ server <- function(input, output, session) {
       return(list(id = state$selected_replication, language = "r"))
     }
     lang <- selected_replication_language()
-    path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+    path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
     if (path_mode) {
       sel_entry <- group_entry_for_engine(row, lang)
       if (!is.null(sel_entry)) {
@@ -8695,7 +8702,7 @@ server <- function(input, output, session) {
   load_study <- function(doi_input, from_registry = FALSE) {
     doi_input <- tryCatch(
       replicate_fn("unwrap_quoted_study_input", doi_input),
-      error = function(e) trimws(as.character(doi_input %||% ""))
+      error = function(e) trimws(as.character(doi_input %|na|% ""))
     )
     if (!isTRUE(from_registry) && !nzchar(doi_input)) {
       doi_input <- "local"
@@ -8758,10 +8765,10 @@ server <- function(input, output, session) {
       )
     })
     state$replications <- meta$replications
-    state$prep_steps <- meta$prep %||% list()
+    state$prep_steps <- meta$prep %|na|% list()
     state$prep_df <- prep_to_df(state$prep_steps)
-    state$data_step_order <- meta$data_order %||% character(0)
-    state$sidebar_labels <- as.character(meta$sidebar_labels %||% character(0))
+    state$data_step_order <- meta$data_order %|na|% character(0)
+    state$sidebar_labels <- as.character(meta$sidebar_labels %|na|% character(0))
     state$replications_load_error <- meta$error
     if (
       is.null(state$replications_load_error) &&
@@ -8817,16 +8824,20 @@ server <- function(input, output, session) {
     state$study_audit <- NULL
     state$study_audit_running <- FALSE
 
-    # One-shot partial-replication notice from yaml incomplete / requires_engine
-    # (and registry audit when available). Do not re-show for the same DOI.
+    # One-shot partial-replication notice. Prefer TOC entries so study select
+    # does not re-parse study yaml when a registry exhibit TOC is present.
     if (!identical(state$partial_notice_doi, doi)) {
       notice <- tryCatch({
-        study_meta <- replicate_fn(
-          "get_replication_meta",
-          doi,
-          folder = state$registry_folder,
-          repo = state$registry_repo
-        )
+        study_meta <- if (isTRUE(meta$from_exhibit_toc)) {
+          list(steps = c(meta$prep %|na|% list(), meta$replications %|na|% list()))
+        } else {
+          replicate_fn(
+            "get_replication_meta",
+            doi,
+            folder = state$registry_folder,
+            repo = state$registry_repo
+          )
+        }
         replicate_fn(
           "study_partial_replication_notice",
           study_meta,
@@ -8835,40 +8846,16 @@ server <- function(input, output, session) {
         )
       }, error = function(e) NULL)
       state$partial_notice_doi <- doi
-      if (!is.null(notice) && isTRUE(notice$partial) && nzchar(notice$message %||% "")) {
+      if (!is.null(notice) && isTRUE(notice$partial) && nzchar(notice$message %|na|% "")) {
         partial_replication_modal(
           notice$message,
-          engines = notice$required_engines %||% character(0),
-          data_unavailable = notice$data_unavailable %||% character(0)
+          engines = notice$required_engines %|na|% character(0),
+          data_unavailable = notice$data_unavailable %|na|% character(0)
         )
       }
     }
 
-    if (!is.null(state$replications_df) && nrow(state$replications_df) > 0) {
-      # Prefer first step where Display works (baked output, or normal
-      # runnable); skip data_unavailable / missing-engine / incomplete
-      # rows with nothing to show (e.g. Hahn fig_1 → fig_5).
-      first <- tryCatch(
-        replicate_fn(
-          "first_available_replication_row",
-          state$replications_df,
-          doi,
-          folder = state$registry_folder,
-          repo = state$registry_repo,
-          language_for_row = function(row) default_row_engine(row),
-          resolve_id = function(row, engine) {
-            resolve_group_replication_id(row, engine)
-          }
-        ),
-        error = function(e) state$replications_df[1, , drop = FALSE]
-      )
-      if (is.null(first) || nrow(first) < 1L) {
-        first <- state$replications_df[1, , drop = FALSE]
-      }
-      state$selected_replication <- first$group[[1]]
-      state$selected_type <- first$type[[1]]
-      load_selected_artifact(fallback_live = FALSE)
-    }
+    # Study select paints the TOC only. Display / Code wait for an explicit click.
   }
 
   sync_url_to_selection <- function() {
@@ -8902,7 +8889,7 @@ server <- function(input, output, session) {
     if (is.null(row)) {
       return(FALSE)
     }
-    lang <- tolower(trimws(as.character(language %||% "")))
+    lang <- tolower(trimws(as.character(language %|na|% "")))
     if (!nzchar(lang)) {
       lang <- group_engine(row$group[[1]], row)
     } else if (!row_has_engine(row, lang)) {
@@ -8950,14 +8937,14 @@ server <- function(input, output, session) {
       error = function(e) NULL
     )
     if (!is.null(row) && nrow(row) > 0L) {
-      row_doi <- trimws(as.character(row$doi[[1]] %||% ""))
+      row_doi <- trimws(as.character(row$doi[[1]] %|na|% ""))
       if (nzchar(row_doi)) {
         norm_doi <- tryCatch(
           replicate_fn("normalize_doi", row_doi),
           error = function(e) row_doi
         )
       } else {
-        handle_key <- trimws(as.character(row$handle[[1]] %||% row$folder[[1]] %||% ""))
+        handle_key <- trimws(as.character(row$handle[[1]] %|na|% row$folder[[1]] %|na|% ""))
         if (nzchar(handle_key)) {
           norm_doi <- handle_key
         }
@@ -9077,8 +9064,8 @@ server <- function(input, output, session) {
     }
     coll <- input$studies_collection_filter
     local_keys <- if (
-      identical(as.character(coll %||% ""), LOCAL_STUDIES_COLLECTION) ||
-        identical(tolower(as.character(coll %||% "")), "local")
+      identical(as.character(coll %|na|% ""), LOCAL_STUDIES_COLLECTION) ||
+        identical(tolower(as.character(coll %|na|% "")), "local")
     ) {
       studies_local_filter_keys()
     } else {
@@ -9104,15 +9091,15 @@ server <- function(input, output, session) {
       gaps <- chrome$gaps
       collections <- shiny_studies_collections_vec_safe(rec$collections)
       fake_row <- data.frame(
-        authors = as.character(rec$authors %||% ""),
-        year = as.character(rec$year %||% ""),
-        title = as.character(rec$title %||% ""),
-        doi = as.character(rec$doi %||% ""),
-        journal = as.character(rec$journal %||% ""),
-        article_url = as.character(rec$article_url %||% ""),
+        authors = as.character(rec$authors %|na|% ""),
+        year = as.character(rec$year %|na|% ""),
+        title = as.character(rec$title %|na|% ""),
+        doi = as.character(rec$doi %|na|% ""),
+        journal = as.character(rec$journal %|na|% ""),
+        article_url = as.character(rec$article_url %|na|% ""),
         stringsAsFactors = FALSE
       )
-      study_key <- as.character(rec$key %||% rec$doi %||% rec$handle %||% "")
+      study_key <- as.character(rec$key %|na|% rec$doi %|na|% rec$handle %|na|% "")
       cite <- format_study_citation(fake_row, study_key = study_key)
       tags$div(
         class = "study-citation",
@@ -9132,16 +9119,16 @@ server <- function(input, output, session) {
             class = "study-source-col",
             tags$span(class = "study-citation-meta-label", "Source"),
             source_repository_column_ui(
-              rec$source_repository %||% "",
-              kind = rec$source_repository_kind %||% NULL,
-              source_repositories = rec$source_repositories %||% NULL,
-              kinds = rec$source_repository_kinds %||% NULL
+              rec$source_repository %|na|% "",
+              kind = rec$source_repository_kind %|na|% NULL,
+              source_repositories = rec$source_repositories %|na|% NULL,
+              kinds = rec$source_repository_kinds %|na|% NULL
             )
           ),
           tags$div(
             class = "study-repo-col",
             tags$span(class = "study-citation-meta-label", "Repo"),
-            repo_link_display(as.character(rec$study_url %||% ""))
+            repo_link_display(as.character(rec$study_url %|na|% ""))
           ),
           tags$div(
             class = "study-engine-col",
@@ -9150,7 +9137,7 @@ server <- function(input, output, session) {
               engines$r,
               engines$stata,
               engines$python,
-              engines$mathematica %||% FALSE
+              engines$mathematica %|na|% FALSE
             )
           ),
           tags$div(
@@ -9217,7 +9204,7 @@ server <- function(input, output, session) {
         journal = row$journal[[1]],
         doi = row$doi[[1]],
         article_url = if ("article_url" %in% names(row)) {
-          row$article_url[[1]] %||% NULL
+          row$article_url[[1]] %|na|% NULL
         } else {
           NULL
         }
@@ -9227,7 +9214,7 @@ server <- function(input, output, session) {
     } else {
       return(helpText("Study metadata not found in registry index."))
     }
-    journal_raw <- strip_html_entities(paper$journal %||% "")
+    journal_raw <- strip_html_entities(paper$journal %|na|% "")
     journal_display <- if (nzchar(journal_raw)) {
       tags$em(journal_raw)
     } else {
@@ -9239,23 +9226,23 @@ server <- function(input, output, session) {
     source_kinds <- NULL
     cache_rec <- tryCatch({
       cache <- studies_cache_rv()
-      studies <- if (is.list(cache)) cache$studies %||% list() else list()
+      studies <- if (is.list(cache)) cache$studies %|na|% list() else list()
       hit <- Filter(function(s) {
-        key <- as.character(s$key %||% s$doi %||% s$handle %||% "")
+        key <- as.character(s$key %|na|% s$doi %|na|% s$handle %|na|% "")
         identical(key, as.character(state$doi)) ||
-          identical(as.character(s$doi %||% ""), as.character(state$doi)) ||
-          identical(as.character(s$handle %||% ""), as.character(state$doi))
+          identical(as.character(s$doi %|na|% ""), as.character(state$doi)) ||
+          identical(as.character(s$handle %|na|% ""), as.character(state$doi))
       }, studies)
       if (length(hit)) hit[[1]] else NULL
     }, error = function(e) NULL)
     if (!is.null(cache_rec)) {
-      source_repository <- trimws(as.character(cache_rec$source_repository %||% ""))
-      source_kind <- trimws(as.character(cache_rec$source_repository_kind %||% ""))
-      source_repositories <- cache_rec$source_repositories %||% NULL
-      source_kinds <- cache_rec$source_repository_kinds %||% NULL
+      source_repository <- trimws(as.character(cache_rec$source_repository %|na|% ""))
+      source_kind <- trimws(as.character(cache_rec$source_repository_kind %|na|% ""))
+      source_repositories <- cache_rec$source_repositories %|na|% NULL
+      source_kinds <- cache_rec$source_repository_kinds %|na|% NULL
     }
     if (!length(shiny_normalize_source_repositories(source_repositories)) &&
-          !nzchar(source_repository %||% "")) {
+          !nzchar(source_repository %|na|% "")) {
       live_srcs <- tryCatch({
         meta <- replicate_fn(
           "get_replication_meta",
@@ -9283,7 +9270,7 @@ server <- function(input, output, session) {
     }
     if (!is.null(state$local_study_meta) &&
           !length(shiny_normalize_source_repositories(source_repositories)) &&
-          !nzchar(source_repository %||% "")) {
+          !nzchar(source_repository %|na|% "")) {
       live_srcs <- tryCatch(
         replicate_fn("paper_source_repositories", paper = state$local_study_meta),
         error = function(e) NULL
@@ -9305,16 +9292,16 @@ server <- function(input, output, session) {
       }
     }
     doi_value <- if (nrow(row) > 0) {
-      doi_raw <- trimws(as.character(row$doi[[1]] %||% ""))
+      doi_raw <- trimws(as.character(row$doi[[1]] %|na|% ""))
       if (nzchar(doi_raw)) {
         doi_raw
       } else {
         study_index_key_for_row(row)
       }
     } else {
-      paper$doi %||% state$doi
+      paper$doi %|na|% state$doi
     }
-    doi_label <- if (nrow(row) > 0 && !nzchar(trimws(as.character(row$doi[[1]] %||% "")))) {
+    doi_label <- if (nrow(row) > 0 && !nzchar(trimws(as.character(row$doi[[1]] %|na|% "")))) {
       "Handle: "
     } else {
       "DOI: "
@@ -9322,13 +9309,13 @@ server <- function(input, output, session) {
     engines <- if (nrow(row) > 0) {
       study_engine_availability_for_row(row)
     } else {
-      study_engine_availability(c(state$replications %||% list(), state$prep_steps %||% list()))
+      study_engine_availability(c(state$replications %|na|% list(), state$prep_steps %|na|% list()))
     }
     gaps <- if (!is.null(state$replications) || !is.null(state$prep_steps)) {
       tryCatch(
         replicate_fn(
           "study_gap_flags_from_entries",
-          c(state$replications %||% list(), state$prep_steps %||% list())
+          c(state$replications %|na|% list(), state$prep_steps %|na|% list())
         ),
         error = function(e) {
           if (nrow(row) > 0) study_row_chrome_for_row(row)$gaps else {
@@ -9350,7 +9337,7 @@ server <- function(input, output, session) {
         }),
         tags$div(
           class = "d-flex align-items-start justify-content-between gap-2",
-          h4(class = "mb-0", paper$title %||% state$doi),
+          h4(class = "mb-0", paper$title %|na|% state$doi),
           tags$div(
             class = "d-flex align-items-center gap-2 flex-shrink-0",
             source_repository_icons_ui(
@@ -9363,7 +9350,7 @@ server <- function(input, output, session) {
               engines$r,
               engines$stata,
               engines$python,
-              engines$mathematica %||% FALSE
+              engines$mathematica %|na|% FALSE
             ),
             study_notes_icons_display(
               has_data_gap = isTRUE(gaps$data_unavailable),
@@ -9423,7 +9410,7 @@ server <- function(input, output, session) {
               translation_notes = tryCatch(
                 replicate_fn(
                   "study_path_translation_notes",
-                  c(state$replications %||% list(), state$prep_steps %||% list())
+                  c(state$replications %|na|% list(), state$prep_steps %|na|% list())
                 ),
                 error = function(e) character(0)
               )
@@ -9447,7 +9434,7 @@ server <- function(input, output, session) {
   replication_row <- function(row, active_id = NULL, engine = "r") {
     group <- row$group[[1]]
     label <- row$label[[1]]
-    label_full <- row$label_full[[1]] %||% label
+    label_full <- row$label_full[[1]] %|na|% label
     safe_group <- gsub("[^a-zA-Z0-9]", "_", group)
     resolved_id <- resolve_group_replication_id(row, engine)
     # Gap status (incomplete / blocked_reason / requires_engine /
@@ -9461,8 +9448,8 @@ server <- function(input, output, session) {
     } else {
       engine
     }
-    is_blocked <- isTRUE((sel_entry$incomplete %||% row$incomplete[[1]]) %||% FALSE)
-    blocked_reason <- as.character((sel_entry$blocked_reason %||% row$blocked_reason[[1]]) %||% "")
+    is_blocked <- isTRUE((sel_entry$incomplete %|na|% row$incomplete[[1]]) %|na|% FALSE)
+    blocked_reason <- as.character((sel_entry$blocked_reason %|na|% row$blocked_reason[[1]]) %|na|% "")
     if (!nzchar(blocked_reason)) {
       blocked_reason <- "This object cannot be created for this study - see the study notes."
     }
@@ -9470,23 +9457,23 @@ server <- function(input, output, session) {
       if (!is.null(sel_entry)) {
         isTRUE(replicate_fn("step_shiny_run_enabled", sel_entry))
       } else {
-        !isFALSE(row$shiny_run[[1]] %||% TRUE)
+        !isFALSE(row$shiny_run[[1]] %|na|% TRUE)
       }
-    }, error = function(e) !isFALSE(row$shiny_run[[1]] %||% TRUE))
+    }, error = function(e) !isFALSE(row$shiny_run[[1]] %|na|% TRUE))
     shiny_run_msg <- tryCatch({
       if (!is.null(sel_entry)) {
         as.character(replicate_fn("step_shiny_run_message", sel_entry))
       } else {
         as.character(replicate_fn(
           "step_shiny_run_message",
-          list(blocked_reason = row$blocked_reason[[1]] %||% "")
+          list(blocked_reason = row$blocked_reason[[1]] %|na|% "")
         ))
       }
     }, error = function(e) {
       "[live run not available on shiny]"
     })
-    req_eng <- tolower(as.character((sel_entry$requires_engine %||% row$requires_engine[[1]]) %||% ""))
-    data_tok <- tolower(as.character((sel_entry$data_unavailable %||% row$data_unavailable[[1]]) %||% ""))
+    req_eng <- tolower(as.character((sel_entry$requires_engine %|na|% row$requires_engine[[1]]) %|na|% ""))
+    data_tok <- tolower(as.character((sel_entry$data_unavailable %|na|% row$data_unavailable[[1]]) %|na|% ""))
 
     output_exists <- tryCatch(
       replicate_fn(
@@ -9568,7 +9555,7 @@ server <- function(input, output, session) {
         paste0("display_", safe_group),
         label = display_action_button_label(),
         class = step_action_btn_class(unavailable = unavailable),
-        title = title %||% "Display",
+        title = title %|na|% "Display",
         onclick = sprintf(
           "Shiny.setInputValue('replication_action', 'display:%s', {priority: 'event'})",
           group
@@ -9581,7 +9568,7 @@ server <- function(input, output, session) {
           paste0("replicate_", safe_group),
           label = run_action_button_label(),
           class = step_action_btn_class(unavailable = FALSE),
-          title = title %||% "Run",
+          title = title %|na|% "Run",
           onclick = sprintf(
             "Shiny.setInputValue('replication_action', 'replicate:%s', {priority: 'event'})",
             group
@@ -9593,7 +9580,7 @@ server <- function(input, output, session) {
           label = run_action_button_label(),
           class = step_action_btn_class(unavailable = TRUE),
           disabled = "disabled",
-          title = title %||% "Run"
+          title = title %|na|% "Run"
         )
       }
     }
@@ -9639,7 +9626,7 @@ server <- function(input, output, session) {
         engine_pick_icon(eng)
       )
     }
-    path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+    path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
     path_box_btn <- function(entry) {
       sel <- tryCatch(
         replicate_fn("path_selector_language", entry, row$entries[[1]]),
@@ -9649,7 +9636,7 @@ server <- function(input, output, session) {
         replicate_fn("step_path_languages", entry),
         error = function(e) entry_engine(entry)
       )
-      langs <- unique(tolower(trimws(as.character(langs %||% character(0)))))
+      langs <- unique(tolower(trimws(as.character(langs %|na|% character(0)))))
       langs <- langs[nzchar(langs)]
       if (length(langs) == 0L) {
         langs <- entry_engine(entry)
@@ -9666,11 +9653,11 @@ server <- function(input, output, session) {
         replicate_fn("step_path_note", entry),
         error = function(e) ""
       )
-      path_note <- as.character(path_note %||% "")
+      path_note <- as.character(path_note %|na|% "")
       active <- identical(engine, sel)
-      entry_incomplete <- isTRUE(entry$incomplete %||% FALSE)
+      entry_incomplete <- isTRUE(entry$incomplete %|na|% FALSE)
       req_tok <- tolower(as.character(
-        entry$requires_engine[[1]] %||% entry$requires_engine %||% ""
+        entry$requires_engine[[1]] %|na|% entry$requires_engine %|na|% ""
       ))
       path_unavailable <- entry_incomplete || (
         nzchar(req_tok) && !req_tok %in% c("r", "stata", "python")
@@ -9806,7 +9793,7 @@ server <- function(input, output, session) {
             run_unavailable_hammer_button(
               group,
               blocked_msg,
-              gap$engine %||% req_eng
+              gap$engine %|na|% req_eng
             )
           } else if (shiny_live_run_enabled()) {
             run_btn(title = blocked_msg, enabled = FALSE)
@@ -9828,7 +9815,7 @@ server <- function(input, output, session) {
           engine_live_ok <- shiny_live_run_for_engine(engine)
           if (!isTRUE(shiny_run_on)) {
             run_btn(
-              title = shiny_run_msg %||% "[live run not available on shiny]",
+              title = shiny_run_msg %|na|% "[live run not available on shiny]",
               enabled = FALSE
             )
           } else if (!isTRUE(engine_live_ok)) {
@@ -9843,11 +9830,11 @@ server <- function(input, output, session) {
               state$doi,
               group,
               engine = engine,
-              study_root = state$local_study_root %||% NULL
+              study_root = state$local_study_root %|na|% NULL
             ),
             error = function(e) NULL
           )
-          if (!is.null(rt) && isTRUE(rt$available) && nzchar(rt$advice %||% "")) {
+          if (!is.null(rt) && isTRUE(rt$available) && nzchar(rt$advice %|na|% "")) {
             run_title <- rt$advice
           }
           if (!is.null(rt) && isTRUE(rt$timed_out)) {
@@ -9858,14 +9845,14 @@ server <- function(input, output, session) {
                 audit_timed_out = TRUE,
                 gap_kind = NULL,
                 incomplete = FALSE,
-                timeout_seconds = rt$timeout_seconds %||% NA_real_,
-                seconds = rt$seconds %||% NA_real_,
-                bake_seconds = rt$bake_seconds %||% NA_real_
+                timeout_seconds = rt$timeout_seconds %|na|% NA_real_,
+                seconds = rt$seconds %|na|% NA_real_,
+                bake_seconds = rt$bake_seconds %|na|% NA_real_
               ),
               error = function(e) list(show = FALSE, title = "")
             )
             if (isTRUE(long_ind$show)) {
-              run_title <- long_ind$title %||% run_title
+              run_title <- long_ind$title %|na|% run_title
               long_mark <- run_long_run_mark(long_ind$title)
             }
           }
@@ -9931,16 +9918,16 @@ server <- function(input, output, session) {
     # not "promoted multi-path transforms first then prep".
     render_prep_row <- function(row) {
             step_id <- row$id[[1]]
-            step_engine <- row$engine[[1]] %||% "r"
+            step_engine <- row$engine[[1]] %|na|% "r"
             safe_id <- gsub("[^a-zA-Z0-9]", "_", step_id)
-            req_eng <- tolower(as.character(row$requires_engine[[1]] %||% ""))
-            data_tok <- tolower(as.character(row$data_unavailable[[1]] %||% ""))
-            step_blocked <- isTRUE(row$incomplete[[1]] %||% FALSE)
-            shiny_run_on <- !isFALSE(row$shiny_run[[1]] %||% TRUE)
+            req_eng <- tolower(as.character(row$requires_engine[[1]] %|na|% ""))
+            data_tok <- tolower(as.character(row$data_unavailable[[1]] %|na|% ""))
+            step_blocked <- isTRUE(row$incomplete[[1]] %|na|% FALSE)
+            shiny_run_on <- !isFALSE(row$shiny_run[[1]] %|na|% TRUE)
             shiny_run_msg <- tryCatch(
               as.character(replicate_fn(
                 "step_shiny_run_message",
-                list(id = step_id, shiny_run = row$shiny_run[[1]] %||% TRUE)
+                list(id = step_id, shiny_run = row$shiny_run[[1]] %|na|% TRUE)
               )),
               error = function(e) "[live run not available on shiny]"
             )
@@ -9974,7 +9961,7 @@ server <- function(input, output, session) {
                 }
               )
             }
-            step_blocked_reason <- as.character(row$blocked_reason[[1]] %||% "")
+            step_blocked_reason <- as.character(row$blocked_reason[[1]] %|na|% "")
             if (!nzchar(step_blocked_reason)) {
               step_blocked_reason <- "This step cannot be run for this study - see the study notes."
             }
@@ -10088,12 +10075,12 @@ server <- function(input, output, session) {
                   label = display_action_button_label(),
                   class = step_action_btn_class(unavailable = !isTRUE(step_displayable)),
                   title = if (!isTRUE(step_displayable)) {
-                    step_blocked_reason %||% "Display"
+                    step_blocked_reason %|na|% "Display"
                   } else if (step_blocked || step_data_gap || step_engine_gap) {
                     if (isTRUE(step_out_exists)) {
                       paste0(step_blocked_reason, " (baked output can still be shown)")
                     } else {
-                      step_blocked_reason %||% "Display"
+                      step_blocked_reason %|na|% "Display"
                     }
                   } else {
                     "Display"
@@ -10109,7 +10096,7 @@ server <- function(input, output, session) {
                   run_unavailable_hammer_button(
                     step_id,
                     step_blocked_reason,
-                    step_gap$engine %||% req_eng
+                    step_gap$engine %|na|% req_eng
                   )
                 } else if (shiny_live_run_enabled()) {
                   step_engine_live_ok <- shiny_live_run_for_engine(step_engine)
@@ -10120,9 +10107,9 @@ server <- function(input, output, session) {
                       class = step_action_btn_class(unavailable = TRUE),
                       disabled = "disabled",
                       title = if (step_blocked) {
-                        step_blocked_reason %||% "Run"
+                        step_blocked_reason %|na|% "Run"
                       } else if (!isTRUE(shiny_run_on)) {
-                        shiny_run_msg %||% "[live run not available on shiny]"
+                        shiny_run_msg %|na|% "[live run not available on shiny]"
                       } else {
                         shiny_live_run_engine_disabled_message(step_engine)
                       }
@@ -10136,12 +10123,12 @@ server <- function(input, output, session) {
                       state$doi,
                       step_id,
                       engine = step_engine,
-                      study_root = state$local_study_root %||% NULL
+                      study_root = state$local_study_root %|na|% NULL
                     ),
                     error = function(e) NULL
                   )
                   if (!is.null(step_rt) && isTRUE(step_rt$available) &&
-                      nzchar(step_rt$advice %||% "")) {
+                      nzchar(step_rt$advice %|na|% "")) {
                     step_run_title <- step_rt$advice
                   }
                   if (!is.null(step_rt) && isTRUE(step_rt$timed_out)) {
@@ -10152,14 +10139,14 @@ server <- function(input, output, session) {
                         audit_timed_out = TRUE,
                         gap_kind = NULL,
                         incomplete = FALSE,
-                        timeout_seconds = step_rt$timeout_seconds %||% NA_real_,
-                        seconds = step_rt$seconds %||% NA_real_,
-                        bake_seconds = step_rt$bake_seconds %||% NA_real_
+                        timeout_seconds = step_rt$timeout_seconds %|na|% NA_real_,
+                        seconds = step_rt$seconds %|na|% NA_real_,
+                        bake_seconds = step_rt$bake_seconds %|na|% NA_real_
                       ),
                       error = function(e) list(show = FALSE, title = "")
                     )
                     if (isTRUE(step_long$show)) {
-                      step_run_title <- step_long$title %||% step_run_title
+                      step_run_title <- step_long$title %|na|% step_run_title
                       step_long_mark <- run_long_run_mark(step_long$title)
                     }
                   }
@@ -10184,7 +10171,7 @@ server <- function(input, output, session) {
 
     data_step_uis <- list()
     if (has_prep || has_transforms) {
-      order_keys <- as.character(state$data_step_order %||% character(0))
+      order_keys <- as.character(state$data_step_order %|na|% character(0))
       order_keys <- order_keys[nzchar(order_keys)]
       seen_keys <- character(0)
       append_key <- function(key, ui) {
@@ -10212,7 +10199,7 @@ server <- function(input, output, session) {
       if (has_transforms) {
         for (i in seq_len(nrow(transforms))) {
           row <- transforms[i, , drop = FALSE]
-          key <- as.character(row$group[[1]] %||% "")
+          key <- as.character(row$group[[1]] %|na|% "")
           append_key(key, replication_row(
             row,
             active_id = active,
@@ -10223,7 +10210,7 @@ server <- function(input, output, session) {
       if (has_prep) {
         for (i in seq_len(nrow(prep_df))) {
           row <- prep_df[i, , drop = FALSE]
-          key <- as.character(row$id[[1]] %||% "")
+          key <- as.character(row$id[[1]] %|na|% "")
           append_key(key, render_prep_row(row))
         }
       }
@@ -10233,7 +10220,7 @@ server <- function(input, output, session) {
     # legacy type-run-length Figures/Tables. Root sidebar: also places the
     # reserved Steps token (prep/transform block); omit sidebar: for legacy
     # Data steps on top.
-    sidebar_labels <- as.character(state$sidebar_labels %||% character(0))
+    sidebar_labels <- as.character(state$sidebar_labels %|na|% character(0))
     exhibit_sections <- list()
     if (!is.null(exhibit) && nrow(exhibit) > 0L) {
       use_sections <- tryCatch(
@@ -10300,8 +10287,8 @@ server <- function(input, output, session) {
     ordered_blocks <- list()
     for (i in seq_along(plan)) {
       item <- plan[[i]]
-      kind <- as.character(item$kind %||% "")
-      heading <- as.character(item$title %||% "")
+      kind <- as.character(item$kind %|na|% "")
+      heading <- as.character(item$title %|na|% "")
       heading_class <- if (i == 1L) "text-muted mb-2" else "text-muted mb-2 mt-2"
       if (identical(kind, "data") && length(data_step_uis) > 0L) {
         ordered_blocks[[length(ordered_blocks) + 1L]] <- tagList(
@@ -10335,7 +10322,7 @@ server <- function(input, output, session) {
     req(length(parts) == 2)
     row <- resolve_replication_row(parts[[1]])
     eng <- parts[[2]]
-    path_mode <- isTRUE(row$path_mode[[1]] %||% row$path_mode %||% FALSE)
+    path_mode <- isTRUE(row$path_mode[[1]] %|na|% row$path_mode %|na|% FALSE)
     if (path_mode) {
       if (!row_has_engine(row, eng)) return()
     } else if (!row_has_engine(row, eng)) {
@@ -10467,8 +10454,8 @@ server <- function(input, output, session) {
       state$progress <- NULL
 
       if (isTRUE(loaded$ok)) {
-        state$selected_result <- loaded$raw %||% loaded$value
-        state$selected_source <- loaded$source %||% "artifact"
+        state$selected_result <- loaded$raw %|na|% loaded$value
+        state$selected_source <- loaded$source %|na|% "artifact"
         return(invisible(NULL))
       }
       if (isTRUE(loaded$unavailable) || isTRUE(loaded$missing)) {
@@ -10480,7 +10467,7 @@ server <- function(input, output, session) {
       }
       if (!is.null(loaded$error)) {
         state$selected_result <- loaded$error
-        state$selected_source <- loaded$source %||% "artifact"
+        state$selected_source <- loaded$source %|na|% "artifact"
         return(invisible(NULL))
       }
       state$selected_result <- NULL
@@ -10541,7 +10528,7 @@ server <- function(input, output, session) {
         language = language,
         folder = state$registry_folder,
         repo = state$registry_repo,
-        study_root = state$local_study_root %||% NULL,
+        study_root = state$local_study_root %|na|% NULL,
         install_deps = TRUE,
         on_wzb = shiny_running_on_wzb_safe(),
         estimate_limit_seconds = shiny_wzb_live_run_limit_seconds(),
@@ -10568,7 +10555,7 @@ server <- function(input, output, session) {
       }, error = function(e) list(enabled = TRUE, message = ""))
       if (!isTRUE(shiny_run_gate$enabled)) {
         msg <- shiny_run_gate$message
-        if (!nzchar(as.character(msg %||% ""))) {
+        if (!nzchar(as.character(msg %|na|% ""))) {
           msg <- "[live run not available on shiny]"
         }
         state$selected_result <- simpleError(msg)
@@ -10589,7 +10576,7 @@ server <- function(input, output, session) {
       if (!is.null(audit$error) || !isTRUE(audit$ready)) {
         dependency_hint_modal(session, doi, audit = audit)
         hint <- as.character(
-          audit$message %||% audit$error %||%
+          audit$message %|na|% audit$error %|na|%
             tryCatch(
               maintainer_hint(doi = doi, audit = audit),
               error = function(e) conditionMessage(e)
@@ -10614,10 +10601,10 @@ server <- function(input, output, session) {
     if (isTRUE(pre$skipped) || identical(pre$gate, "shiny_run") ||
         identical(pre$gate, "gap") || identical(pre$gate, "incomplete")) {
       msg <- pre$message
-      if (!nzchar(as.character(msg %||% ""))) {
+      if (!nzchar(as.character(msg %|na|% ""))) {
         msg <- "[live run not available on shiny]"
       }
-      state$selected_result <- pre$error %||% simpleError(msg)
+      state$selected_result <- pre$error %|na|% simpleError(msg)
       state$selected_source <- "live"
       state$progress <- NULL
       return(invisible(NULL))
@@ -10627,7 +10614,7 @@ server <- function(input, output, session) {
       audit <- pre$compatibility
       dependency_hint_modal(session, doi, audit = audit)
       hint <- as.character(
-        pre$message %||% audit$message %||% audit$error %||%
+        pre$message %|na|% audit$message %|na|% audit$error %|na|%
           "Study compatibility check failed (not ready)"
       )
       state$selected_result <- structure(
@@ -10640,7 +10627,7 @@ server <- function(input, output, session) {
     }
 
     if (isTRUE(pre$estimate_blocked) || identical(pre$gate, "estimate")) {
-      polite_msg <- as.character(pre$message %||% "")
+      polite_msg <- as.character(pre$message %|na|% "")
       if (!nzchar(polite_msg)) {
         polite_msg <- "Estimated runtime exceeds the WZB Shiny live-run limit. Please run locally."
       }
@@ -10662,11 +10649,11 @@ server <- function(input, output, session) {
 
     # Local / non-WZB soft gate: surface long-run estimate as a warning modal
     # but still allow the run.
-    if (nzchar(as.character(pre$long_run_warning %||% "")) &&
+    if (nzchar(as.character(pre$long_run_warning %|na|% "")) &&
         !isTRUE(shiny_running_on_wzb_safe()) &&
-        is.finite(pre$estimate_seconds %||% NA_real_) &&
-        is.finite(pre$limit_seconds %||% NA_real_) &&
-        (pre$estimate_seconds %||% 0) > (pre$limit_seconds %||% Inf)) {
+        is.finite(pre$estimate_seconds %|na|% NA_real_) &&
+        is.finite(pre$limit_seconds %|na|% NA_real_) &&
+        (pre$estimate_seconds %|na|% 0) > (pre$limit_seconds %|na|% Inf)) {
       showModal(modalDialog(
         title = "Long run warning",
         tags$p(pre$long_run_warning),
@@ -10679,7 +10666,7 @@ server <- function(input, output, session) {
       ))
     }
 
-    run_msg <- pre$progress_message %||% "Running live replication..."
+    run_msg <- pre$progress_message %|na|% "Running live replication..."
     tryCatch({
       withProgress(message = run_msg, value = 0.2, {
         state$progress <- run_msg
@@ -10696,7 +10683,7 @@ server <- function(input, output, session) {
             language = language,
             folder = state$registry_folder,
             repo = state$registry_repo,
-            study_root = state$local_study_root %||% NULL,
+            study_root = state$local_study_root %|na|% NULL,
             install_deps = TRUE,
             on_wzb = shiny_running_on_wzb_safe(),
             estimate_limit_seconds = shiny_wzb_live_run_limit_seconds(),
@@ -10719,7 +10706,7 @@ server <- function(input, output, session) {
           }
         )
         state$selected_result <- if (isTRUE(loaded$ok)) {
-          loaded$raw %||% loaded$value
+          loaded$raw %|na|% loaded$value
         } else if (!is.null(loaded$error)) {
           loaded$error
         } else {
@@ -10744,7 +10731,12 @@ server <- function(input, output, session) {
   })
 
   output$selected_output_ui <- renderUI({
-    req(state$selected_replication)
+    if (is.null(state$doi)) {
+      return(NULL)
+    }
+    if (is.null(state$selected_replication)) {
+      return(helpText("Select Display on a pipeline step, table, or figure to load the saved result."))
+    }
     caption <- selected_replication_title(state)
     source_line <- replication_source_label(state$selected_source, caption)
     if (is_step_replication(state$selected_type)) {
@@ -10804,12 +10796,12 @@ server <- function(input, output, session) {
       output_path <- NULL
       # data.frames/tibbles are lists; guard so $field does not warn on tibbles
       if (is.list(raw) && !is.data.frame(raw) && !is.null(raw$object)) {
-        status <- raw$status %||% NULL
-        output_path <- raw$output_path %||% NULL
+        status <- raw$status %|na|% NULL
+        output_path <- raw$output_path %|na|% NULL
       }
       obj <- replicate_fn("resolve_prep_display_object", raw)
       if (is.list(raw) && !is.data.frame(raw) && is.null(output_path)) {
-        output_path <- raw$output_path %||% NULL
+        output_path <- raw$output_path %|na|% NULL
       }
       state$prep_download_path <- output_path
       tagList(
@@ -11025,7 +11017,9 @@ server <- function(input, output, session) {
   }, striped = TRUE, bordered = TRUE)
 
   output$replication_code_ui <- renderUI({
-    req(state$selected_replication, state$doi)
+    if (is.null(state$doi) || is.null(state$selected_replication)) {
+      return(helpText("Select a table or figure to view code."))
+    }
     target <- selected_replication_id_and_language()
     lang <- target$language
     rep_row <- replication_row_for_id(state$replications_df, state$selected_replication)
@@ -11156,10 +11150,10 @@ server <- function(input, output, session) {
     setup_audit <- state$study_audit
     if (
       !is.null(setup_audit) &&
-      nzchar(as.character(state$doi %||% "")) &&
+      nzchar(as.character(state$doi %|na|% "")) &&
       !identical(
-        as.character(setup_audit$doi %||% ""),
-        as.character(state$doi %||% "")
+        as.character(setup_audit$doi %|na|% ""),
+        as.character(state$doi %|na|% "")
       )
     ) {
       setup_audit <- NULL
@@ -11204,7 +11198,10 @@ server <- function(input, output, session) {
     )
   })
 
-  observeEvent(list(state$selected_replication, state$doi), {
+  observeEvent(list(state$selected_replication, state$doi, input$result_tabs), {
+    if (!identical(input$result_tabs, "Code")) {
+      return()
+    }
     req(state$doi, state$selected_replication)
     target <- selected_replication_id_and_language()
     viewer <- tryCatch(
@@ -11228,7 +11225,7 @@ server <- function(input, output, session) {
     }
     state$code_viewer_root <- viewer$study_root
     state$code_viewer_entry <- viewer$entry_path
-    state$code_viewer_globals <- as.list(viewer$graph$globals %||% character())
+    state$code_viewer_globals <- as.list(viewer$graph$globals %|na|% character())
     state$code_viewer_lang <- viewer$language
     state$code_viewer_stack <- viewer$entry_path
     entry_rendered <- viewer$rendered
@@ -11314,7 +11311,9 @@ server <- function(input, output, session) {
   })
 
   output$selected_pipeline_ui <- renderUI({
-    req(state$selected_replication, state$doi)
+    if (is.null(state$doi) || is.null(state$selected_replication)) {
+      return(helpText("Select a table or figure to view the pipeline."))
+    }
     meta <- tryCatch(
       replicate_fn(
         "get_replication_meta",
@@ -11368,7 +11367,7 @@ server <- function(input, output, session) {
         return(NULL)
       }
       cls <- switch(
-        feedback_state$message_kind %||% "info",
+        feedback_state$message_kind %|na|% "info",
         success = "alert alert-success mt-3",
         error = "alert alert-danger mt-3",
         "alert alert-info mt-3"

@@ -28,17 +28,17 @@ run replications.
 - **Registry-backed materials** — fetch data and code from GitHub
   without manual downloads
 - **Study repositories** — root `replication.yml` maps the DAG;
-  canonical folders are `code/`, `data/`, and `outputs/`; yaml names any
-  remapped path
+  canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and
+  `tests/`; yaml names any remapped path
 - **Artifacts** — load, validate, and save precomputed outputs (PNG,
   HTML, RDS) for fast display
 - **Display pipeline** — optional `format_*` steps turn analysis objects
   into HTML tables and ggplot figures
 - **Shiny demo** — [live app](https://shiny2.wzb.eu/ipi/replicate/);
   [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
-  locally;
+  locally; public
   [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
-  to deploy on Shiny Server
+  deploys display-only unless Live Run is opted in
 - **Contributor tooling** — validate with
   [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md),
   then a maintainer registers with
@@ -115,8 +115,9 @@ The [registry](https://github.com/replicate-anything/registry) indexes
 studies via lightweight stub files in `studies/<folder>.yml`. Each study
 repo keeps code, data, and display outputs. `replicateEverything` reads
 the stub, loads the full `replication.yml` from the study repo, and runs
-the registered scripts. Canonical locations are `code/`, `data/`, and
-`outputs/`. If a study uses another layout, yaml names the paths.
+the registered scripts. Canonical locations are `code/`, `data/`,
+`outputs/`, `truth/`, and `tests/`. If a study uses another layout, yaml
+names the paths.
 
     Registry                         Study repo
       studies/<folder>.yml  ───────►  replication.yml
@@ -140,7 +141,8 @@ Study repositories follow this canonical default:
     data/
     code/
     outputs/
-    tests/testthat/
+    truth/
+    tests/
 
 When a path differs, `replication.yml` names it. The package uses the
 default, else the yaml pointer.
@@ -158,8 +160,7 @@ what order — nothing about the pipeline is inferred or guessed.
 ``` yaml
 paper:
   title: My wonderful paper
-  authors:
-    - replicateEverything, Team
+  author: "replicateEverything, Team"
   year: 2024
   doi: 1.2.3.4
   journal: Sample journal
@@ -250,9 +251,9 @@ prefer `run_replication(doi, what)` directly.
 
 ## Folder-backed replications
 
-Studies maintained as a **simple Git repository** (`code/`, `data/`,
-`outputs/`) can be linked from the registry. Keep a stub in
-`studies/<folder>.yml` only:
+Studies maintained as a **simple Git repository** (canonical `code/`,
+`data/`, `outputs/`, `truth/`, `tests/`) can be linked from the
+registry. Keep a stub in `studies/<folder>.yml` only:
 
 ``` yaml
 paper:
@@ -345,8 +346,15 @@ See
 | Registry health view (read-only) | [`audit_report()`](https://replicate-anything.github.io/replicateEverything/reference/audit_report.md) |
 | Shiny demo | [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md), [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md) |
 
-Set `install_deps = TRUE` on run functions to install missing CRAN
-dependencies automatically.
+Display,
+[`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
+[`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
+and Live Run do not install packages.
+`run_replication(..., install_deps = TRUE)` also does not install unless
+a maintainer has opted in with
+[`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
+or `build_study_outputs(install_deps = TRUE)`, which set
+`options(replicateEverything.install_dependencies = TRUE)`.
 
 ### AI skills
 
@@ -434,7 +442,7 @@ the bundled app from an installed package:
 
 library(replicateEverything)
 run_shiny_app()                              # run from installed package
-save_local_shiny("/path/to/shiny/replicate") # materialize app.R + www/ for serving
+save_local_shiny("/path/to/shiny/replicate") # display-only public deploy by default
 ```
 
 See

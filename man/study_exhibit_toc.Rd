@@ -5,7 +5,7 @@
 \title{Prebuilt study exhibit TOC (Shiny list load)}
 \description{
 Compact table-of-contents artifact for fast Shiny sidebar / list paint.
-Distinct from \code{\link[=check_and_bake_toc]{check_and_bake_toc()}} (contributor checklist summary) —
+Distinct from \code{\link[=check_and_bake_toc]{check_and_bake_toc()}} (contributor checklist summary) --
 this file lists display + prep steps the UI needs without parsing the
 full study \code{replication.yml}.
 }

@@ -63,7 +63,7 @@ test_that("read_build_sha_file reads bundled shiny stamp", {
 test_that("write_shiny_bundle_sha writes bundled package stamp", {
   skip_if_not_installed("replicateEverything")
   bundled <- replicateEverything:::package_bundled_sha("replicateEverything")
-  skip_if_not(nzchar(bundled %||% ""))
+  skip_if_not(nzchar(bundled %|na|% ""))
   tmp <- tempfile("shiny-deploy-")
   dir.create(tmp)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)

@@ -7,10 +7,12 @@ marked `incomplete: true` (or blocked by a missing `requires_engine:` /
 `data_unavailable:` gap) are recorded as **Skipped** with a reason and
 are not executed. Each runnable job is halted after `patience` seconds
 (the audit cap); timeout rows record `timeout_seconds` and an explicit
-audit-cap message. For a full HTML report, render `audit_everything.qmd`
-in the [registry
+audit-cap message. After a successful registry store write (full or
+partial), the package recompiles the user-facing HTML report with Quarto
+(`refresh: false`). The report lives at `docs/audit_everything.html` in
+the [registry
 repository](https://github.com/replicate-anything/registry) (see
-`audit_everything_qmd()`).
+[`audit_everything_qmd()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything_qmd.md)).
 
 ## Usage
 
@@ -52,7 +54,8 @@ audit_everything(
 
 - install_deps:
 
-  Logical. Passed to `render_replication()`.
+  Logical. Passed to
+  [`render_replication()`](https://replicate-anything.github.io/replicateEverything/reference/render_replication.md).
 
 - verbose:
 
@@ -66,7 +69,8 @@ audit_everything(
   (one-DOI audits do not wipe other studies). Also rewrites each audited
   study's `registry/exhibit_toc/<folder>.json` when a study checkout is
   discoverable for yaml structure (Shiny blue ticks from
-  `substantive_ok`).
+  `substantive_ok`). After the store write, recompiles
+  `docs/audit_everything.html` from saved jobs (no second live audit).
 
 - substantive:
 
