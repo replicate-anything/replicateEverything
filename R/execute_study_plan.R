@@ -38,8 +38,14 @@ execute_study_plan <- function(
   run_engines <- study_engines_for_plan(meta, plan)
   target_id <- plan$target_id
 
+  memo <- getOption("replicateEverything.study_run_memo", NULL)
   for (step_id in plan$step_ids) {
     if (step_id %in% executed) {
+      next
+    }
+    if (is.environment(memo) && exists(step_id, envir = memo, inherits = FALSE)) {
+      results[[step_id]] <- get(step_id, envir = memo, inherits = FALSE)
+      executed <- c(executed, step_id)
       next
     }
     step <- step_by_id[[step_id]]
@@ -62,7 +68,7 @@ execute_study_plan <- function(
       next
     }
     # Path-box language applies to the target (and its format child). Upstream
-    # steps use their own engine default — never force e.g. language=stata onto
+    # steps use their own engine default -- never force e.g. language=stata onto
     # an R-only parent such as cost_curve_data_r.
     lang <- if (is_target || is_format) language else NULL
     message("Running step: ", step_id)
@@ -82,6 +88,9 @@ execute_study_plan <- function(
     )
     results[[step_id]] <- result
     executed <- c(executed, step_id)
+    if (is.environment(memo)) {
+      assign(step_id, result, envir = memo)
+    }
   }
 
   result <- results[[target_id]]
@@ -160,7 +169,7 @@ prepare_study_run <- function(
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   ctx <- paper_context(doi, repo = repo, folder = folder)
   # Materialize yaml-declared remote roots (dataverse.files / data_files:)
-  # before DAG readiness checks — location wiring, not a step.
+  # before DAG readiness checks -- location wiring, not a step.
   study_root <- tryCatch(
     ensure_study_folder_local(meta, ctx),
     error = function(e) ctx$local_root
@@ -168,6 +177,13 @@ prepare_study_run <- function(
   if (!is.null(study_root) && dir.exists(study_root)) {
     meta <- complete_folder_study_meta(meta, study_root)
     ctx$local_root <- study_root
+    recorded_sha <- study_cache_recorded_sha(study_root)
+    if (!is.na(recorded_sha) && nzchar(recorded_sha)) {
+      ctx$resolved_sha <- recorded_sha
+      if (isTRUE(getOption("replicate_shiny.hosted", FALSE))) {
+        options(replicateEverything.hosted_resolved_sha = recorded_sha)
+      }
+    }
     materialized_ok <- tryCatch(
       {
         materialize_declared_data(meta, study_root = study_root, ctx = ctx)

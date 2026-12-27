@@ -145,7 +145,7 @@ registry_stub_summary_fields <- function(meta) {
   if (length(languages) > 0L) {
     out$languages <- as.list(languages)
   }
-  # Studies-tab padlock / hammer signals — baked at sync so Shiny never fetches
+  # Studies-tab padlock / hammer signals -- baked at sync so Shiny never fetches
   # study yaml just to paint the list.
   gaps <- tryCatch(
     study_gap_flags_from_entries(meta),
@@ -541,7 +541,7 @@ study_declared_displayable_rels <- function(rep) {
   outs <- vapply(outs, function(x) as.character(x[[1]] %||% x), character(1))
   outs <- outs[nzchar(outs)]
   outs <- outs[grepl(displayable_output_ext_regex(), outs, ignore.case = TRUE)]
-  # Tables that also write non-HTML side products (csv, dta, …): Display and
+  # Tables that also write non-HTML side products (csv, dta, ...): Display and
   # bake use the HTML sink only. Loading those together as multi-panels breaks
   # format_* (expects the analysis object) and table UI (raw / blank content).
   if (identical(as.character(rep$type %||% ""), "table")) {
@@ -550,7 +550,7 @@ study_declared_displayable_rels <- function(rep) {
       return(html)
     }
   }
-  # Figures: prefer a declared image over non-image outputs (rds, csv, …) so
+  # Figures: prefer a declared image over non-image outputs (rds, csv, ...) so
   # Display opens the saved figure and does not stack auxiliary sinks or call
   # format_* to redraw it. When both PNG and other images (e.g. PDF) are
   # listed, Display uses PNG only; other image types apply only if no PNG.

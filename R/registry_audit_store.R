@@ -90,7 +90,7 @@ audit_jobs_format_time <- function(x) {
   x
 }
 
-#' Stable upsert key for a job row (doi × object × engine)
+#' Stable upsert key for a job row (doi x object x engine)
 #' @keywords internal
 audit_jobs_row_key <- function(doi, object, engine) {
   doi_n <- vapply(
@@ -448,7 +448,7 @@ audit_results_to_jobs_rows <- function(
   normalize_audit_jobs_df(out)
 }
 
-#' Upsert job rows into the registry CSV (by doi × object × engine)
+#' Upsert job rows into the registry CSV (by doi x object x engine)
 #'
 #' @param new_rows Jobs data frame to merge in.
 #' @param registry_root Registry root.
@@ -604,7 +604,7 @@ write_derived_registry_audit_summary <- function(
     )
     # Prefer portfolio study count from index when present on this audit.
     if (!is.null(audit$summary$studies)) {
-      # studies on a filtered audit is only the audited subset — use CSV unique.
+      # studies on a filtered audit is only the audited subset -- use CSV unique.
       meta$studies <- NULL
     }
   }
@@ -674,7 +674,7 @@ write_derived_registry_audit_summary <- function(
   }
 
   # User-facing HTML is generated, not hand-edited. Recompile after every
-  # successful store write (full or partial). refresh:false — no second live audit.
+  # successful store write (full or partial). refresh:false -- no second live audit.
   tryCatch(
     render_registry_audit_report(registry_root = registry_root, verbose = FALSE),
     error = function(e) {
@@ -717,7 +717,7 @@ refresh_registry_audit_summary <- function(registry_root = NULL) {
 
 #' Seed / refresh audit jobs CSV from bake timings, artifacts, and prior RDS
 #'
-#' Populates missing study×step rows so the health bar is not empty before the
+#' Populates missing studyxstep rows so the health bar is not empty before the
 #' first full portfolio audit. Existing \code{source = "audit"} rows are kept;
 #' bake/artifact rows only fill gaps (or refresh provisional bake rows).
 #'

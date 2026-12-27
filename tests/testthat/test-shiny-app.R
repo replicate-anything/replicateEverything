@@ -13,7 +13,9 @@ test_that("save_local_shiny copies app and www", {
   expect_true(file.exists(file.path(dest, "local.R.example")))
   expect_true(file.exists(file.path(dest, "deploy-options.R")))
   opts <- readLines(file.path(dest, "deploy-options.R"))
-  expect_true(any(grepl("replicate_shiny.live_run = TRUE", opts)))
+  expect_true(any(grepl("replicate_shiny.live_run = FALSE", opts)))
+  expect_true(any(grepl("replicate_shiny.auto_update_replicate_everything = FALSE", opts)))
+  expect_true(any(grepl("replicate_shiny.hosted = TRUE", opts)))
   expect_true(any(grepl("replicate_shiny.feedback_enabled = TRUE", opts)))
   expect_true(any(grepl("replicate_shiny.feedback_in_app_enabled = TRUE", opts)))
   expect_true(any(grepl("replicate_shiny.feedback_file", opts)))
@@ -52,7 +54,7 @@ test_that("save_local_shiny can disable feedback via arg", {
   dir.create(dest)
   on.exit(unlink(dest, recursive = TRUE), add = TRUE)
 
-  save_local_shiny(dest, feedback_enabled = FALSE)
+  save_local_shiny(dest, live_run = TRUE, feedback_enabled = FALSE)
   opts <- readLines(file.path(dest, "deploy-options.R"))
   expect_true(any(grepl("replicate_shiny.feedback_enabled = FALSE", opts)))
   expect_true(any(grepl("replicate_shiny.feedback_in_app_enabled = FALSE", opts)))
@@ -66,7 +68,7 @@ test_that("save_local_shiny writes configurable WZB live-run limit", {
   dir.create(dest)
   on.exit(unlink(dest, recursive = TRUE), add = TRUE)
 
-  save_local_shiny(dest, wzb_live_run_max_seconds = 1200)
+  save_local_shiny(dest, live_run = TRUE, wzb_live_run_max_seconds = 1200)
   opts <- readLines(file.path(dest, "deploy-options.R"))
   expect_true(any(grepl("replicate_shiny.wzb_live_run_max_seconds = 1200L", opts)))
   app_lines <- readLines(file.path(dest, "app.R"), warn = FALSE)

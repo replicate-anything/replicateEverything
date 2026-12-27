@@ -20,7 +20,7 @@ test_that("shiny_auto_update_enabled reads both option names", {
       replicate_shiny.auto_update_replicate_everything = NULL,
       replicateEverything.shiny_auto_update = NULL
     ),
-    expect_true(shiny_auto_update_enabled())
+    expect_false(shiny_auto_update_enabled())
   )
   withr::with_options(
     list(replicate_shiny.auto_update_replicate_everything = FALSE),

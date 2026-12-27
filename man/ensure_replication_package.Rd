@@ -14,8 +14,10 @@ ensure_replication_package(package, meta = NULL, ctx = NULL)
 \item{ctx}{Paper context from \code{paper_context()}.}
 }
 \description{
-Tries, in order: local sibling package (when configured), installed package
-(upgrade from GitHub when outdated), then fresh GitHub install from
-\code{package_repo_slug()}.
+Tries, in order: local sibling package (when configured), then an already
+installed package. GitHub install/upgrade runs only when
+\code{\link[=allow_study_package_github_install]{allow_study_package_github_install()}} is true (maintainer
+\code{\link[=install_dependencies]{install_dependencies()}} / \code{build_study_outputs(install_deps = TRUE)}).
+Display, \code{\link[=get_code]{get_code()}}, \code{\link[=list_replications]{list_replications()}}, and Live Run never install.
 }
 \keyword{internal}

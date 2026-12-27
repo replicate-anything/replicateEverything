@@ -131,9 +131,9 @@ make_function_name <- function(what) {
   paste0("make_", gsub("[^a-zA-Z0-9_]", "_", what))
 }
 
-#' Whether script lines call make_<id>() outside its definition
+#' Whether script lines call make_id() outside its definition
 #'
-#' Detects optional top-level / footer calls. Not required for Live Run —
+#' Detects optional top-level / footer calls. Not required for Live Run --
 #' [run_replication()] loads definitions and calls \code{make_*} from yaml.
 #'
 #' @param lines Character vector of script lines.
@@ -258,7 +258,7 @@ annotate_replication_code_for_display <- function(lines, rep, meta = NULL) {
   )
 }
 
-#' Checklist: R table/figure scripts define make_<id>()
+#' Checklist: R table/figure scripts define make_id()
 #'
 #' Footers / top-level calls are optional; yaml + [run_replication()] execute.
 #' @keywords internal

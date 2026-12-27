@@ -172,7 +172,7 @@ run_replication("10.1257/aer.91.5.1369", "tab_1", format = TRUE)
 run_replication("10.1257/aer.91.5.1369", "tab_1_stata", format = TRUE)
 ```
 
-When Stata is unavailable, the R entry still runs; Stata entries fail gracefully with an install hint.
+When Stata is unavailable, the R entry still runs; Stata entries fail gracefully with an install hint. Readiness is scoped to the engine being run, so `run_replication(doi, "tab_1")` does not require Stata just because a sibling `tab_1_stata` step exists.
 
 ## Related reading
 

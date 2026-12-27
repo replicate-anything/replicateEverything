@@ -328,7 +328,7 @@ package_deploy_diagnostics <- function(
     cat(
       "Package bundled SHA: ", bundled_sha %||% "(none)",
       if (nzchar(pkg_info$remote_sha %||% "")) {
-        paste0(" · GitHub install SHA: ", pkg_info$remote_sha)
+        paste0(" * GitHub install SHA: ", pkg_info$remote_sha)
       } else {
         ""
       },
@@ -337,7 +337,7 @@ package_deploy_diagnostics <- function(
     )
     if (isTRUE(namespace_stale)) {
       cat(
-        "WARNING: loaded namespace version differs from installed package — restart Shiny workers\n"
+        "WARNING: loaded namespace version differs from installed package -- restart Shiny workers\n"
       )
     }
     cat("Library path: ", if (nzchar(lib_path)) lib_path else "(not installed)", "\n", sep = "")
@@ -356,19 +356,19 @@ package_deploy_diagnostics <- function(
     if (isTRUE(version_stale)) {
       cat(
         "WARNING: deploy stamp version (", deploy_stamp$version,
-        ") differs from installed package — re-run save_local_shiny()\n",
+        ") differs from installed package -- re-run save_local_shiny()\n",
         sep = ""
       )
     } else if (isTRUE(lib_stale)) {
-      cat("WARNING: deploy library path differs from installed package — re-run save_local_shiny()\n")
+      cat("WARNING: deploy library path differs from installed package -- re-run save_local_shiny()\n")
     } else if (isTRUE(app_bundle_mismatch)) {
       cat(
-        "NOTE: app BUNDLE_SHA differs from bundled package stamp (often harmless after GitHub→local reinstall); ",
+        "NOTE: app BUNDLE_SHA differs from bundled package stamp (often harmless after GitHub->local reinstall); ",
         "re-run save_local_shiny() to refresh the deploy stamp\n",
         sep = ""
       )
     } else if (length(out$missing_functions)) {
-      cat("WARNING: key functions missing from installed package — update and restart workers\n")
+      cat("WARNING: key functions missing from installed package -- update and restart workers\n")
     }
     cat("getwd(): ", out$getwd, "\n", sep = "")
     if (nzchar(out$shiny_app_dir)) {
@@ -376,7 +376,7 @@ package_deploy_diagnostics <- function(
     }
     cat(
       "Local dev load_all: ", if (out$use_local_dev) "yes" else "no",
-      " · local.R loaded: ", if (out$local_r_loaded) "yes" else "no",
+      " * local.R loaded: ", if (out$local_r_loaded) "yes" else "no",
       "\n",
       sep = ""
     )
@@ -494,22 +494,22 @@ format_shiny_deploy_stale_note <- function(
     notes <- c(
       notes,
       sprintf(
-        "stamp version: %s · installed: %s [possibly stale]",
+        "stamp version: %s | installed: %s [possibly stale]",
         deploy_version,
         installed_version
       )
     )
   }
   if (isTRUE(namespace_stale)) {
-    notes <- c(notes, "loaded namespace ≠ installed [restart workers]")
+    notes <- c(notes, "loaded namespace != installed [restart workers]")
   }
   if (isTRUE(deploy_lib_stale)) {
-    notes <- c(notes, "deploy lib ≠ loaded package")
+    notes <- c(notes, "deploy lib != loaded package")
   }
   if (!length(notes)) {
     return(NULL)
   }
-  paste(notes, collapse = " · ")
+  paste(notes, collapse = " * ")
 }
 
 #' Read deploy stamp options from deploy-options.R without sourcing

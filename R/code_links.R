@@ -145,8 +145,8 @@ normalize_stata_globals <- function(study_root, globals = NULL) {
 #' Keep Stata path globals rooted in the study directory
 #'
 #' Code linking resolves \code{do} paths against \code{study_root}. If
-#' \code{maindir} (or paths derived from it) point outside that root — e.g. a
-#' materialized cache directory — links are marked \code{outside_root} and
+#' \code{maindir} (or paths derived from it) point outside that root -- e.g. a
+#' materialized cache directory -- links are marked \code{outside_root} and
 #' rendered with strikethrough in Shiny.
 #' @keywords internal
 clamp_stata_path_globals_to_study <- function(globals, study_root) {
@@ -667,16 +667,16 @@ format_code_link_issue_message <- function(
 ) {
   suffix <- if (identical(resolved$status, "unresolved")) {
     paste0(
-      " → unresolved Stata macro: ",
+      " -> unresolved Stata macro: ",
       paste(resolved$unresolved, collapse = ", ")
     )
   } else if (!is.na(resolved$resolved %||% NA_character_) && nzchar(resolved$resolved)) {
     paste0(
-      " → expected ",
+      " -> expected ",
       study_relative_path(resolved$resolved, study_root)
     )
   } else if (identical(resolved$status, "outside_root")) {
-    " → path outside study root"
+    " -> path outside study root"
   } else {
     ""
   }

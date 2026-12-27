@@ -36,7 +36,7 @@ save_local_shiny(
 
 - live_run:
 
-  If `TRUE` (default), deployed app shows Live Run controls; if `FALSE`,
+  If `TRUE`, deployed app shows Live Run controls; if `FALSE` (default),
   display-only deployment.
 
 - live_run_disable_engines:

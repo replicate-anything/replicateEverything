@@ -10,7 +10,7 @@ load_replication_for_display(
   language = NULL,
   prefer = c("auto", "artifact", "live"),
   fallback_live = TRUE,
-  install_deps = TRUE,
+  install_deps = FALSE,
   repo = NULL,
   folder = NULL
 )

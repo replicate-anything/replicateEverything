@@ -24,7 +24,7 @@
 #'
 #' @param doi Character. DOI of the paper, registry handle, or local study
 #'   path. Pass \code{"local"} or \code{"here"} (or omit / \code{NULL}) to
-#'   read code from the study in the current working directory — no registry
+#'   read code from the study in the current working directory -- no registry
 #'   lookup is needed; see [resolve_doi_input()].
 #' @param what Character. Replication identifier (logical id).
 #' @param language Optional \code{"R"} or \code{"stata"}.
@@ -509,7 +509,7 @@ detect_format_fn_name <- function(rep, lines = NULL) {
   if (length(lines) && any(grepl(paste0("^\\s*", candidate, "\\s*<-\\s*function\\b"), lines))) {
     return(candidate)
   }
-  # Format child step or yaml format: path — still suggest format_<id> when defined later
+  # Format child step or yaml format: path -- still suggest format_<id> when defined later
   if (length(fmt_field) && nzchar(fmt_field[[1]])) {
     return(candidate)
   }
@@ -702,7 +702,7 @@ assemble_stata_display_code <- function(rep, read_code_file) {
 
   if (!length(stata_paths)) {
     return(c(
-      stata_code_banner("STATA REPLICATION — setup and runner"),
+      stata_code_banner("STATA REPLICATION -- setup and runner"),
       wrapper
     ))
   }
@@ -712,10 +712,10 @@ assemble_stata_display_code <- function(rep, read_code_file) {
   source_lines <- drop_stata_log_directives(source_lines)
 
   out <- c(
-    stata_code_banner("STATA REPLICATION — setup (edit maindir if needed)"),
+    stata_code_banner("STATA REPLICATION -- setup (edit maindir if needed)"),
     wrapper,
     "",
-    stata_code_banner(paste0("ANALYSIS — ", source_label)),
+    stata_code_banner(paste0("ANALYSIS -- ", source_label)),
     source_lines
   )
 
@@ -726,7 +726,7 @@ assemble_stata_display_code <- function(rep, read_code_file) {
       out <- c(
         out,
         "",
-        stata_code_banner(paste0("ANALYSIS — ", extra)),
+        stata_code_banner(paste0("ANALYSIS -- ", extra)),
         extra_lines
       )
     }

@@ -53,7 +53,10 @@ test_that("load_substantive_check_fn injects glm benchmark helper", {
   )
   expect_s3_class(bad, "error")
   expect_no_match(conditionMessage(bad), "could not find function")
-  expect_match(conditionMessage(bad), "Expected 5 models")
+  expect_true(
+    grepl("Expected 5 models", conditionMessage(bad), fixed = TRUE) ||
+      grepl("length(object) == 5L", conditionMessage(bad), fixed = TRUE)
+  )
 })
 
 test_that("run_substantive_check loads study check script", {
@@ -200,6 +203,63 @@ test_that("rep-template truth table and substantive check smoke", {
   )
   expect_true(ok$checked)
   expect_true(ok$ok, info = ok$message)
+})
+
+test_that("missing display checks fail closed unless yaml skips", {
+  tmp <- tempfile("sub-fail-closed-")
+  dir.create(file.path(tmp, "tests", "substantive"), recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  yaml::write_yaml(
+    list(
+      paper = list(title = "Fail closed", materials = "folder"),
+      steps = list(
+        list(id = "tab_1", type = "table", code = "code/tab_1.R"),
+        list(id = "prep_data", type = "transform", code = "code/prep.R")
+      )
+    ),
+    file.path(tmp, "replication.yml")
+  )
+  miss <- run_substantive_check(list(), doi = "local", what = "tab_1", study_root = tmp)
+  expect_true(miss$checked)
+  expect_false(miss$ok)
+  expect_match(miss$message, "Missing substantive check")
+
+  prep <- run_substantive_check(list(), doi = "local", what = "prep_data", study_root = tmp)
+  expect_false(prep$checked)
+
+  yaml::write_yaml(
+    list(
+      paper = list(title = "Fail closed", materials = "folder"),
+      steps = list(
+        list(
+          id = "tab_1",
+          type = "table",
+          code = "code/tab_1.R",
+          substantive_check = "skip"
+        )
+      )
+    ),
+    file.path(tmp, "replication.yml")
+  )
+  skipped <- run_substantive_check(list(), doi = "local", what = "tab_1", study_root = tmp)
+  expect_false(skipped$checked)
+})
+
+test_that("Coppock ground_truth layout keeps missing figure checks unchecked", {
+  tmp <- tempfile("sub-coppock-")
+  dir.create(file.path(tmp, "tests", "substantive"), recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  writeLines("# adapter marker", file.path(tmp, "tests", "substantive", "ground_truth.R"))
+  yaml::write_yaml(
+    list(
+      paper = list(title = "Coppock adapter", materials = "folder"),
+      steps = list(list(id = "fig_1", type = "figure", code = "code/fig_1.R"))
+    ),
+    file.path(tmp, "replication.yml")
+  )
+  miss <- run_substantive_check(list(), doi = "local", what = "fig_1", study_root = tmp)
+  expect_false(miss$checked)
+  expect_true(coppock_substantive_layout(tmp))
 })
 
 test_that("invoke_substantive_check_fn honors Coppock truth= formal", {

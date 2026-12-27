@@ -413,7 +413,7 @@ run_stata_system2 <- function(stata, batch_args, timeout = 900L) {
     # Discard stdio (Stata /e already writes a .log). Piping to "|" without a
     # reader can fill the OS pipe buffer and stall Stata mid-command.
     # windows_hide: hide the GUI window. Never fall back to a visible process
-    # — a visible / flashing taskbar entry invites cancel → --Break-- / r(1).
+    # -- a visible / flashing taskbar entry invites cancel -> --Break-- / r(1).
     proc_args <- list(
       command = stata,
       args = batch_args,
@@ -423,12 +423,11 @@ run_stata_system2 <- function(stata, batch_args, timeout = 900L) {
     if (.Platform$OS.type == "windows") {
       proc_args$windows_hide <- TRUE
     }
+    full_env <- study_execution_env()
     if (!is.null(stata_env_processx)) {
-      # Merge onto full inherited env so only PATH is overridden.
-      full_env <- Sys.getenv()
       full_env[["PATH"]] <- stata_env_processx[["PATH"]]
-      proc_args$env <- full_env
     }
+    proc_args$env <- full_env
     proc <- tryCatch(
       do.call(processx::process$new, proc_args),
       error = function(e) e
@@ -436,7 +435,7 @@ run_stata_system2 <- function(stata, batch_args, timeout = 900L) {
     if (inherits(proc, "error")) {
       if (.Platform$OS.type == "windows") {
         # Keep the run hidden even if processx cannot set windows_hide
-        # (never spawn a visible processx child — that invites Break dialogs).
+        # (never spawn a visible processx child -- that invites Break dialogs).
         sys_args <- list(
           command = stata,
           args = batch_args,
@@ -538,7 +537,7 @@ stata_windows_hidden_shell_vbs_lines <- function() {
 #' Always wraps the actual step do-file in \code{capture noisily do ...}
 #' (never a bare \code{do ...}). On Windows, an uncaught runtime error during
 #' a batch run (\code{/e do ...}) - anywhere in the step's do-file or in any
-#' do-file it calls, however deeply nested - otherwise pops a modal "<file>.do
+#' do-file it calls, however deeply nested - otherwise pops a modal "file.do
 #' has been interrupted. Would you like the batch job to continue?" dialog
 #' that blocks headless/unattended runs indefinitely (confirmed on Stata
 #' 10-19; happens with both \code{/e} and \code{/b} - \code{/e} only
@@ -1078,7 +1077,7 @@ stata_deps_install_scripts <- function(study_root, meta = NULL, rep = NULL) {
 #'
 #' Studies may declare \code{stata_deps_probe: code/helpers/probe_stata_deps.do}
 #' in \code{replication.yml}. The probe must exit 0 when dependencies are
-#' satisfied and non-zero otherwise (check only — no network install).
+#' satisfied and non-zero otherwise (check only -- no network install).
 #'
 #' @inheritParams stata_deps_install_scripts
 #' @return Character vector of absolute paths to probe \code{.do} files.
@@ -1148,7 +1147,7 @@ stata_probe_command <- function(pkg) {
   if (identical(pkg, "estout")) {
     return("eststo")
   }
-  # SSC labutil ships labmask/labcombine/…, not a labutil.ado
+  # SSC labutil ships labmask/labcombine/..., not a labutil.ado
   if (identical(pkg, "labutil")) {
     return("labmask")
   }
@@ -1692,7 +1691,7 @@ install_stata_dependencies <- function(
   study_root <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
   meta <- complete_folder_study_meta(meta, study_root)
 
-  # Live replication: probe only — never mutate the host Stata installation.
+  # Live replication: probe only -- never mutate the host Stata installation.
   if (!isTRUE(force) && !stata_install_scripts_enabled()) {
     return(verify_stata_dependencies(
       study_root,
@@ -1756,14 +1755,14 @@ install_stata_dependencies <- function(
       mark_stata_deps_installed(deps_key)
       return(invisible(FALSE))
     }
-    replicate_progress("Stata dependency probe failed — running maintainer install...")
+    replicate_progress("Stata dependency probe failed -- running maintainer install...")
     label <- if (isTRUE(targets$generated)) {
       paste0("stata_packages: ", paste(targets$packages, collapse = ", "))
     } else {
       paste(basename(scripts), collapse = ", ")
     }
     message(
-      "Stata dependency probe did not pass — running maintainer install: ",
+      "Stata dependency probe did not pass -- running maintainer install: ",
       label, " ..."
     )
   }
@@ -2412,12 +2411,12 @@ smcl_to_html <- function(smcl_path) {
 
   if (isTRUE(translated)) {
     text <- paste(readLines(txt_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-    text <- htmltools::htmlEscape(text)
+    text <- html_escape_text(text)
     return(paste0('<pre class="stata-output replication-table">', text, "</pre>"))
   }
 
   raw <- paste(readLines(smcl_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  raw <- htmltools::htmlEscape(raw)
+  raw <- html_escape_text(raw)
   paste0('<pre class="stata-output replication-table">', raw, "</pre>")
 }
 

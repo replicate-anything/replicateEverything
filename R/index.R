@@ -199,7 +199,7 @@ resolve_registry_handle <- function(x) {
 #' study columns. Upstream links come from stub
 #' \code{paper.related} / \code{paper.extends}; \code{related_downstream} is
 #' inferred by reversing those pointers across the registry. Also writes
-#' [build_shiny_studies_cache()] → \code{shiny_studies.json} for the Shiny
+#' [build_shiny_studies_cache()] -> \code{shiny_studies.json} for the Shiny
 #' Studies tab (no live yaml at list time).
 #'
 #' @param registry_root Path to the registry repository. Defaults to

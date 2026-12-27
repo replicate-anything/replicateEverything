@@ -54,19 +54,7 @@ download_dataverse_dataset_archive <- function(
   dest_dir <- dirname(dest_zip)
   dir.create(dest_dir, recursive = TRUE, showWarnings = FALSE)
   url <- dataverse_dataset_archive_url(dataset, server = server, original = original)
-  resp <- httr::GET(
-    url,
-    httr::write_disk(dest_zip, overwrite = TRUE),
-    httr::add_headers(`User-Agent` = "replicateEverything-dataverse/1.0"),
-    httr::timeout(timeout)
-  )
-  if (httr::http_error(resp)) {
-    stop(
-      "Dataverse dataset archive download failed: HTTP ",
-      httr::status_code(resp),
-      call. = FALSE
-    )
-  }
+  safe_download_file(url, dest_zip, timeout = timeout, extra_hosts = server)
   invisible(dest_zip)
 }
 
@@ -99,7 +87,7 @@ extract_dataverse_deposit_archive <- function(
   staging <- file.path(deposit_root, ".archive_staging")
   unlink(staging, recursive = TRUE, force = TRUE)
   dir.create(staging, recursive = TRUE, showWarnings = FALSE)
-  utils::unzip(zip_path, exdir = staging)
+  safe_unzip(zip_path, staging)
   src <- staging
   top <- list.files(staging, full.names = TRUE, recursive = FALSE, all.files = FALSE)
   if (length(top) == 1L && dir.exists(top[[1L]])) {
@@ -404,7 +392,7 @@ dataverse_access_step_entries <- function(rep, meta = NULL) {
   list()
 }
 
-#' Run a Pattern B Dataverse access step (surgical file pulls → outputs/)
+#' Run a Pattern B Dataverse access step (surgical file pulls -> outputs/)
 #' @keywords internal
 run_dataverse_access_step <- function(
   rep,
@@ -432,7 +420,7 @@ run_dataverse_access_step <- function(
     original <- isTRUE(entry$original) ||
       identical(tolower(as.character(entry$original %||% "")), "true") ||
       (is.null(entry$original) && !nzchar(url))
-    message("Fetching Dataverse file → ", rel)
+    message("Fetching Dataverse file -> ", rel)
     written <- c(
       written,
       fetch_dataverse_file(
@@ -516,6 +504,12 @@ build_dataverse_manifest_from_dataset <- function(
   server = "dataverse.harvard.edu",
   paths = NULL
 ) {
+  if (!requireNamespace("dataverse", quietly = TRUE)) {
+    stop(
+      "Package 'dataverse' is required to build a Dataverse manifest from a dataset.",
+      call. = FALSE
+    )
+  }
   meta <- dataverse::get_dataset(dataset, server = server)
   files <- meta$files
   if (!is.null(paths) && length(paths)) {
@@ -687,8 +681,8 @@ print.dataverse_deposit_summary <- function(x, ...) {
 #' Whether a prep step should use the Dataverse *full-deposit* summary display
 #'
 #' Pattern C only (manifest / deposit_root / access_deposit / archive fetch).
-#' Pattern B surgical \code{access_data} → \code{outputs/*.dta} uses the normal
-#' data-file preview — do **not** match bare \code{"access"} in the step id.
+#' Pattern B surgical \code{access_data} -> \code{outputs/*.dta} uses the normal
+#' data-file preview -- do **not** match bare \code{"access"} in the step id.
 #' @keywords internal
 is_dataverse_access_prep_step <- function(prep, meta, ctx = NULL) {
   if (is.null(prep) || !is.list(prep)) {

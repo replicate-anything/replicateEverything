@@ -95,7 +95,7 @@ maintainer_dependency_hint <- function(
     lines <- c(lines, paste0("R missing: ", paste(missing_r, collapse = ", ")))
   }
 
-  lines <- c(lines, "", "Maintainers — install for this study:")
+  lines <- c(lines, "", "Maintainers -- install for this study:")
   if (!is.null(doi) && nzchar(as.character(doi))) {
     lines <- c(
       lines,

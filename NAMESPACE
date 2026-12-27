@@ -47,9 +47,18 @@ importFrom(grDevices,
   dev.off,
   png
 )
-importFrom(stats,na.omit)
+importFrom(stats,
+  coef,
+  na.omit,
+  setNames,
+  vcov
+)
 importFrom(utils,
+  URLdecode,
   download.file,
+  head,
+  modifyList,
   read.csv,
+  tail,
   write.csv
 )

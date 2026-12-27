@@ -247,7 +247,7 @@ get_started <- function(path,
 #' @keywords internal
 .get_started_tab_1_r <- function(name) {
   c(
-    paste0("# Table 1 — Local get_started scaffold (", name, ")"),
+    paste0("# Table 1 -- Local get_started scaffold (", name, ")"),
     paste0("# Execute via: run_replication(\"", name, "\", \"tab_1\")"),
     "",
     "library(estimatr)",

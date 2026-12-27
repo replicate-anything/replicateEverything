@@ -261,15 +261,15 @@ summarize_prep_transform_sink <- function(meta, ctx, prep, path = NULL) {
   }
 
   header <- if (!is.null(stamp) && nzchar(stamp)) {
-    paste0(label, " — ", stamp)
+    paste0(label, " -- ", stamp)
   } else if (!is.null(path) && file.exists(path)) {
     paste0(
-      label, " — output ready (",
+      label, " -- output ready (",
       format(file.info(path)$mtime, "%d %b %Y %H:%M:%S"),
       ")"
     )
   } else {
-    paste0(label, " — transform / prep step")
+    paste0(label, " -- transform / prep step")
   }
   lines <- c(lines, header)
 
@@ -304,7 +304,7 @@ summarize_prep_transform_sink <- function(meta, ctx, prep, path = NULL) {
         lines <- c(lines, sprintf("  %s/ (%d files)", rel, n))
       } else if (!is.null(abs) && file.exists(abs)) {
         note <- cheap_tabular_file_note(abs)
-        lines <- c(lines, paste0("  ", rel, if (!is.null(note)) paste0(" — ", note) else ""))
+        lines <- c(lines, paste0("  ", rel, if (!is.null(note)) paste0(" -- ", note) else ""))
       } else {
         lines <- c(lines, paste0("  ", rel, " (not on disk here)"))
       }

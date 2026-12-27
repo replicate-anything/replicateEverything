@@ -4,7 +4,13 @@
 \alias{download_url_to_path}
 \title{Download a URL to a local path (skip if present unless force)}
 \usage{
-download_url_to_path(url, dest, force = FALSE, timeout = 600)
+download_url_to_path(
+  url,
+  dest,
+  force = FALSE,
+  timeout = 600,
+  extra_hosts = NULL
+)
 }
 \arguments{
 \item{url}{Remote URL.}

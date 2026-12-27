@@ -151,7 +151,7 @@ match_related_ref_to_index <- function(ref, index) {
     if (length(hit) > 0L) {
       return(hit[[1]])
     }
-    # Match by repo basename (rep-…) against folder / handle
+    # Match by repo basename (rep-...) against folder / handle
     base <- study_repo_folder_name(repo_raw)
     if (nzchar(base)) {
       folders <- tolower(as.character(index$folder %||% ""))

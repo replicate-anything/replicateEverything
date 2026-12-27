@@ -135,7 +135,7 @@ run_replication("10.1017/S0003055422000284", "tab_1")
 run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = TRUE)
 ```
 
-To reproduce an entire paper, set `what = "everything"`. The function runs every logical replication group (R by default where both engines exist).
+To reproduce an entire paper, set `what = "everything"`. The function runs every logical replication group (R by default where both engines exist) and executes each shared ancestor once. When `language` is omitted, `run_replication()` / `render_replication()` infer the step engine, so a bilingual R table does not require Stata.
 
 ```{r}
 run_replication("10.1177/00491241211036161", "everything")
@@ -167,7 +167,7 @@ The Shiny app is the consumer interface in a browser: pick a paper, switch betwe
 run_shiny_app()
 ```
 
-`save_local_shiny()` copies `app.R` and assets into a directory for Shiny Server (it never overwrites an existing `local.R`).
+`save_local_shiny()` copies `app.R` and assets into a directory for Shiny Server (it never overwrites an existing `local.R`). Public deploys default to display-only (`live_run = FALSE`).
 
 ```{r}
 save_local_shiny("/srv/shiny/replicate")
@@ -193,12 +193,13 @@ Without these options the package reads the public registry from GitHub and clon
 
 ### Maintainer setup (dependencies)
 
-Live Run and Shiny **probe** dependencies only. Maintainers install once with:
+Display, `get_code()`, `list_replications()`, Live Run, and Shiny **probe** dependencies only. Maintainers install once with:
 
 ```{r}
 check_study_compatibility("10.1017/S0003055426101749")
 install_dependencies("10.1017/S0003055426101749")
 install_dependencies("everywhere")                  # every study in the registry
+install_dependencies("everywhere", engines = "r")   # R packages only
 ```
 
 Build display outputs with [build_study_outputs()]. Full details: `vignette("maintainer-setup")`.

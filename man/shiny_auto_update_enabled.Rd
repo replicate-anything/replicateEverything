@@ -12,8 +12,8 @@ Logical scalar.
 \description{
 Reads \code{options(replicate_shiny.auto_update_replicate_everything)} or
 the alias \code{options(replicateEverything.shiny_auto_update)}. Default
-\code{TRUE} (production Shiny hosts). Set either option to \code{FALSE} for
-local \code{pkgload::load_all} / monorepo development.
-\code{\link[=run_shiny_app]{run_shiny_app()}} forces the option off.
+\code{FALSE}. Server hosts that want GitHub auto-update must opt in.
+\code{\link[=run_shiny_app]{run_shiny_app()}} forces the option off. Auto-update, when opted in,
+runs at app startup, never from a user request handler.
 }
 \keyword{internal}

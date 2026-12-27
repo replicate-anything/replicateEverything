@@ -17,7 +17,7 @@ is_sidebar_steps_label <- function(label) {
 #' Reads optional root \code{sidebar:} from \code{replication.yml}. Each
 #' entry is a section heading string (e.g. \code{"SI Figures"}) or the
 #' reserved \code{"Steps"} token for the prep/transform block. Empty when
-#' omitted — Shiny then uses legacy type-run-length headings unless steps
+#' omitted -- Shiny then uses legacy type-run-length headings unless steps
 #' declare \code{family:}.
 #'
 #' @param meta Parsed study metadata (list).
@@ -69,11 +69,11 @@ study_sidebar_exhibit_labels <- function(meta) {
 #'
 #' Behavior:
 #' \itemize{
-#'   \item \code{sidebar:} omitted — legacy: data block first with heading
+#'   \item \code{sidebar:} omitted -- legacy: data block first with heading
 #'     \strong{Data steps}, then exhibit sections.
-#'   \item \code{sidebar:} present with \code{Steps} — data block at that
+#'   \item \code{sidebar:} present with \code{Steps} -- data block at that
 #'     position, heading \strong{Steps}. Empty Steps (no data rows) is omitted.
-#'   \item \code{sidebar:} present without \code{Steps} but data rows exist —
+#'   \item \code{sidebar:} present without \code{Steps} but data rows exist --
 #'     prepend data block at top (heading \strong{Steps}) so exhibit-only
 #'     lists keep the old default.
 #' }
@@ -131,7 +131,7 @@ sidebar_unified_plan <- function(
   }
 
   if (!length(sidebar_labels)) {
-    # Legacy: no sidebar: — Data steps at top, existing heading string.
+    # Legacy: no sidebar: -- Data steps at top, existing heading string.
     append_data("Data steps")
     for (title in sec_order) {
       append_exhibit(title)

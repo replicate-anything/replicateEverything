@@ -97,7 +97,7 @@ registry_index_row_from_meta <- function(meta, study_root = NULL, folder = NULL)
   maintainer_email <- as.character(maintainer$email %||% maintainer$Email %||% "")
   languages <- study_declared_languages(meta)
   languages <- paste(languages[nzchar(languages)], collapse = ";")
-  # Publisher landing only — do not fold paper.study_url (GitHub) into this
+  # Publisher landing only -- do not fold paper.study_url (GitHub) into this
   # column; Shiny uses it for DOI/journal links and would send users to the
   # repo instead of the article.
   article_url <- as.character(

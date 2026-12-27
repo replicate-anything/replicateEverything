@@ -36,7 +36,11 @@ resolve_display_value <- function(
   }
   # data.frames/tibbles are lists; guard so $field does not warn on tibbles
   if (is.list(result) && !is.data.frame(result) && !is.null(result$display)) {
-    return(result$display)
+    disp <- result$display
+    if (is.character(disp) && length(disp) == 1L && grepl("<", disp, fixed = TRUE)) {
+      return(sanitize_display_html(disp))
+    }
+    return(disp)
   }
   if (is.list(result) && !is.data.frame(result) && identical(result$source, "package")) {
     return(replication_object(result))
@@ -55,7 +59,7 @@ resolve_display_value <- function(
       length(result) == 1L &&
       grepl("<table|<html|<!DOCTYPE|<pre", result, ignore.case = TRUE)
   ) {
-    return(result)
+    return(sanitize_display_html(result))
   }
 
   analysis <- if (is.list(result) && !is.data.frame(result) && !is.null(result$object)) {
@@ -103,7 +107,7 @@ load_replication_for_display <- function(
   language = NULL,
   prefer = c("auto", "artifact", "live"),
   fallback_live = TRUE,
-  install_deps = TRUE,
+  install_deps = FALSE,
   repo = NULL,
   folder = NULL
 ) {
@@ -162,18 +166,44 @@ run_live_display <- function(
   doi,
   what,
   language = NULL,
-  install_deps = TRUE,
+  install_deps = FALSE,
   repo = NULL,
   folder = NULL
 ) {
+  if (exists("shiny_live_run_enabled", mode = "function") &&
+      !isTRUE(shiny_live_run_enabled())) {
+    err <- simpleError("Live Run is disabled in this deployment.")
+    return(list(ok = FALSE, error = err, source = "live", message = conditionMessage(err)))
+  }
+  if (isTRUE(r_live_child_enabled())) {
+    child <- tryCatch(
+      run_live_display_in_child(
+        doi,
+        what,
+        language = language,
+        install_deps = install_deps,
+        repo = repo,
+        folder = folder
+      ),
+      error = function(e) e
+    )
+    if (inherits(child, "error")) {
+      return(list(ok = FALSE, error = child, source = "live"))
+    }
+    if (!is.null(child)) {
+      return(child)
+    }
+  }
   result <- tryCatch(
-    render_live_replication_for_display(
-      doi,
-      what,
-      language = language,
-      install_deps = install_deps,
-      repo = repo,
-      folder = folder
+    with_r_run_timeout(
+      render_live_replication_for_display(
+        doi,
+        what,
+        language = language,
+        install_deps = install_deps,
+        repo = repo,
+        folder = folder
+      )
     ),
     error = function(e) e
   )
@@ -209,10 +239,15 @@ render_live_replication_for_display <- function(
   doi,
   what,
   language = NULL,
-  install_deps = TRUE,
+  install_deps = FALSE,
   repo = NULL,
   folder = NULL
 ) {
+  if (exists("shiny_live_run_enabled", mode = "function") &&
+      isTRUE(getOption("replicate_shiny.hosted", FALSE)) &&
+      !isTRUE(shiny_live_run_enabled())) {
+    stop("Live Run is disabled in this deployment.", call. = FALSE)
+  }
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   stop_if_step_blocked(meta, what)
   if (is_package_replication(meta)) {

@@ -12,7 +12,7 @@ library(replicateEverything)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-**replicateEverything** separates **readers** (browse, Run) from **maintainers** (onboard a study or server). Live Run and Shiny **probe** dependencies only — they never install R, Python, or Stata packages on the host. Maintainers install once during setup.
+**replicateEverything** separates **readers** (browse, Run) from **maintainers** (onboard a study or server). Display, `get_code()`, `list_replications()`, Live Run, and Shiny **probe** dependencies only — they never install R, Python, or Stata packages on the host. Maintainers install once during setup. Study-package GitHub installs use `upgrade = "never"`.
 
 ## Check system compatibility (no installs)
 
@@ -47,7 +47,7 @@ paper:
     # or: url: https://example.com/pkg_1.0.tar.gz
 ```
 
-`install_dependencies()` prompts before installing declared GitHub/URL sources in an interactive session; non-interactive sessions fail with a clear message instead of silent-installing. Live Run still probes only.
+`install_dependencies()` prompts before installing declared GitHub/URL sources in an interactive session; non-interactive sessions fail with a clear message instead of silent-installing. Display, `get_code()`, `list_replications()`, and Live Run still probe only — they do not install or upgrade study packages from GitHub.
 
 This does **not** rebuild display artifacts — only dependencies. After setup, build artifacts with:
 
@@ -101,7 +101,7 @@ When a reader calls `run_replication()` or Shiny **Run**, the package:
 
 1. Checks declared dependencies (`assert_study_ready_for_replication()`).
 2. Stops with [maintainer_dependency_hint()] if anything is missing.
-3. Runs the replication **without** installing packages.
+3. Runs the replication **without** installing packages. Readiness is scoped to the engine being run, so a bilingual R step does not require Stata.
 
 Maintainers see the same hint text in the console, in Shiny modals, and via `maintainer_dependency_hint()`:
 
@@ -126,7 +126,9 @@ options(replicateEverything.registry_root = "../registry")
 ```
 
 **One call, check + sync:** [register_study()] validates (and optionally bakes)
-then writes `registry/studies/<folder>.yml` and rebuilds `index.csv`:
+then writes `registry/studies/<folder>.yml` and rebuilds `index.csv`.
+After onboarding, author names come from the registry stub / index
+(`paper.author` in BibTeX `Family, Given` form), not from the study repo:
 
 ```{r}
 register_study(

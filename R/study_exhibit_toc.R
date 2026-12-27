@@ -1,7 +1,7 @@
 #' Prebuilt study exhibit TOC (Shiny list load)
 #'
 #' Compact table-of-contents artifact for fast Shiny sidebar / list paint.
-#' Distinct from [check_and_bake_toc()] (contributor checklist summary) —
+#' Distinct from [check_and_bake_toc()] (contributor checklist summary) --
 #' this file lists display + prep steps the UI needs without parsing the
 #' full study \code{replication.yml}.
 #'
@@ -242,7 +242,7 @@ merge_study_exhibit_toc_audit <- function(toc, jobs = NULL) {
       return(st)
     }
     # Exact step id only: bilingual siblings (tab_1 vs tab_1_stata) keep
-    # separate audit rows. Do not OR/AND sibling engines onto one step —
+    # separate audit rows. Do not OR/AND sibling engines onto one step --
     # Shiny picks status by the selected engine's entry.
     hit <- jobs[nzchar(obj_col) & obj_col == sid, , drop = FALSE]
     if (!nrow(hit)) {
@@ -330,7 +330,7 @@ registry_exhibit_toc_dir <- function(registry_root) {
 
 #' Registry folder key for an exhibit TOC filename
 #'
-#' Prefer DOI → \code{doi_to_registry_folder()} (same stem as
+#' Prefer DOI -> \code{doi_to_registry_folder()} (same stem as
 #' \code{studies/<folder>.yml}). Fall back to an explicit registry
 #' \code{folder} / handle when no DOI is available.
 #'
@@ -419,7 +419,7 @@ study_exhibit_toc_rel_path <- function(folder = NULL) {
 #' @keywords internal
 study_exhibit_toc_path <- function(registry_root, folder = NULL) {
   if (missing(folder) || is.null(folder)) {
-    # Legacy: treat first arg as a path to a TOC file or directory — unused.
+    # Legacy: treat first arg as a path to a TOC file or directory -- unused.
     return(as.character(registry_root))
   }
   registry_exhibit_toc_path(registry_root, folder)
@@ -634,20 +634,8 @@ resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
   if (is.na(doi)) doi <- ""
   if (is.na(folder)) folder <- ""
 
-  root <- NULL
-  if (nzchar(doi) || nzchar(folder)) {
-    root <- tryCatch(
-      substantive_check_study_root(
-        if (nzchar(doi)) doi else NULL,
-        folder = if (nzchar(folder)) folder else NULL
-      ),
-      error = function(e) NULL
-    )
-  }
-  if (!is.null(root) && dir.exists(root) && file.exists(file.path(root, "replication.yml"))) {
-    return(normalizePath(root, winslash = "/", mustWork = FALSE))
-  }
-
+  # Prefer an explicit local study-folders root before paper_context. Earlier
+  # registry/session lookups can otherwise resolve a DOI to a different checkout.
   monorepo_roots <- unique(c(
     getOption("replicateEverything.study_folders_root", NULL),
     tryCatch(sibling_monorepo_root(), error = function(e) NULL),
@@ -694,6 +682,19 @@ resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
       }
     }
   }
+
+  if (nzchar(doi) || nzchar(folder)) {
+    root <- tryCatch(
+      substantive_check_study_root(
+        if (nzchar(doi)) doi else NULL,
+        folder = if (nzchar(folder)) folder else NULL
+      ),
+      error = function(e) NULL
+    )
+    if (!is.null(root) && dir.exists(root) && file.exists(file.path(root, "replication.yml"))) {
+      return(normalizePath(root, winslash = "/", mustWork = FALSE))
+    }
+  }
   NULL
 }
 
@@ -703,7 +704,7 @@ resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
 #' rebuilds \code{registry/exhibit_toc/<folder>.json} from the full
 #' \code{audit_jobs.csv} so Shiny blue ticks (\code{verified} /
 #' \code{substantive_ok}) refresh without a separate bake. Soft-fails per
-#' study (missing checkout → skip).
+#' study (missing checkout -> skip).
 #'
 #' @param audit An \code{audit_everything} object (uses \code{$results}).
 #' @param registry_root Registry root for jobs lookup and TOC write.
@@ -924,8 +925,8 @@ study_exhibit_toc_as_entries <- function(toc) {
 
 #' Resolve a study exhibit TOC for Shiny / list load
 #'
-#' Preference order: explicit path → local
-#' \code{registry/exhibit_toc/<folder>.json} → remote registry GitHub raw.
+#' Preference order: explicit path -> local
+#' \code{registry/exhibit_toc/<folder>.json} -> remote registry GitHub raw.
 #' Returns \code{NULL} when absent so callers fall back to yaml-derived lists.
 #' Study-repo \code{outputs/study_exhibit_toc.json} is **not** consulted.
 #'
@@ -981,7 +982,7 @@ load_study_exhibit_toc <- function(
   url <- registry_exhibit_toc_url(folder_key, registry_repo = repo, ref = ref)
   txt <- tryCatch(
     {
-      resp <- httr::GET(url, httr::timeout(8))
+      resp <- safe_http_get(url, timeout = 8)
       if (httr::status_code(resp) >= 400L) {
         NULL
       } else {

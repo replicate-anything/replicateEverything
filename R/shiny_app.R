@@ -62,11 +62,24 @@ shiny_path_has_suffix <- function(path, suffix) {
   endsWith(path, suffix)
 }
 
+#' Whether Shiny may open unpublished local study folders
+#'
+#' Public hosted deploys run only maintainer-synced registry studies.
+#' Local [run_shiny_app()] may open the launch-folder study.
+#'
+#' @return Logical scalar.
+#' @keywords internal
+shiny_allow_local_study_paths <- function() {
+  !isTRUE(getOption("replicate_shiny.hosted", FALSE))
+}
+
 #' Whether the Shiny app allows live replication runs
 #'
-#' Reads \code{options(replicate_shiny.live_run)}; default \code{TRUE}.
+#' Reads \code{options(replicate_shiny.live_run)}; default \code{TRUE} for
+#' local [run_shiny_app()] sessions. Public [save_local_shiny()] deploys
+#' write \code{live_run = FALSE} unless the host opts in.
 #' This is the global switch. Prefer [shiny_live_run_for_engine()] when
-#' deciding whether a specific step's Run control should be active —
+#' deciding whether a specific step's Run control should be active --
 #' deployments can leave Live Run on for R while disabling Stata/Python via
 #' \code{options(replicate_shiny.live_run_disable_engines = c("stata", "python"))}.
 #'
@@ -338,7 +351,7 @@ source_shiny_deploy_config <- function(dir) {
 #' @keywords internal
 write_shiny_deploy_options <- function(
   dest,
-  live_run = TRUE,
+  live_run = FALSE,
   live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,
@@ -414,7 +427,11 @@ write_shiny_deploy_options <- function(
     sprintf(
       "options(replicate_shiny.wzb_live_run_max_seconds = %s)",
       limit_txt
-    )
+    ),
+    "options(replicate_shiny.auto_update_replicate_everything = FALSE)",
+    "options(replicateEverything.shiny_auto_update = FALSE)",
+    "options(replicate_shiny.auto_install_study_packages = FALSE)",
+    "options(replicate_shiny.hosted = TRUE)"
   )
   writeLines(lines, file.path(dest, "deploy-options.R"), useBytes = TRUE)
   invisible(list(
@@ -441,7 +458,7 @@ write_shiny_deploy_options <- function(
 #' @keywords internal
 bake_shiny_app_deploy_options <- function(
   app_path,
-  live_run = TRUE,
+  live_run = FALSE,
   live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,
@@ -640,7 +657,7 @@ shiny_deep_link_study_key <- function(key, index = NULL) {
         hit <- row
       }
     }
-    # Folder-style DOI alias: 10.1017_s000... ↔ 10.1017/s000...
+    # Folder-style DOI alias: 10.1017_s000... <-> 10.1017/s000...
     if (is.null(hit) && grepl("^10\\.[0-9]+_", key)) {
       doi_alias <- tryCatch(
         normalize_doi(gsub("_", "/", key, fixed = TRUE)),
@@ -683,8 +700,8 @@ shiny_deep_link_study_key <- function(key, index = NULL) {
 #' Query contract (path prefix such as \code{/ipi/replicate/} is irrelevant;
 #' only the search string matters):
 #' \itemize{
-#'   \item \code{doi} — study DOI or URL-safe registry handle/folder, or
-#'   \item \code{handle} — registry handle / study key when there is no DOI
+#'   \item \code{doi} -- study DOI or URL-safe registry handle/folder, or
+#'   \item \code{handle} -- registry handle / study key when there is no DOI
 #' }
 #' Legacy \code{what} / \code{language} query params are ignored if present.
 #' Prefer emitting underscore handles (see [shiny_deep_link_study_key()]); raw
@@ -729,8 +746,10 @@ parse_shiny_deep_link_from_search <- function(url_search) {
 #' @param dest Target directory. Defaults to the current working directory.
 #' @param package Package that ships the app; default `"replicateEverything"`.
 #' @param overwrite If `TRUE`, replace existing app files except `local.R`.
-#' @param live_run If `TRUE` (default), deployed app shows Live Run controls;
-#'   if `FALSE`, display-only deployment.
+#' @param live_run If `TRUE`, deployed app shows Live Run controls;
+#'   if `FALSE` (default), display-only deployment. Hosted isolation is
+#'   not yet verified, so public deploys stay display-only unless an
+#'   administrator opts in.
 #' @param live_run_disable_engines Engines to grey out for Live Run even when
 #'   `live_run = TRUE` (e.g. `c("stata", "python")` on WZB). Default none.
 #' @param feedback_enabled If `TRUE` (default for server deploys), enable the
@@ -759,7 +778,7 @@ save_local_shiny <- function(
   dest = getwd(),
   package = "replicateEverything",
   overwrite = TRUE,
-  live_run = TRUE,
+  live_run = FALSE,
   live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = "data/feedback.csv",
@@ -866,9 +885,9 @@ save_local_shiny <- function(
 #'
 #' Reads \code{options(replicate_shiny.auto_update_replicate_everything)} or
 #' the alias \code{options(replicateEverything.shiny_auto_update)}. Default
-#' \code{TRUE} (production Shiny hosts). Set either option to \code{FALSE} for
-#' local \code{pkgload::load_all} / monorepo development.
-#' [run_shiny_app()] forces the option off.
+#' \code{FALSE}. Server hosts that want GitHub auto-update must opt in.
+#' [run_shiny_app()] forces the option off. Auto-update, when opted in,
+#' runs at app startup, never from a user request handler.
 #'
 #' @return Logical scalar.
 #' @keywords internal
@@ -878,7 +897,7 @@ shiny_auto_update_enabled <- function() {
     opt <- getOption("replicateEverything.shiny_auto_update", NULL)
   }
   if (is.null(opt)) {
-    return(TRUE)
+    return(FALSE)
   }
   isTRUE(opt)
 }
@@ -1159,5 +1178,11 @@ run_shiny_app <- function(...) {
 
   options(replicate_shiny.auto_update_replicate_everything = FALSE)
   options(replicateEverything.shiny_auto_update = FALSE)
+  options(replicate_shiny.auto_install_study_packages = FALSE)
+  options(replicate_shiny.hosted = FALSE)
+  # Local interactive sessions keep Live Run unless the caller already set it.
+  if (is.null(getOption("replicate_shiny.live_run", NULL))) {
+    options(replicate_shiny.live_run = TRUE)
+  }
   shiny::runApp(app_dir, ...)
 }

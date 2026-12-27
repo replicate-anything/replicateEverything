@@ -1,4 +1,4 @@
-# Yaml-declared system compatibility checks (probe only — no installs).
+# Yaml-declared system compatibility checks (probe only -- no installs).
 
 .registry_audit_cache <- new.env(parent = emptyenv())
 
@@ -87,7 +87,7 @@ study_declared_python_packages <- function(meta) {
   yaml_string_list(deps)
 }
 
-#' Probe CRAN packages (check only — no install)
+#' Probe CRAN packages (check only -- no install)
 #' @keywords internal
 probe_r_packages <- function(packages) {
   packages <- unique(packages[nzchar(packages)])
@@ -267,7 +267,7 @@ load_registry_audit_snapshot <- function(registry_root = NULL) {
     dest <- tempfile(fileext = ".rds")
     ok <- tryCatch(
       {
-        utils::download.file(url, dest, quiet = TRUE, mode = "wb")
+        safe_download_file(url, dest, timeout = 20)
         TRUE
       },
       error = function(e) FALSE

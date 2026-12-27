@@ -4,7 +4,7 @@
 #' Shiny app greys out / disables Live Run for that step only. Display of baked
 #' sinks, the Code tab, and package APIs (\code{run_replication()}, bake,
 #' audit) are unchanged. Do \strong{not} use \code{incomplete: true} for this
-#' purpose — that also skips package Run / audit.
+#' purpose -- that also skips package Run / audit.
 #'
 #' @param entry Step list (yaml entry or Shiny row fields as a list).
 #' @return Logical; \code{TRUE} when Live Run should be offered.
@@ -160,7 +160,7 @@ format_long_run_warning <- function(
 #'   \item Registry audit marked the step as timed out
 #'   \item The step is otherwise runnable (no padlock / wrench gap; not incomplete)
 #' }
-#' Generic across studies — any step matching these signals qualifies.
+#' Generic across studies -- any step matching these signals qualifies.
 #'
 #' @param output_exists Whether a display artifact exists.
 #' @param audit_timed_out Whether the matching audit row timed out.

@@ -2,11 +2,11 @@
 % Please edit documentation in R/latex_tabular_to_html.R
 \name{latex_read_braced}
 \alias{latex_read_braced}
-\title{Read {...} starting at the opening brace index (1-based).}
+\title{Read a braced group starting at the opening brace index (1-based).}
 \usage{
 latex_read_braced(text, open_idx)
 }
 \description{
-Read {...} starting at the opening brace index (1-based).
+Read a braced group starting at the opening brace index (1-based).
 }
 \keyword{internal}

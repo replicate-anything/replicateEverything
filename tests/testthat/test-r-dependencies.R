@@ -66,6 +66,10 @@ test_that("study_declared_r_packages reads map-style non-CRAN names", {
 })
 
 test_that("install_r_dependency_specs errors for bare non-CRAN packages", {
+  skip_if(
+    requireNamespace("excheckr", quietly = TRUE),
+    "excheckr already installed; missing-package path not exercised"
+  )
   local_mocked_bindings(
     is_cran_package_name = function(package, available = NULL) FALSE,
     .package = "replicateEverything"
@@ -136,6 +140,10 @@ test_that("confirm_and_install_non_cran_r installs after interactive yes", {
 
 test_that("install_r_dependency_specs routes declared github through confirm", {
   skip_if_not_installed("yaml")
+  skip_if(
+    requireNamespace("excheckr", quietly = TRUE),
+    "excheckr already installed; confirm path not exercised"
+  )
   confirmed <- character(0)
   local_mocked_bindings(
     confirm_and_install_non_cran_r = function(spec, ask = NULL) {
@@ -163,6 +171,17 @@ test_that("undeclared_non_cran_message names the package and yaml shape", {
   expect_match(msg, "url:", fixed = TRUE)
 })
 
+test_that("DESCRIPTION Suggests includes dplyr", {
+  desc_path <- system.file("DESCRIPTION", package = "replicateEverything")
+  if (!nzchar(desc_path) || !file.exists(desc_path)) {
+    desc_path <- file.path(testthat::test_path(".."), "..", "DESCRIPTION")
+  }
+  skip_if_not(file.exists(desc_path), "DESCRIPTION not found")
+  desc <- read.dcf(desc_path)
+  suggests <- paste(desc[1, "Suggests"], collapse = " ")
+  expect_true(grepl("dplyr", suggests, fixed = TRUE))
+})
+
 test_that("prepare_r_replication_search_path detaches undeclared plyr", {
   skip_if_not_installed("plyr")
   skip_if_not_installed("dplyr")
@@ -177,8 +196,21 @@ test_that("prepare_r_replication_search_path detaches undeclared plyr", {
     }
   }, add = TRUE)
 
-  suppressPackageStartupMessages(library(dplyr, warn.conflicts = FALSE))
-  suppressPackageStartupMessages(library(plyr, warn.conflicts = FALSE))
+  if (!"package:dplyr" %in% search()) {
+    suppressPackageStartupMessages(attachNamespace("dplyr"))
+  }
+  if (!"package:plyr" %in% search()) {
+    suppressPackageStartupMessages(attachNamespace("plyr"))
+  }
+  # Ensure plyr masks dplyr::count for this test.
+  if ("package:plyr" %in% search() && "package:dplyr" %in% search()) {
+    plyr_pos <- match("package:plyr", search())
+    dplyr_pos <- match("package:dplyr", search())
+    if (!is.na(plyr_pos) && !is.na(dplyr_pos) && plyr_pos > dplyr_pos) {
+      try(detach("package:plyr", unload = FALSE), silent = TRUE)
+      suppressPackageStartupMessages(attachNamespace("plyr"))
+    }
+  }
   expect_identical(find("count")[[1]], "package:plyr")
 
   replicateEverything:::prepare_r_replication_search_path(c("tidyverse", "dplyr"))

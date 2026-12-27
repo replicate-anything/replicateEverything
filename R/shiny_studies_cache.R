@@ -577,7 +577,7 @@ shiny_studies_notes_from_meta <- function(meta) {
     notes$data_unavailable <- isTRUE(stub_notes$data_unavailable)
     notes$missing_engine <- isTRUE(stub_notes$missing_engine)
   }
-  # Full study yaml (or stub that still carries steps) — derive from entries
+  # Full study yaml (or stub that still carries steps) -- derive from entries
   if (is.list(meta$steps) && length(meta$steps) > 0L) {
     from_steps <- study_gap_flags_from_entries(meta)
     notes$data_unavailable <- isTRUE(notes$data_unavailable) ||
@@ -854,11 +854,11 @@ shiny_studies_record_from_row <- function(
 #' registry audit artifacts), related upstream/downstream (dois, titles, urls),
 #' article and study/repo urls, plus a baked \code{ui} block (select /
 #' collection choices) so Shiny startup does not reassemble dropdowns.
-#' Intended for the Shiny Studies tab — no live yaml fetch at list time.
+#' Intended for the Shiny Studies tab -- no live yaml fetch at list time.
 #'
 #' Called from [build_registry_index()]. Gap flags come from stub
 #' \code{notes:} (written by [sync_study_to_registry()]), declared languages
-#' (mathematica → missing engine), and the latest audit snapshot when present.
+#' (mathematica -> missing engine), and the latest audit snapshot when present.
 #'
 #' @param registry_root Path to the registry repository.
 #' @param index Optional index data frame (defaults to compiling from stubs).
@@ -923,7 +923,7 @@ build_shiny_studies_cache <- function(
     schema_version = 3L,
     n = length(studies),
     studies = studies,
-    # Pre-assembled Shiny widgets — session start should not rebuild labels.
+    # Pre-assembled Shiny widgets -- session start should not rebuild labels.
     ui = shiny_studies_bake_ui(studies)
   )
 
@@ -1035,7 +1035,7 @@ load_shiny_studies_cache <- function(registry_root = NULL, force = FALSE) {
 
 #' Filter / sort studies from the precomputed Shiny cache
 #'
-#' Trivial collection filter only — no yaml fetch. The Local sentinel
+#' Trivial collection filter only -- no yaml fetch. The Local sentinel
 #' (\code{"__local__"} / \code{"Local"}) keeps rows whose DOI / handle /
 #' folder matches \code{local_keys}.
 #'

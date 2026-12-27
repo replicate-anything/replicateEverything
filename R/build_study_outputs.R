@@ -105,6 +105,23 @@ build_package_outputs_impl <- function(
   study_root = NULL
 ) {
   package <- as.character(package[[1]])
+  if (isTRUE(install_deps)) {
+    old_opts <- options(
+      replicateEverything.install_dependencies = TRUE,
+      replicateEverything.install_stata_deps = TRUE
+    )
+    on.exit(
+      options(
+        replicateEverything.install_dependencies = old_opts[[
+          "replicateEverything.install_dependencies"
+        ]],
+        replicateEverything.install_stata_deps = old_opts[[
+          "replicateEverything.install_stata_deps"
+        ]]
+      ),
+      add = TRUE
+    )
+  }
   if (!is.null(study_root) && dir.exists(study_root)) {
     study_root <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
     # Prefer yaml from the caller-resolved source tree over a stale library install.

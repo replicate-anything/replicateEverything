@@ -17,3 +17,11 @@
 ^cran-comments\.md$
 ^doc$
 ^Meta$
+^.*\.Rcheck$
+^.*\.tar\.gz$
+^build$
+^scripts$
+^www$
+^\.Rhistory$
+^\.git$
+^inst/vignette-data/\.gitkeep$

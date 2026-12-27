@@ -11,7 +11,7 @@
 #'
 #' @param doi Character. DOI, registry handle, or local study path (see
 #'   [resolve_doi_input()]). Pass \code{"local"} or \code{"here"} (or omit /
-#'   \code{NULL}) to run against the study in the current working directory —
+#'   \code{NULL}) to run against the study in the current working directory --
 #'   no registry lookup is needed.
 #' @param what Character. Step or replication identifier (e.g. \code{"tab_1"}),
 #'   or \code{"everything"} to run all non-format steps in the study DAG.
@@ -51,7 +51,7 @@
 #' run_replication("10.1177/00491241211036161", "everything")
 #'
 #' # setwd() to a checked-out study repo (or open its RStudio project) and
-#' # run a step against it directly — no DOI or registry lookup required.
+#' # run a step against it directly -- no DOI or registry lookup required.
 #' setwd("path/to/rep-my-study")
 #' run_replication(what = "tab_1")
 #' run_replication("local", "tab_1")
@@ -866,7 +866,7 @@ step_display_output_exists <- function(doi, what, repo = NULL, folder = NULL, la
   for (path in cands) {
     if (grepl("^https?://", path, ignore.case = TRUE)) {
       resp <- tryCatch(
-        httr::HEAD(path, httr::user_agent("replicateEverything"), httr::timeout(8)),
+        safe_http_head(path, timeout = 8),
         error = function(e) NULL
       )
       if (!is.null(resp) && httr::status_code(resp) < 400L) {
@@ -1067,6 +1067,11 @@ run_all_replications <- function(
     )
     step_ids <- vapply(groups, replication_logical_id, character(1))
   }
+
+  memo <- new.env(parent = emptyenv())
+  old_memo <- getOption("replicateEverything.study_run_memo", NULL)
+  options(replicateEverything.study_run_memo = memo)
+  on.exit(options(replicateEverything.study_run_memo = old_memo), add = TRUE)
 
   results <- list()
   for (step_id in step_ids) {

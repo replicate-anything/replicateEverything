@@ -55,7 +55,7 @@ sources that file locally so `format_tab_1` uses the reanalysis models.
 Only add a `code:` override when the extension formatter lives at a
 different path.
 
-In the base Fearon & Laitin study, Stata table steps read `data/repdata.dta` directly; R steps use the shared `analysis_data` output.
+In the base Fearon & Laitin study, Stata table steps read `data/repdata.dta` directly; R steps use the shared `analysis_data` output. Running the R table does not require Stata: readiness is scoped to the engine of the step being run.
 
 ## Execution semantics
 

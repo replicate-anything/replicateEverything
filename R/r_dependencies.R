@@ -160,7 +160,7 @@ undeclared_non_cran_message <- function(packages) {
 
 #' Whether a package name is listed on the configured CRAN mirror
 #'
-#' Uses [utils::available.packages()] only — never guesses GitHub from a
+#' Uses [utils::available.packages()] only -- never guesses GitHub from a
 #' failed install.
 #'
 #' @param package Package name.

@@ -464,12 +464,15 @@ run_python_script <- function(python, script_path, run_dir, log_path) {
     on.exit(setwd(old_wd), add = TRUE)
     setwd(run_dir)
   }
-  system2(
-    python,
-    args = shQuote(script_path, type = quote_type),
+  run_processx_with_timeout(
+    command = python,
+    args = script_path,
+    timeout = python_run_timeout_seconds(),
     stdout = log_path,
     stderr = log_path,
-    wait = TRUE
+    wd = run_dir,
+    env = study_execution_env(c(REPLICATE_STUDY_ROOT = run_dir)),
+    label = "Python"
   )
 }
 
@@ -632,12 +635,15 @@ run_python_notebook <- function(python, notebook_path, run_dir, log_path) {
     on.exit(setwd(old_wd), add = TRUE)
     setwd(run_dir)
   }
-  status <- system2(
-    python,
-    args,
+  status <- run_processx_with_timeout(
+    command = python,
+    args = args,
+    timeout = python_run_timeout_seconds(),
     stdout = log_path,
     stderr = log_path,
-    wait = TRUE
+    wd = run_dir,
+    env = study_execution_env(c(REPLICATE_STUDY_ROOT = run_dir)),
+    label = "Python notebook"
   )
   # Prepend argv so failed runs that print usage/help still show what was invoked.
   if (file.exists(log_path)) {

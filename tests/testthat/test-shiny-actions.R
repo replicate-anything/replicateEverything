@@ -135,6 +135,32 @@ test_that("shiny_display_action loads artifact when displayable", {
   expect_equal(out$value, "<table></table>")
 })
 
+test_that("shiny_run_action and run_live_display refuse when live_run is FALSE", {
+  local_mocked_bindings(
+    get_replication_meta = function(...) list(paper = list(doi = "10.0/example")),
+    find_replication_entry = function(...) {
+      list(id = "tab_1", engine = "r", shiny_run = TRUE)
+    },
+    load_replication_for_display = function(...) {
+      stop("should not live-run when live_run is FALSE")
+    },
+    .package = "replicateEverything"
+  )
+  withr::with_options(list(replicate_shiny.live_run = FALSE), {
+    out <- shiny_run_action(
+      "10.0/example",
+      "tab_1",
+      execute = TRUE,
+      check_compatibility = FALSE
+    )
+    expect_false(isTRUE(out$ok_to_execute))
+    expect_equal(out$gate, "live_run_engine")
+    live <- run_live_display("10.0/example", "tab_1")
+    expect_false(isTRUE(live$ok))
+    expect_match(conditionMessage(live$error), "Live Run is disabled")
+  })
+})
+
 test_that("shiny_run_action skips shiny_run: false without live execute", {
   local_mocked_bindings(
     get_replication_meta = function(...) list(paper = list(doi = "10.0/example")),

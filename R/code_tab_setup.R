@@ -69,7 +69,7 @@ code_setup_open_instruction <- function(language, study_engines = NULL) {
   )
 }
 
-#' Declared dependency summary for one engine (yaml only — no probe)
+#' Declared dependency summary for one engine (yaml only -- no probe)
 #' @keywords internal
 declared_engine_requirements <- function(meta, engine) {
   engine <- tolower(as.character(engine))
@@ -352,7 +352,7 @@ code_setup_box_content <- function(
   open_engines <- code_setup_open_engines(language, study_engines)
   open_names <- vapply(open_engines, engine_display_name, character(1))
 
-  # Shared tip with get_code() — how to use displayed code; no script-footer advice
+  # Shared tip with get_code() -- how to use displayed code; no script-footer advice
   tip_engine <- tolower(as.character(language %||% "r")[[1]])
   tip_rep <- NULL
   tip_type <- NULL

@@ -123,7 +123,7 @@ format_author_name <- function(name) {
 #' Extract the surname from a single author name
 #'
 #' Handles "Last, First", middle initials (e.g. \dQuote{Robert A. Blair}),
-#' and compound surnames (e.g. \dQuote{Andrés Vargas Castillo}).
+#' and compound surnames (e.g. \dQuote{Andres Vargas Castillo}).
 #' @param name Character scalar.
 #' @return Character scalar.
 #' @keywords internal

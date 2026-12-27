@@ -6,7 +6,7 @@
 \usage{
 write_shiny_deploy_options(
   dest,
-  live_run = TRUE,
+  live_run = FALSE,
   live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = SHINY_FEEDBACK_DEFAULT_FILE,

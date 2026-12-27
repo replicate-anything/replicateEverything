@@ -354,11 +354,7 @@ load_artifact_file_path <- function(path) {
   if (grepl("^https?://", path, ignore.case = TRUE)) {
     ext <- tolower(tools::file_ext(path))
     resp <- tryCatch(
-      httr::GET(
-        path,
-        httr::user_agent("replicateEverything"),
-        httr::timeout(20)
-      ),
+      safe_http_get(path, timeout = 20),
       error = function(e) NULL
     )
     if (is.null(resp) || httr::status_code(resp) >= 400L) {
@@ -454,6 +450,15 @@ render_replication <- function(
   }
   # Scope readiness to the engine being run. Otherwise a multi-language study
   # (e.g. R + Stata) fails every R audit/live run when Stata is absent.
+  if (is.null(language) || !nzchar(trimws(as.character(language[[1]] %||% "")))) {
+    rep_for_engine <- tryCatch(
+      find_replication_entry(meta, what, language = NULL),
+      error = function(e) NULL
+    )
+    if (!is.null(rep_for_engine)) {
+      language <- replication_engine(rep_for_engine, meta$paper)
+    }
+  }
   engines_for_ready <- engines
   if (
     (is.null(engines_for_ready) || !length(engines_for_ready)) &&
@@ -582,6 +587,35 @@ render_replication <- function(
     }
     status_msg <- NULL
     prep_obj <- NULL
+    out_path <- prep_output_path(rep, run_ctx, meta = meta)
+    stale_path <- NULL
+    if (isTRUE(force)) {
+      stale_path <- stash_transform_output(out_path)
+      declared_rels <- step_primary_declared_output_rels(rep)
+      for (rel in declared_rels) {
+        rel <- as.character(rel[[1]] %||% rel)
+        dest <- tryCatch(
+          resolve_study_file(rel, run_ctx, meta = meta, local_only = TRUE, step = rep),
+          error = function(e) NULL
+        )
+        if (is.null(dest) || !nzchar(dest)) {
+          next
+        }
+        if (grepl("[/\\\\]$", rel) || dir.exists(stale_path) || !grepl("\\.[^./\\\\]+$", rel)) {
+          dir.create(dest, recursive = TRUE, showWarnings = FALSE)
+        } else {
+          dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
+        }
+      }
+    }
+    prep_ok <- FALSE
+    on.exit({
+      if (!isTRUE(prep_ok)) {
+        drop_partial_transform_output(out_path)
+      } else {
+        drop_stashed_transform_output(stale_path)
+      }
+    }, add = TRUE)
     if (is_dataverse_replication(rep, meta$paper)) {
       run_dataverse_access_step(
         rep,
@@ -604,7 +638,7 @@ render_replication <- function(
         paper_meta = meta$paper,
         install_missing = allow_dependency_install(install_deps)
       )
-      prep_obj <- with_replicate_study_root(study_root, {
+      prep_obj <- with_r_run_timeout(with_replicate_study_root(study_root, {
         env <- new.env(parent = globalenv())
         source_replication_scripts(rep, run_ctx, env, install_deps = install_deps, include_format = FALSE, meta = meta)
         fn <- get_analysis_function(env, what, rep$type %||% "step")
@@ -619,22 +653,14 @@ render_replication <- function(
           call_analysis_function(fn, data),
           install_missing = allow_dependency_install(install_deps)
         )
-      })
+      }))
       status_msg <- "Pipeline step finished."
     }
     out_path <- prep_output_path(rep, run_ctx, meta = meta)
     # Pure transform helpers may return an object instead of writing the yaml
-    # sink. Persist .rds/.csv declared in outputs: when the file is still missing.
-    if (!is.null(out_path) && nzchar(out_path) && !file.exists(out_path) &&
-        !is.null(prep_obj)) {
-      dir.create(dirname(out_path), recursive = TRUE, showWarnings = FALSE)
-      ext <- tolower(tools::file_ext(out_path))
-      if (identical(ext, "rds")) {
-        saveRDS(prep_obj, out_path)
-      } else if (identical(ext, "csv") && (is.data.frame(prep_obj) || is.matrix(prep_obj))) {
-        utils::write.csv(prep_obj, out_path, row.names = FALSE)
-      }
-    }
+    # sink. On success, replace declared .rds/.csv outputs atomically.
+    persist_transform_output_atomic(prep_obj, out_path, force = isTRUE(force))
+    prep_ok <- TRUE
     preview <- if (!is.null(out_path) && file.exists(out_path)) {
       preview_data_file(out_path)
     } else {
@@ -737,7 +763,7 @@ render_replication <- function(
 
   study_root <- step_study_root(rep, meta, ctx)
   env <- new.env(parent = globalenv())
-  result <- with_replicate_study_root(study_root, {
+  result <- with_r_run_timeout(with_replicate_study_root(study_root, {
     source_replication_scripts(rep, run_ctx, env, install_deps = install_deps, include_format = FALSE, meta = meta)
     analysis_fn <- get_analysis_function(env, what, rep$type)
     bind_replication_data_objects(env, data, data_paths)
@@ -745,7 +771,7 @@ render_replication <- function(
       call_analysis_function(analysis_fn, data),
       install_missing = allow_dependency_install(install_deps)
     )
-  })
+  }))
 
   structure(
     list(
@@ -1287,6 +1313,86 @@ save_artifact <- function(
     saveRDS(object, out_path)
   }
 
+  invisible(out_path)
+}
+
+#' Move a declared transform sink aside before a forced recompute
+#' @keywords internal
+stash_transform_output <- function(path) {
+  if (is.null(path) || !nzchar(as.character(path[[1]] %||% ""))) {
+    return(NULL)
+  }
+  path <- as.character(path[[1]])
+  if (!file.exists(path) && !dir.exists(path)) {
+    return(NULL)
+  }
+  stale <- paste0(sub("[/\\\\]+$", "", path), ".stale-", Sys.getpid())
+  if (file.exists(stale) || dir.exists(stale)) {
+    unlink(stale, recursive = TRUE, force = TRUE)
+  }
+  ok <- tryCatch(file.rename(path, stale), error = function(e) FALSE)
+  if (!isTRUE(ok)) {
+    stop("Could not move stale transform output aside: ", path, call. = FALSE)
+  }
+  stale
+}
+
+#' Drop a partial transform sink after a failed recompute
+#' @keywords internal
+drop_partial_transform_output <- function(path) {
+  if (is.null(path) || !nzchar(as.character(path[[1]] %||% ""))) {
+    return(invisible(NULL))
+  }
+  path <- as.character(path[[1]])
+  if (file.exists(path) || dir.exists(path)) {
+    unlink(path, recursive = TRUE, force = TRUE)
+  }
+  invisible(NULL)
+}
+
+#' Remove a stashed transform sink after a successful recompute
+#' @keywords internal
+drop_stashed_transform_output <- function(stale) {
+  if (is.null(stale) || !nzchar(as.character(stale[[1]] %||% ""))) {
+    return(invisible(NULL))
+  }
+  unlink(stale, recursive = TRUE, force = TRUE)
+  invisible(NULL)
+}
+
+#' Write declared .rds/.csv transform outputs atomically
+#' @keywords internal
+persist_transform_output_atomic <- function(prep_obj, out_path, force = FALSE) {
+  if (is.null(out_path) || !nzchar(as.character(out_path[[1]] %||% "")) || is.null(prep_obj)) {
+    return(invisible(NULL))
+  }
+  out_path <- as.character(out_path[[1]])
+  if (file.exists(out_path) && !isTRUE(force)) {
+    return(invisible(out_path))
+  }
+  ext <- tolower(tools::file_ext(out_path))
+  if (!ext %in% c("rds", "csv")) {
+    return(invisible(NULL))
+  }
+  if (identical(ext, "csv") && !(is.data.frame(prep_obj) || is.matrix(prep_obj))) {
+    return(invisible(NULL))
+  }
+  dir.create(dirname(out_path), recursive = TRUE, showWarnings = FALSE)
+  tmp <- paste0(out_path, ".tmp-", Sys.getpid())
+  on.exit(if (file.exists(tmp)) unlink(tmp), add = TRUE)
+  if (identical(ext, "rds")) {
+    saveRDS(prep_obj, tmp)
+  } else {
+    utils::write.csv(prep_obj, tmp, row.names = FALSE)
+  }
+  if (file.exists(out_path)) {
+    unlink(out_path)
+  }
+  ok <- tryCatch(file.rename(tmp, out_path), error = function(e) FALSE)
+  if (!isTRUE(ok)) {
+    file.copy(tmp, out_path, overwrite = TRUE)
+    unlink(tmp)
+  }
   invisible(out_path)
 }
 

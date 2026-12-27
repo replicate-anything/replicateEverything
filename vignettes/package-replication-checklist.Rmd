@@ -18,4 +18,4 @@ Package-style repos are handled by that yaml mapping. They are not a second chec
 
 Use `vignette("folder-replication-checklist", package = "replicateEverything")` for the checklist, then `check_and_bake_study(".")` and a maintainer `register_study()`. From a checked-out study, run `run_replication("local", "tab_1")`.
 
-The PLOS ONE vaccine-solidarity repo ([rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337)) is an example of a remapped layout: analysis files stay in `R/` and `data/*.rda`, and `replication.yml` points at those files.
+The PLOS ONE vaccine-solidarity repo ([rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337)) is an example of a remapped layout: analysis files stay in `R/` and `data/*.rda`, and `replication.yml` points at those files. Store authors as `paper.author` in BibTeX form; after registry onboarding, display names come from the registry stub.

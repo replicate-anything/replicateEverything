@@ -5,7 +5,7 @@
 #' study is ready for a maintainer to register it with [register_study()]
 #' (stub written only into the central registry repository).
 #'
-#' @param location Study repo path or GitHub address. Defaults to `"."` — the
+#' @param location Study repo path or GitHub address. Defaults to `"."` -- the
 #'   current working directory. \code{"local"} and \code{"here"} are synonyms
 #'   for that same study (the one `doi = "local"` / `"here"` resolves to for
 #'   [list_replications()] / [run_replication()] / [get_code()]).
@@ -21,7 +21,7 @@
 #' # setwd() to the study repo (or open its RStudio project) first.
 #' setwd("path/to/rep-my-study")
 #'
-#' # Manual smoke check before the full contributor checklist — no
+#' # Manual smoke check before the full contributor checklist -- no
 #' # registry required:
 #' list_replications("local")
 #' describe_study_dag("local")
@@ -131,7 +131,7 @@ check_and_bake_study <- function(
 #' via [build_registry_index()]. Prefer the public [register_study()] entry
 #' point for validate-then-sync.
 #'
-#' Stub and index files belong in the **registry** repository only — not in the
+#' Stub and index files belong in the **registry** repository only -- not in the
 #' study repo.
 #'
 #' @param location Study repo path or GitHub address. Defaults to `"."`.

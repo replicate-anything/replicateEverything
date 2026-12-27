@@ -2,7 +2,7 @@
 % Please edit documentation in R/source_replication_functions.R
 \name{script_has_make_call}
 \alias{script_has_make_call}
-\title{Whether script lines call make_\if{html}{\out{<id>}}() outside its definition}
+\title{Whether script lines call make_id() outside its definition}
 \usage{
 script_has_make_call(lines, what)
 }

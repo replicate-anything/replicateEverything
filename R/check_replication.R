@@ -9,7 +9,7 @@
 #' @param location Local study path, GitHub address, or installed package path.
 #'   Defaults to the current working directory when it contains
 #'   `replication.yml` or `DESCRIPTION`. \code{"local"} and \code{"here"} are
-#'   synonyms for that cwd study — the `location` analog of
+#'   synonyms for that cwd study -- the `location` analog of
 #'   `doi = "local"` / `"here"` used by [list_replications()],
 #'   [run_replication()], and [get_code()]; no registry lookup is required.
 #' @param full_replication If `TRUE`, also run every table and figure via

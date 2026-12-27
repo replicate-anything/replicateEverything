@@ -148,7 +148,7 @@ install_study_stata_packages <- function(study_root, meta) {
 #'
 #' Loads or installs the study package, then installs declared R, Python, and
 #' Stata dependencies from its \code{replication.yml}. Does not build
-#' \code{inst/report/outputs/} — use [build_study_outputs()] for that.
+#' \code{inst/report/outputs/} -- use [build_study_outputs()] for that.
 #'
 #' @param meta Parsed replication metadata with \code{paper.package}.
 #' @param ctx Paper context.
@@ -187,7 +187,7 @@ install_package_dependencies <- function(meta, ctx, engines = NULL) {
 #' with explicit \code{github:}/\code{url:}), Python pip packages, and runs
 #' study Stata install scripts (\code{install_stata_deps.do}) once. Works for
 #' **folder-backed** and **package-backed** registry studies.
-#' Does **not** build display outputs — use [build_study_outputs()] for that.
+#' Does **not** build display outputs -- use [build_study_outputs()] for that.
 #'
 #' Live Run and Shiny probe dependencies only; call this function (or
 #' [install_dependencies()] with \code{what = "everywhere"}) when onboarding a

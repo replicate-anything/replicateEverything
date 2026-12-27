@@ -35,7 +35,7 @@ test_that("format_shiny_deploy_stale_note names version clash briefly", {
   )
   expect_identical(
     note,
-    "stamp version: 0.7.34 · installed: 0.7.35 [possibly stale]"
+    "stamp version: 0.7.34 | installed: 0.7.35 [possibly stale]"
   )
 })
 

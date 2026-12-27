@@ -227,7 +227,7 @@ check_package_replication <- function(location, full_replication = FALSE) {
           paste0("legacy_api_", fn),
           FALSE,
           paste0(
-            fn, "() should not live in the study package — ",
+            fn, "() should not live in the study package -- ",
             "use replicateEverything::", fn, "() against this study instead"
           )
         )

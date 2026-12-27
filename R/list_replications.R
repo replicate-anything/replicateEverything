@@ -7,7 +7,7 @@
 #' @param doi Character. DOI, registry handle, or local study path. Pass
 #'   \code{"local"} or \code{"here"} (or omit / \code{NULL} / \code{""} /
 #'   \code{"."}) to use the study in the current working directory when it
-#'   contains \code{replication.yml} — no registry lookup is needed; see
+#'   contains \code{replication.yml} -- no registry lookup is needed; see
 #'   [resolve_doi_input()]. When omitted and no local yaml is found, errors
 #'   clearly (does not fall through to the registry).
 #' @param repo Optional repository slug.
@@ -34,7 +34,7 @@
 #'
 #' # Working on a study repo checked out locally: setwd() to the study repo
 #' # root (or open its RStudio project), then omit doi or pass "local" /
-#' # "here" — no registry or DOI lookup required.
+#' # "here" -- no registry or DOI lookup required.
 #' setwd("path/to/rep-my-study")
 #' list_replications()
 #' list_replications("local")

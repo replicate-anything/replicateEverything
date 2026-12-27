@@ -428,9 +428,9 @@ audit_jobs_from_replications <- function(reps) {
 #' Rough runtime category thresholds (seconds)
 #'
 #' \itemize{
-#'   \item \code{short} — under 30 seconds
-#'   \item \code{medium} — 30 seconds up to 5 minutes
-#'   \item \code{slow} — over 5 minutes
+#'   \item \code{short} -- under 30 seconds
+#'   \item \code{medium} -- 30 seconds up to 5 minutes
+#'   \item \code{slow} -- over 5 minutes
 #' }
 #' @keywords internal
 AUDIT_RUNTIME_SHORT_MAX <- 30
@@ -1280,7 +1280,7 @@ print.audit_everything <- function(x, ...) {
   missing_src <- sm$missing_source_repository %||% character(0)
   if (length(missing_src) > 0L) {
     cat(
-      "Metadata gaps — missing paper.source_repository (",
+      "Metadata gaps -- missing paper.source_repository (",
       length(missing_src),
       "):\n",
       sep = ""
@@ -1383,7 +1383,7 @@ registry_audit_rds_path <- function(registry_root = NULL) {
 #' Write audit results into the registry repository
 #'
 #' Upserts this audit's jobs into flat \code{audit_jobs.csv} (by
-#' doi × object × engine), then rebuilds derived \code{audit_summary.json}
+#' doi x object x engine), then rebuilds derived \code{audit_summary.json}
 #' and \code{audit_latest.rds} from the **full** CSV so a one-DOI audit
 #' never wipes the portfolio health bar.
 #'
@@ -1591,32 +1591,6 @@ render_registry_audit_report <- function(registry_root = NULL, verbose = FALSE) 
   # https://replicate-anything.github.io/registry/.
 
   quarto_bin <- Sys.which("quarto")
-  if (!nzchar(quarto_bin) && requireNamespace("quarto", quietly = TRUE)) {
-    rendered <- tryCatch(
-      {
-        quarto::quarto_render(
-          input = qmd,
-          execute_params = list(refresh = FALSE),
-          quiet = TRUE
-        )
-        TRUE
-      },
-      error = function(e) {
-        warning(
-          "Could not recompile the registry audit report (Quarto): ",
-          conditionMessage(e),
-          call. = FALSE
-        )
-        FALSE
-      }
-    )
-    if (isTRUE(rendered)) {
-      place_registry_audit_html(root, docs_dir)
-      return(invisible(registry_audit_report_html_path(root)))
-    }
-    return(invisible(""))
-  }
-
   if (!nzchar(quarto_bin)) {
     warning(
       "Quarto is not installed; registry audit HTML was not recompiled. ",

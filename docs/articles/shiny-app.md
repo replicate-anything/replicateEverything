@@ -35,11 +35,12 @@ reinstall itself from GitHub
 ([`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
 sets `replicate_shiny.auto_update_replicate_everything = FALSE`).
 
-On a bare Shiny Server deploy, the app compares the installed
-`RemoteSha` to GitHub `main` at startup and may auto-install when
-behind. Disable with
-`options(replicate_shiny.auto_update_replicate_everything = FALSE)` or
-the alias `options(replicateEverything.shiny_auto_update = FALSE)`.
+On a bare Shiny Server deploy, auto-update of `replicateEverything`
+defaults to OFF. Opt in at startup with
+`options(replicate_shiny.auto_update_replicate_everything = TRUE)` or
+the alias `options(replicateEverything.shiny_auto_update = TRUE)`.
+Auto-update never runs from a user request handler. Public deploys also
+default to `live_run = FALSE`.
 
 For local monorepo development (sibling `registry/` and study packages),
 copy `inst/shiny/local.R.example` to `local.R` in your working directory

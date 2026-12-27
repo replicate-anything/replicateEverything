@@ -82,7 +82,7 @@ is_absolute_declared_path <- function(path) {
 
 #' Resolve a yaml-declared data/code path against a study root
 #'
-#' Absolute paths and \code{~/…} stay outside the study tree. Relative paths
+#' Absolute paths and \code{~/...} stay outside the study tree. Relative paths
 #' join \code{study_root}.
 #'
 #' @param path Declared path from yaml \code{inputs:} / \code{data:}.
@@ -95,17 +95,31 @@ resolve_declared_path <- function(path, study_root) {
     path <- path.expand(path)
   }
   if (is_absolute_declared_path(path)) {
+    if (!study_resolution_is_local(study_root)) {
+      stop(
+        "Absolute or home-relative paths are only allowed for local unpublished folders: ",
+        path,
+        call. = FALSE
+      )
+    }
     return(normalizePath(path, winslash = "/", mustWork = FALSE))
+  }
+  if (grepl("(^|/)\\.\\.(/|$)", path)) {
+    stop("Study path must not contain '..': ", path, call. = FALSE)
   }
   if (is.null(study_root) || !nzchar(as.character(study_root)[[1]])) {
     return(normalizePath(path, winslash = "/", mustWork = FALSE))
   }
-  normalizePath(file.path(study_root, path), winslash = "/", mustWork = FALSE)
+  resolved <- normalizePath(file.path(study_root, path), winslash = "/", mustWork = FALSE)
+  if (!study_resolution_is_local(study_root) && !path_is_under_root(resolved, study_root)) {
+    stop("Study path escapes the study root: ", path, call. = FALSE)
+  }
+  resolved
 }
 
 #' Candidate paths for a replication data file
 #'
-#' Checks (1) an absolute / \code{~/…} yaml path as written, (2) the study
+#' Checks (1) an absolute / \code{~/...} yaml path as written, (2) the study
 #' checkout at \code{study_root/<rel_path>}, (3) a sibling monorepo study repo
 #' when configured, then (4) deployed Shiny data at
 #' \code{<study_data_root>/data/<study_folder>/<basename>}.
@@ -328,7 +342,7 @@ ensure_study_data_files <- function(data_files, study_root, meta, ctx = NULL) {
     return(invisible(character(0)))
   }
 
-  # Yaml location wiring (dataverse.files / data_files:) — fetch before fail
+  # Yaml location wiring (dataverse.files / data_files:) -- fetch before fail
   materialize_declared_data_for_paths(data_files, study_root, meta, ctx = ctx)
 
   resolved_paths <- vapply(data_files, function(rel_path) {

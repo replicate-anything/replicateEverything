@@ -66,12 +66,20 @@ test_that("manifest_row_use_original detects true values", {
 })
 
 test_that("build_dataverse_manifest_from_dataset maps originalFileName", {
+  testthat::skip_on_cran()
+  testthat::skip_if_offline()
   testthat::skip_if_not_installed("dataverse")
   withr::local_envvar(DATAVERSE_SERVER = "dataverse.harvard.edu")
-  manifest <- build_dataverse_manifest_from_dataset(
-    "doi:10.7910/DVN/BZOCDJ",
-    paths = c("study1.tab", "recodes_s1.R")
+  manifest <- tryCatch(
+    build_dataverse_manifest_from_dataset(
+      "doi:10.7910/DVN/BZOCDJ",
+      paths = c("study1.tab", "recodes_s1.R")
+    ),
+    error = function(e) e
   )
+  if (inherits(manifest, "error")) {
+    testthat::skip(paste("Dataverse unavailable:", conditionMessage(manifest)))
+  }
   study_row <- manifest[manifest$dataverse_file == "study1.tab", , drop = FALSE]
   expect_equal(nrow(study_row), 1L)
   expect_equal(study_row$path[[1]], "study1.csv")

@@ -142,7 +142,7 @@ folder_study_repo_unavailable_message <- function(meta, ctx = NULL) {
     if (!isTRUE(probe$ok)) {
       local_notes <- c(
         local_notes,
-        paste0("Local study path: ", local_yml, " — ", probe$status)
+        paste0("Local study path: ", local_yml, " -- ", probe$status)
       )
     }
   }
@@ -167,7 +167,7 @@ folder_study_repo_unavailable_message <- function(meta, ctx = NULL) {
     }
     local_notes <- c(
       local_notes,
-      paste0("Local study path: ", local_yml, " — ", probe$status)
+      paste0("Local study path: ", local_yml, " -- ", probe$status)
     )
   }
 

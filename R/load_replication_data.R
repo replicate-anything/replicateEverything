@@ -93,9 +93,7 @@ read_data_file <- function(path, ctx, meta = NULL) {
     parent_hit <- tryCatch(
       {
         url <- registry_url(parent_base, path)
-        tmp <- tempfile(fileext = paste0(".", ext))
-        mode <- if (ext %in% c("rds", "dta")) "wb" else "wt"
-        utils::download.file(url, tmp, quiet = TRUE, mode = mode)
+        tmp <- download_registry_file(url)
         obj <- read_data_path(tmp, ext)
         unlink(tmp)
         obj
@@ -108,9 +106,7 @@ read_data_file <- function(path, ctx, meta = NULL) {
   }
 
   url <- registry_url(ctx$base_url, path)
-  tmp <- tempfile(fileext = paste0(".", ext))
-  mode <- if (ext %in% c("rds", "dta")) "wb" else "wt"
-  utils::download.file(url, tmp, quiet = TRUE, mode = mode)
+  tmp <- download_registry_file(url)
   on.exit(unlink(tmp), add = TRUE)
   read_data_path(tmp, ext)
 }
@@ -136,7 +132,7 @@ read_data_path <- function(path, ext = tolower(tools::file_ext(path))) {
 #' Bind yaml-loaded objects into the step environment by file stem
 #'
 #' Lets analysis functions keep default arguments named after the data files
-#' (`data/wave2_survey.rda` → `wave2_survey`) without searching the tree.
+#' (`data/wave2_survey.rda` -> `wave2_survey`) without searching the tree.
 #' @keywords internal
 bind_replication_data_objects <- function(env, data, data_paths) {
   if (is.null(data) || !length(data_paths)) {

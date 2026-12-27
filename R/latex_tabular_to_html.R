@@ -80,7 +80,7 @@ latex_extract_braced <- function(tex, cmd) {
   trimws(latex_inline_to_text(content))
 }
 
-#' Read {...} starting at the opening brace index (1-based).
+#' Read a braced group starting at the opening brace index (1-based).
 #' @keywords internal
 latex_read_braced <- function(text, open_idx) {
   if (open_idx < 1L || open_idx > nchar(text) ||
@@ -241,7 +241,7 @@ latex_cell_to_html <- function(cell) {
   paste0("<td", attr_str, ">", inner, "</td>")
 }
 
-#' Light inline LaTeX → HTML (escape text; keep italics/bold).
+#' Light inline LaTeX -> HTML (escape text; keep italics/bold).
 #' @keywords internal
 latex_inline_to_html <- function(text) {
   text <- as.character(text %||% "")

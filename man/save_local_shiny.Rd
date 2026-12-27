@@ -8,7 +8,7 @@ save_local_shiny(
   dest = getwd(),
   package = "replicateEverything",
   overwrite = TRUE,
-  live_run = TRUE,
+  live_run = FALSE,
   live_run_disable_engines = character(0),
   feedback_enabled = TRUE,
   feedback_file = "data/feedback.csv",
@@ -22,8 +22,10 @@ save_local_shiny(
 
 \item{overwrite}{If \code{TRUE}, replace existing app files except \code{local.R}.}
 
-\item{live_run}{If \code{TRUE} (default), deployed app shows Live Run controls;
-if \code{FALSE}, display-only deployment.}
+\item{live_run}{If \code{TRUE}, deployed app shows Live Run controls;
+if \code{FALSE} (default), display-only deployment. Hosted isolation is
+not yet verified, so public deploys stay display-only unless an
+administrator opts in.}
 
 \item{live_run_disable_engines}{Engines to grey out for Live Run even when
 \code{live_run = TRUE} (e.g. \code{c("stata", "python")} on WZB). Default none.}

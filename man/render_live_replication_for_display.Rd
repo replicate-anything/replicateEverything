@@ -8,7 +8,7 @@ render_live_replication_for_display(
   doi,
   what,
   language = NULL,
-  install_deps = TRUE,
+  install_deps = FALSE,
   repo = NULL,
   folder = NULL
 )

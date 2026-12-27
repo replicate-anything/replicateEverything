@@ -1,0 +1,36 @@
+{
+  "schema": "study_exhibit_toc",
+  "schema_version": 2,
+  "generated_at": "2026-12-27T17:49:08Z",
+  "doi": "10.9999/example",
+  "folder": "10.9999_example",
+  "sidebar": [],
+  "steps": [
+    {
+      "id": "tab_1",
+      "type": "table",
+      "label": "Table 1",
+      "description": "Example table",
+      "engine": "r",
+      "shiny_run": true,
+      "incomplete": false,
+      "outputs": [
+        "outputs/tab_1.html"
+      ],
+      "code": "code/tab_1.R"
+    },
+    {
+      "id": "fig_1",
+      "type": "figure",
+      "label": "Figure 1",
+      "description": "Example figure",
+      "engine": "r",
+      "shiny_run": true,
+      "incomplete": false,
+      "outputs": [
+        "outputs/fig_1.png"
+      ],
+      "code": "code/fig_1.R"
+    }
+  ]
+}

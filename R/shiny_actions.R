@@ -354,7 +354,7 @@ shiny_run_action <- function(
   language = NULL,
   repo = NULL,
   folder = NULL,
-  install_deps = TRUE,
+  install_deps = FALSE,
   study_root = NULL,
   on_wzb = NULL,
   estimate_limit_seconds = NULL,

@@ -499,6 +499,85 @@ has_substantive_check <- function(study_root, what) {
   nzchar(substantive_check_path(study_root, what))
 }
 
+#' Coppock-style studies ship tests/substantive/ground_truth.R
+#'
+#' Missing per-exhibit checks stay unchecked for that layout so we do not
+#' edit those repos. Other studies fail closed unless yaml skips the check.
+#' @keywords internal
+coppock_substantive_layout <- function(study_root) {
+  if (is.null(study_root) || !nzchar(study_root)) {
+    return(FALSE)
+  }
+  file.exists(file.path(study_root, "tests", "substantive", "ground_truth.R"))
+}
+
+#' Read study yaml from a local root when meta is omitted
+#' @keywords internal
+substantive_study_meta <- function(study_root, meta = NULL) {
+  if (!is.null(meta)) {
+    return(meta)
+  }
+  if (is.null(study_root) || !nzchar(study_root)) {
+    return(NULL)
+  }
+  yml <- file.path(study_root, "replication.yml")
+  if (!file.exists(yml)) {
+    return(NULL)
+  }
+  tryCatch(yaml::read_yaml(yml), error = function(e) NULL)
+}
+
+#' Whether yaml explicitly skips the substantive check for a step
+#' @keywords internal
+step_skips_substantive_check <- function(meta, what) {
+  if (is.null(meta)) {
+    return(FALSE)
+  }
+  steps <- meta$steps %||% meta$replications %||% list()
+  what <- as.character(what[[1]] %||% what)
+  for (st in steps) {
+    sid <- as.character(st$id[[1]] %||% st$id %||% "")
+    grp <- as.character(st$group[[1]] %||% st$group %||% "")
+    if (!identical(sid, what) && !identical(grp, what)) {
+      next
+    }
+    raw <- st$substantive_check %||% st$substantive %||% NULL
+    if (is.null(raw)) {
+      return(FALSE)
+    }
+    val <- tolower(trimws(as.character(raw[[1]] %||% raw)))
+    return(val %in% c("false", "skip", "no", "0", "off"))
+  }
+  FALSE
+}
+
+#' Whether a missing check should fail closed for this display step
+#' @keywords internal
+substantive_check_required <- function(study_root, what, meta = NULL) {
+  meta <- substantive_study_meta(study_root, meta)
+  if (isTRUE(step_skips_substantive_check(meta, what))) {
+    return(FALSE)
+  }
+  if (isTRUE(coppock_substantive_layout(study_root))) {
+    return(FALSE)
+  }
+  if (is.null(meta)) {
+    return(FALSE)
+  }
+  steps <- meta$steps %||% meta$replications %||% list()
+  what <- as.character(what[[1]] %||% what)
+  for (st in steps) {
+    sid <- as.character(st$id[[1]] %||% st$id %||% "")
+    grp <- as.character(st$group[[1]] %||% st$group %||% "")
+    if (!identical(sid, what) && !identical(grp, what)) {
+      next
+    }
+    type <- tolower(as.character(st$type[[1]] %||% st$type %||% ""))
+    return(type %in% c("table", "figure"))
+  }
+  FALSE
+}
+
 #' Add substantive-check rows to a replication checklist
 #'
 #' Submitters should add \code{tests/substantive/<step_id>.R} when published
@@ -509,7 +588,7 @@ has_substantive_check <- function(study_root, what) {
 #' @param study_root Study repository root.
 #' @param display_reps Display replication entries (tables and figures).
 #' @param objects Optional named list of analysis objects from live runs
-#'   (step id → object). When provided, defined checks are executed.
+#'   (step id -> object). When provided, defined checks are executed.
 #' @param doi Study DOI for [run_substantive_check()].
 #' @keywords internal
 append_substantive_check_rows <- function(
@@ -531,7 +610,7 @@ append_substantive_check_rows <- function(
           paste0(
             "Recommended: tests/substantive/", rid,
             ".R defining substantive_check_", rid,
-            "() — compare replicated estimates to published values ",
+            "() -- compare replicated estimates to published values ",
             "(see vignette folder-replication-checklist)"
           )
         )
@@ -627,6 +706,17 @@ run_substantive_check <- function(
 ) {
   study_root <- study_root %||% substantive_check_study_root(doi, repo = repo, folder = folder)
   if (is.null(study_root) || !has_substantive_check(study_root, what)) {
+    if (!is.null(study_root) && isTRUE(substantive_check_required(study_root, what))) {
+      return(list(
+        checked = TRUE,
+        ok = FALSE,
+        message = paste0(
+          "Missing substantive check for display step '", what,
+          "'. Add tests/substantive/", what,
+          ".R, or set substantive_check: skip in replication.yml."
+        )
+      ))
+    }
     return(list(checked = FALSE, ok = NA, message = ""))
   }
 

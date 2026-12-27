@@ -1125,7 +1125,7 @@ complete_folder_study_meta <- function(meta, study_root = NULL) {
 #' When the registry stub has no \code{steps:} and the study
 #' \code{replication.yml} cannot be fetched (missing/private GitHub repo, bad
 #' ref/path, or missing local checkout), raises a clear error naming the URL
-#' looked up — instead of returning the empty stub and letting
+#' looked up -- instead of returning the empty stub and letting
 #' [normalize_study_steps()] report a misleading empty-\code{steps:} failure.
 #'
 #' @param meta Parsed replication metadata.
@@ -1142,7 +1142,7 @@ enrich_folder_study_replication_meta <- function(meta, ctx) {
     return(merge_folder_study_meta_fields(meta, study_meta))
   }
 
-  # Stub already has steps (unusual) — leave as-is.
+  # Stub already has steps (unusual) -- leave as-is.
   if (length(meta$steps %||% list()) > 0L) {
     return(meta)
   }
@@ -1398,10 +1398,60 @@ default_study_cache_root <- function() {
 #' GitHub archive URL for a folder-backed study repository
 #'
 #' @param repo GitHub slug \code{org/repo}.
-#' @param ref Branch, tag, or commit.
+#' @param ref Branch, tag, or commit. Prefer a resolved commit SHA.
 #' @keywords internal
 study_repo_archive_url <- function(repo, ref = "main") {
   sprintf("https://github.com/%s/archive/%s.zip", repo, ref)
+}
+
+#' Cache directory for a folder-backed GitHub study
+#'
+#' Verified checkouts use \code{repo@sha}. When the remote SHA cannot be
+#' resolved, the cache lives under an \code{unverified-} prefix.
+#'
+#' @keywords internal
+study_cache_checkout_dir <- function(
+  repo,
+  sha = NA_character_,
+  ref = "main",
+  cache_root = NULL
+) {
+  if (is.null(cache_root)) {
+    cache_root <- getOption("replicateEverything.study_cache_root", default_study_cache_root())
+  }
+  safe_repo <- gsub("[^a-zA-Z0-9._-]", "_", repo)
+  sha <- as.character(sha[[1]] %||% "")
+  if (nzchar(sha) && !is.na(sha) && grepl("^[0-9a-fA-F]{7,40}$", sha)) {
+    return(file.path(cache_root, safe_repo, tolower(sha)))
+  }
+  safe_ref <- gsub("[^a-zA-Z0-9._-]", "_", as.character(ref[[1]] %||% "main"))
+  file.path(cache_root, safe_repo, paste0("unverified-", safe_ref))
+}
+
+#' Read the recorded commit SHA for a cached study checkout
+#' @keywords internal
+study_cache_recorded_sha <- function(study_root) {
+  if (is.null(study_root) || !nzchar(study_root)) {
+    return(NA_character_)
+  }
+  sha_file <- file.path(study_root, ".replicate_ref_sha")
+  if (!file.exists(sha_file)) {
+    return(NA_character_)
+  }
+  sha <- trimws(readLines(sha_file, warn = FALSE, n = 1L)[1])
+  if (!nzchar(sha) || is.na(sha)) {
+    return(NA_character_)
+  }
+  sha
+}
+
+#' Whether a cached checkout was stored without a verified remote SHA
+#' @keywords internal
+study_cache_is_unverified <- function(study_root) {
+  if (is.null(study_root) || !nzchar(study_root)) {
+    return(FALSE)
+  }
+  file.exists(file.path(study_root, ".replicate_cache_unverified"))
 }
 
 #' Move or copy a directory to a destination path
@@ -1415,7 +1465,7 @@ move_directory <- function(from, to) {
   }
   dir.create(dirname(to), recursive = TRUE, showWarnings = FALSE)
   # rename is atomic on the same filesystem; across devices (e.g. /tmp -> NFS
-  # cache) it fails with EXDEV and emits a warning — fall back to copy+delete.
+  # cache) it fails with EXDEV and emits a warning -- fall back to copy+delete.
   renamed <- suppressWarnings(file.rename(from, to))
   if (isTRUE(renamed)) {
     return(invisible(TRUE))
@@ -1447,11 +1497,23 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
 
   cache_root <- getOption("replicateEverything.study_cache_root", default_study_cache_root())
   safe_repo <- gsub("[^a-zA-Z0-9._-]", "_", repo)
-  safe_ref <- gsub("[^a-zA-Z0-9._-]", "_", ref)
-  cache_dir <- file.path(cache_root, safe_repo, safe_ref)
+  remote_sha <- github_ref_sha(repo, ref)
+  verified <- !is.na(remote_sha) && nzchar(remote_sha)
+  fetch_ref <- if (verified) remote_sha else ref
+  cache_dir <- study_cache_checkout_dir(
+    repo,
+    sha = if (verified) remote_sha else NA_character_,
+    ref = ref,
+    cache_root = cache_root
+  )
   marker <- file.path(cache_dir, "replication.yml")
   sha_file <- file.path(cache_dir, ".replicate_ref_sha")
-  cache_key <- paste0(safe_repo, "@", safe_ref)
+  unverified_file <- file.path(cache_dir, ".replicate_cache_unverified")
+  cache_key <- if (verified) {
+    paste0(safe_repo, "@", tolower(remote_sha))
+  } else {
+    paste0(safe_repo, "@unverified-", gsub("[^a-zA-Z0-9._-]", "_", ref))
+  }
 
   if (file.exists(marker)) {
     # A single live Run resolves the study folder several times (prep, table,
@@ -1459,32 +1521,28 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
     # remote check for a short window so we do not re-hit the GitHub API for
     # the same repo repeatedly. Controlled by
     # options(replicateEverything.study_cache_ttl = <seconds>); 0 disables.
-    if (study_cache_recently_verified(cache_key)) {
+    if (verified && study_cache_recently_verified(cache_key)) {
       return(normalizePath(cache_dir, winslash = "/", mustWork = FALSE))
     }
-    remote_sha <- github_ref_sha(repo, ref)
-    cached_sha <- if (file.exists(sha_file)) {
-      trimws(readLines(sha_file, warn = FALSE, n = 1L)[1])
-    } else {
-      NA_character_
-    }
-    # Reuse the cache when we cannot check the remote (offline / rate-limited)
-    # or when the cached checkout already matches the current remote commit.
-    # Otherwise the cache is stale (e.g. built before new data was committed);
-    # drop it so we re-download the current tree.
-    reusable <- is.na(remote_sha) ||
-      (!is.na(cached_sha) && nzchar(cached_sha) && identical(cached_sha, remote_sha))
-    if (reusable) {
+    cached_sha <- study_cache_recorded_sha(cache_dir)
+    if (verified && !is.na(cached_sha) && identical(tolower(cached_sha), tolower(remote_sha))) {
       mark_study_cache_verified(cache_key)
+      if (file.exists(unverified_file)) {
+        unlink(unverified_file)
+      }
+      return(normalizePath(cache_dir, winslash = "/", mustWork = FALSE))
+    }
+    if (!verified) {
+      # Offline / rate-limited: reuse the unverified cache but do not claim
+      # it is current.
+      tryCatch(writeLines("unverified", unverified_file), error = function(e) NULL)
       return(normalizePath(cache_dir, winslash = "/", mustWork = FALSE))
     }
     unlink(cache_dir, recursive = TRUE)
-  } else {
-    remote_sha <- github_ref_sha(repo, ref)
   }
 
   dir.create(cache_root, recursive = TRUE, showWarnings = FALSE)
-  zip_url <- study_repo_archive_url(repo, ref)
+  zip_url <- study_repo_archive_url(repo, fetch_ref)
   zip_file <- download_registry_file(zip_url)
   # Unzip on the same filesystem as the cache so rename into cache_dir is
   # atomic when possible (/tmp on another mount causes EXDEV on Linux servers).
@@ -1493,7 +1551,7 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
   unzip_parent <- tempfile("study-unzip-", tmpdir = unzip_scratch)
   dir.create(unzip_parent)
   on.exit(unlink(unzip_parent, recursive = TRUE), add = TRUE)
-  utils::unzip(zip_file, exdir = unzip_parent)
+  safe_unzip(zip_file, unzip_parent)
   subs <- list.dirs(unzip_parent, full.names = TRUE, recursive = FALSE)
   if (length(subs) != 1L) {
     stop(
@@ -1508,13 +1566,18 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
       call. = FALSE
     )
   }
-  if (!is.na(remote_sha) && nzchar(remote_sha)) {
-    tryCatch(
-      writeLines(remote_sha, sha_file),
-      error = function(e) NULL
-    )
+  if (verified) {
+    tryCatch(writeLines(remote_sha, sha_file), error = function(e) NULL)
+    if (file.exists(unverified_file)) {
+      unlink(unverified_file)
+    }
+    mark_study_cache_verified(cache_key)
+  } else {
+    tryCatch(writeLines("unverified", unverified_file), error = function(e) NULL)
   }
-  mark_study_cache_verified(cache_key)
+  if (isTRUE(getOption("replicate_shiny.hosted", FALSE)) && verified) {
+    options(replicateEverything.hosted_resolved_sha = remote_sha)
+  }
   normalizePath(cache_dir, winslash = "/", mustWork = FALSE)
 }
 
@@ -1584,12 +1647,7 @@ github_ref_sha <- function(repo, ref = "main") {
   }
   url <- sprintf("https://api.github.com/repos/%s/commits/%s", repo, ref)
   resp <- tryCatch(
-    httr::GET(
-      url,
-      httr::add_headers(Accept = "application/vnd.github.sha"),
-      httr::user_agent("replicateEverything"),
-      httr::timeout(15)
-    ),
+    safe_http_get(url, timeout = 15, accept = "application/vnd.github.sha"),
     error = function(e) NULL
   )
   if (is.null(resp) || httr::status_code(resp) >= 400L) {

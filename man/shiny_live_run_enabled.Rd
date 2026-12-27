@@ -10,7 +10,9 @@ shiny_live_run_enabled()
 Logical scalar.
 }
 \description{
-Reads \code{options(replicate_shiny.live_run)}; default \code{TRUE}.
+Reads \code{options(replicate_shiny.live_run)}; default \code{TRUE} for
+local \code{\link[=run_shiny_app]{run_shiny_app()}} sessions. Public \code{\link[=save_local_shiny]{save_local_shiny()}} deploys
+write \code{live_run = FALSE} unless the host opts in.
 This is the global switch. Prefer \code{\link[=shiny_live_run_for_engine]{shiny_live_run_for_engine()}} when
 deciding whether a specific step's Run control should be active —
 deployments can leave Live Run on for R while disabling Stata/Python via

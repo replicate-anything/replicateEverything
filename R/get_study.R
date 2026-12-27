@@ -13,9 +13,9 @@
 #'   \item Inspect fields programmatically (\code{st$doi}, \code{st$handle},
 #'     \code{st$title}, \code{st$languages}, \code{st$step_counts},
 #'     \code{st$related}, \code{st$gaps}, \code{st$repo}, \ldots).
-#'   \item Feed DOI / handle strings into other consumer verbs — e.g.
+#'   \item Feed DOI / handle strings into other consumer verbs -- e.g.
 #'     [list_replications()], [run_replication()], [check_and_bake_study()]
-#'     (via a local path), [describe_study_dag()], [get_code()] — which take
+#'     (via a local path), [describe_study_dag()], [get_code()] -- which take
 #'     character keys, not the handle object itself:
 #'     \code{list_replications(st$doi)} or \code{describe_study_dag(st$handle)}.
 #'   \item Filter or join against [load_index()] / [search_papers()] results,
@@ -437,10 +437,10 @@ summary.replicate_study <- function(object, ...) {
   if (length(up) || length(down)) {
     cat("Related:\n")
     for (item in up) {
-      cat("  ↑ ", related_summary_line(item), "\n", sep = "")
+      cat("  ^ ", related_summary_line(item), "\n", sep = "")
     }
     for (item in down) {
-      cat("  ↓ ", related_summary_line(item), "\n", sep = "")
+      cat("  v ", related_summary_line(item), "\n", sep = "")
     }
   } else {
     cat("Related:     (none)\n")

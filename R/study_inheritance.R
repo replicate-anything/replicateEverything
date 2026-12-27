@@ -114,7 +114,7 @@ extended_base_paper_context <- function(extends, base_meta = NULL) {
         ctx$local_root <- local_root
       }
     }
-    # Always pin materials to extends.repo — paper_context(doi) can resolve the
+    # Always pin materials to extends.repo -- paper_context(doi) can resolve the
     # registry stub, but raw URLs must hit the declared parent study repo.
     ctx$materials_repo <- repo
     ctx$base_url <- parent_base_url
@@ -277,7 +277,7 @@ extended_study_base_root <- function(meta) {
 #' Paper context to use when running or checking a step
 #'
 #' Inherited steps always redirect \code{base_url} / \code{materials_repo} to
-#' the parent study — including on cold hosts where the parent is not checked
+#' the parent study -- including on cold hosts where the parent is not checked
 #' out locally (Shiny). Only \code{local_root} is conditional on a local base.
 #' @keywords internal
 step_run_context <- function(step, meta, ctx) {

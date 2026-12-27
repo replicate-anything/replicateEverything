@@ -234,7 +234,7 @@ plan_study_run <- function(target_id, given, format, graph) {
 
   ancestors <- step_ancestors(target_id, graph)
   # given = "parents": only direct parents are in given_ids, but Live Run must
-  # not rebuild grandparents either — their work is already in the parent sinks
+  # not rebuild grandparents either -- their work is already in the parent sinks
   # (assert_parents_ready checks those sinks). Expand the assumed-complete set
   # to all ancestors so to_run is leaf-only.
   if (identical(given_norm, "parents")) {
@@ -716,7 +716,7 @@ study_dag_for_step <- function(meta, step_id, repo = NULL, folder = NULL) {
 #' describe_study_dag(st$doi)
 #'
 #' # setwd() to a checked-out study repo (or open its RStudio project) and
-#' # sanity-check the parsed DAG without any registry — no DOI needed.
+#' # sanity-check the parsed DAG without any registry -- no DOI needed.
 #' setwd("path/to/rep-my-study")
 #' describe_study_dag()
 #' describe_study_dag("local")

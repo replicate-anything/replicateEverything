@@ -396,7 +396,16 @@ resolve_registry_file <- function(path, ctx, meta = NULL, local_only = FALSE) {
     ctx$local_root <- ensure_study_folder_local(meta, ctx)
   }
   if (!is.null(ctx$local_root)) {
-    local_path <- file.path(ctx$local_root, path)
+    allow_abs <- study_resolution_is_local(ctx$local_root, ctx)
+    local_path <- tryCatch(
+      assert_study_rel_path(path, ctx$local_root, allow_absolute = allow_abs),
+      error = function(e) {
+        if (isTRUE(local_only) || !study_resolution_is_local(ctx$local_root, ctx)) {
+          stop(e)
+        }
+        file.path(ctx$local_root, path)
+      }
+    )
     if (file.exists(local_path) || isTRUE(local_only)) {
       return(local_path)
     }

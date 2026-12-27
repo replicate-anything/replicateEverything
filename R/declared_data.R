@@ -190,41 +190,37 @@ declared_data_entry_url <- function(entry, server = "dataverse.harvard.edu") {
 #' @param timeout Seconds.
 #' @return Invisibly, \code{dest}.
 #' @keywords internal
-download_url_to_path <- function(url, dest, force = FALSE, timeout = 600) {
+download_url_to_path <- function(url, dest, force = FALSE, timeout = 600, extra_hosts = NULL) {
   dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
   if (!isTRUE(force) && file.exists(dest) && isTRUE(file.info(dest)$size > 0)) {
     return(invisible(dest))
   }
-  resp <- tryCatch(
-    httr::GET(
-      url,
-      httr::write_disk(dest, overwrite = TRUE),
-      httr::add_headers(`User-Agent` = "replicateEverything-declared-data/1.0"),
-      httr::timeout(timeout)
-    ),
-    error = function(e) {
-      unlink(dest)
-      stop(conditionMessage(e), call. = FALSE)
+  url <- as.character(url[[1]])
+  if (grepl("^file:", url, ignore.case = TRUE)) {
+    src <- sub("^file:///", "", url, ignore.case = TRUE)
+    src <- sub("^file://", "", src, ignore.case = TRUE)
+    src <- utils::URLdecode(src)
+    if (!file.exists(src)) {
+      stop("Local declared-data file not found: ", src, call. = FALSE)
     }
-  )
-  if (httr::http_error(resp)) {
-    unlink(dest)
-    stop(
-      "Download failed (HTTP ", httr::status_code(resp), "): ", url,
-      call. = FALSE
-    )
+    if (!isTRUE(file.copy(src, dest, overwrite = TRUE))) {
+      stop("Could not copy local declared-data file: ", src, call. = FALSE)
+    }
+    return(invisible(dest))
   }
-  if (!file.exists(dest) || !isTRUE(file.info(dest)$size > 0)) {
-    unlink(dest)
-    stop("Downloaded empty file from ", url, call. = FALSE)
+  if (!grepl("^https://", url, ignore.case = TRUE) && file.exists(url)) {
+    if (!isTRUE(file.copy(url, dest, overwrite = TRUE))) {
+      stop("Could not copy local declared-data file: ", url, call. = FALSE)
+    }
+    return(invisible(dest))
   }
-  invisible(dest)
+  safe_download_file(url, dest, timeout = timeout, extra_hosts = extra_hosts)
 }
 
 #' Materialize remotely declared study data into the study root
 #'
 #' Fetches files listed under \code{dataverse.files} / \code{data_files:} into
-#' their declared local \code{path}s when missing. Not a pipeline step — call
+#' their declared local \code{path}s when missing. Not a pipeline step -- call
 #' automatically before runs, or explicitly for smoke checks.
 #'
 #' @param meta Parsed replication metadata, or a study root path / DOI that
@@ -290,7 +286,11 @@ materialize_declared_data <- function(
   resolved <- character(0)
   for (entry in entries) {
     rel <- gsub("\\\\", "/", as.character(entry$path %||% ""))
-    dest <- file.path(study_root, rel)
+    dest <- assert_study_rel_path(
+      rel,
+      study_root,
+      allow_absolute = study_resolution_is_local(study_root)
+    )
     url <- declared_data_entry_url(entry, server = server)
     if (!nzchar(url) || is.na(url)) {
       stop(
@@ -303,7 +303,7 @@ materialize_declared_data <- function(
       next
     }
     message("Fetching declared data: ", rel)
-    download_url_to_path(url, dest, force = TRUE)
+    download_url_to_path(url, dest, force = TRUE, extra_hosts = server)
     resolved <- c(resolved, normalizePath(dest, winslash = "/", mustWork = FALSE))
   }
   invisible(resolved)

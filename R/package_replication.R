@@ -154,11 +154,7 @@ yaml_url_probe <- function(url) {
     ))
   }
   resp <- tryCatch(
-    httr::GET(
-      url,
-      httr::user_agent("replicateEverything"),
-      httr::timeout(20)
-    ),
+    safe_http_get(url, timeout = 20),
     error = function(e) e
   )
   if (inherits(resp, "error")) {
@@ -228,18 +224,13 @@ read_lines_url <- function(url) {
     }
     return(readLines(url, warn = FALSE))
   }
-  resp <- tryCatch(
-    httr::GET(
-      url,
-      httr::user_agent("replicateEverything"),
-      httr::timeout(20)
-    ),
+  txt <- tryCatch(
+    safe_download_text(url, timeout = 20),
     error = function(e) NULL
   )
-  if (is.null(resp) || httr::status_code(resp) >= 400L) {
+  if (is.null(txt)) {
     return(character(0))
   }
-  txt <- httr::content(resp, as = "text", encoding = "UTF-8")
   if (length(txt) != 1L || !nzchar(txt)) {
     return(character(0))
   }
@@ -354,7 +345,7 @@ read_installed_package_source <- function(name, package) {
 #' Run a package-backed replication via study make_*/format_* (or legacy wrapper)
 #'
 #' Prefers a legacy study-package `run_replication()` only when present.
-#' New study packages should not ship that verb — this function calls
+#' New study packages should not ship that verb -- this function calls
 #' exported `make_*` / `format_*` (and prep helpers) from the package namespace.
 #'
 #' @param package Study package name.
@@ -580,21 +571,17 @@ download_registry_file <- function(url) {
     ext <- "txt"
   }
   tmp <- tempfile(fileext = paste0(".", ext))
-  if (grepl("^https?://", url, ignore.case = TRUE)) {
-    resp <- tryCatch(
-      httr::GET(
-        url,
-        httr::user_agent("replicateEverything"),
-        httr::timeout(20)
-      ),
-      error = function(e) NULL
-    )
-    if (!is.null(resp) && httr::status_code(resp) < 400L) {
-      writeBin(httr::content(resp, as = "raw"), tmp)
-      return(tmp)
-    }
+  if (grepl("^https://", url, ignore.case = TRUE)) {
+    safe_download_file(url, tmp, timeout = 20)
+    return(tmp)
   }
-  utils::download.file(url, tmp, quiet = TRUE, mode = "wb")
+  if (grepl("^http://", url, ignore.case = TRUE)) {
+    stop("Only HTTPS downloads are allowed: ", url, call. = FALSE)
+  }
+  if (!file.exists(url)) {
+    stop("Download path not found: ", url, call. = FALSE)
+  }
+  file.copy(url, tmp, overwrite = TRUE)
   tmp
 }
 
@@ -950,11 +937,7 @@ github_remote_sha <- function(repo, ref = "main") {
     utils::URLencode(ref, reserved = TRUE)
   )
   resp <- tryCatch(
-    httr::GET(
-      url,
-      httr::user_agent("replicateEverything"),
-      httr::timeout(15)
-    ),
+    safe_http_get(url, timeout = 15),
     error = function(e) NULL
   )
   if (is.null(resp) || httr::status_code(resp) >= 400L) {
@@ -1023,7 +1006,7 @@ install_replication_package_github <- function(package, repo, ref = "main") {
   message("Installing ", package, " from GitHub (", spec, ") ...")
   remotes::install_github(
     spec,
-    upgrade = "always",
+    upgrade = "never",
     quiet = TRUE,
     args = "--no-test-load"
   )
@@ -1050,9 +1033,11 @@ try_install_replication_package_github <- function(package, repo, ref = "main") 
 
 #' Load or install a study replication package
 #'
-#' Tries, in order: local sibling package (when configured), installed package
-#' (upgrade from GitHub when outdated), then fresh GitHub install from
-#' \code{package_repo_slug()}.
+#' Tries, in order: local sibling package (when configured), then an already
+#' installed package. GitHub install/upgrade runs only when
+#' [allow_study_package_github_install()] is true (maintainer
+#' [install_dependencies()] / \code{build_study_outputs(install_deps = TRUE)}).
+#' Display, [get_code()], [list_replications()], and Live Run never install.
 #'
 #' @param package R package name.
 #' @param meta Parsed replication.yml contents.
@@ -1086,7 +1071,7 @@ ensure_replication_package <- function(package, meta = NULL, ctx = NULL) {
   }
 
   if (requireNamespace(package, quietly = TRUE) && replication_package_usable(package)) {
-    if (!is.null(meta) && !is.null(ctx)) {
+    if (allow_study_package_github_install() && !is.null(meta) && !is.null(ctx)) {
       repo <- package_repo_slug(meta, ctx)
       ref <- package_repo_ref(meta)
       if (github_package_outdated(package, repo, ref)) {
@@ -1102,20 +1087,19 @@ ensure_replication_package <- function(package, meta = NULL, ctx = NULL) {
     return(invisible(TRUE))
   }
 
-  if (!is.null(meta) && !is.null(ctx)) {
-    repo <- package_repo_slug(meta, ctx)
-    ref <- package_repo_ref(meta)
-    needs_update <- github_package_outdated(package, repo, ref)
-    if (needs_update) {
-      ok <- try_install_replication_package_github(package, repo, ref)
-      if (isTRUE(ok)) {
-        return(invisible(TRUE))
-      }
-    }
-  }
-
   if (requireNamespace(package, quietly = TRUE)) {
     return(invisible(TRUE))
+  }
+
+  if (!allow_study_package_github_install()) {
+    warning(
+      "Replication package ", package,
+      " is not installed. Display and Live Run do not install study packages ",
+      "from GitHub. Run install_dependencies() or ",
+      "build_study_outputs(install_deps = TRUE) on a maintainer machine.",
+      call. = FALSE
+    )
+    return(invisible(FALSE))
   }
 
   if (is.null(meta) || is.null(ctx)) {

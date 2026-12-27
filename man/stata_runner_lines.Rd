@@ -34,7 +34,7 @@ Character vector of do-file lines.
 Always wraps the actual step do-file in \code{capture noisily do ...}
 (never a bare \code{do ...}). On Windows, an uncaught runtime error during
 a batch run (\code{/e do ...}) - anywhere in the step's do-file or in any
-do-file it calls, however deeply nested - otherwise pops a modal "\if{html}{\out{<file>}}.do
+do-file it calls, however deeply nested - otherwise pops a modal "file.do
 has been interrupted. Would you like the batch job to continue?" dialog
 that blocks headless/unattended runs indefinitely (confirmed on Stata
 10-19; happens with both \code{/e} and \code{/b} - \code{/e} only

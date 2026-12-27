@@ -2,7 +2,7 @@
 % Please edit documentation in R/source_replication_functions.R
 \name{check_replication_script_entries}
 \alias{check_replication_script_entries}
-\title{Checklist: R table/figure scripts define make_\if{html}{\out{<id>}}()}
+\title{Checklist: R table/figure scripts define make_id()}
 \usage{
 check_replication_script_entries(study_root, meta)
 }

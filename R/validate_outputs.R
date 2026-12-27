@@ -271,7 +271,7 @@ step_exempt_from_display_sink <- function(entry) {
 #' (html/png/rds/svg/xlsx/csv/dta) must have those files on disk. Marker-only
 #' prep sinks (\code{.done}) are summarized in Display without a separate
 #' html/png. Inherited steps are checked against the parent study root (or
-#' pass when the parent is not local) — extensions must not commit parent
+#' pass when the parent is not local) -- extensions must not commit parent
 #' prep sinks.
 #'
 #' @param meta Parsed replication.yml.
@@ -295,7 +295,7 @@ check_display_sink_rows <- function(meta, study_root) {
         check_result(
           paste0("display_sink_", rid),
           TRUE,
-          "gap step — Display sink optional"
+          "gap step -- Display sink optional"
         )
       )
       next
@@ -309,7 +309,7 @@ check_display_sink_rows <- function(meta, study_root) {
           check_result(
             paste0("display_sink_", rid),
             TRUE,
-            "inherited — Display sink lives in parent study"
+            "inherited -- Display sink lives in parent study"
           )
         )
         next
@@ -369,7 +369,7 @@ check_display_sink_rows <- function(meta, study_root) {
     }
     displayable <- outs[grepl(displayable_output_ext_regex(), outs, ignore.case = TRUE)]
     if (!length(displayable)) {
-      # Non-display transform (e.g. intermediate .dta only) — OK for Display gap
+      # Non-display transform (e.g. intermediate .dta only) -- OK for Display gap
       # as long as Shiny does not claim a precomputed table/figure.
       checks <- bind_check_results(
         checks,
@@ -407,7 +407,7 @@ check_display_sink_rows <- function(meta, study_root) {
             } else {
               ""
             },
-            " (Shiny would show 'not on disk' / 'No precomputed …'; bake or mark incomplete)"
+            " (Shiny would show 'not on disk' / 'No precomputed ...'; bake or mark incomplete)"
           )
         }
       )

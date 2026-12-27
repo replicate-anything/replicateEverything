@@ -103,9 +103,18 @@ prepare_r_replication_search_path <- function(declared = character(0)) {
       if (isTRUE(plyr_masks_dplyr)) {
         try(detach("package:dplyr", unload = FALSE), silent = TRUE)
       }
-      suppressPackageStartupMessages(
-        library(dplyr, warn.conflicts = FALSE)
-      )
+      if (!requireNamespace("dplyr", quietly = TRUE)) {
+        stop(
+          "Study declares dplyr, but dplyr is not installed. ",
+          "Install it on a maintainer machine; Live Run does not install packages.",
+          call. = FALSE
+        )
+      }
+      if (!"package:dplyr" %in% search()) {
+        suppressPackageStartupMessages(
+          attachNamespace("dplyr")
+        )
+      }
     }
   }
 

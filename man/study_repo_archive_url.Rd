@@ -9,7 +9,7 @@ study_repo_archive_url(repo, ref = "main")
 \arguments{
 \item{repo}{GitHub slug \code{org/repo}.}
 
-\item{ref}{Branch, tag, or commit.}
+\item{ref}{Branch, tag, or commit. Prefer a resolved commit SHA.}
 }
 \description{
 GitHub archive URL for a folder-backed study repository

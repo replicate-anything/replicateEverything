@@ -393,7 +393,7 @@ ensure_replicate_everything <- function() {
   if (is.null(auto_opt)) {
     auto_opt <- getOption("replicateEverything.shiny_auto_update", NULL)
   }
-  auto_on <- if (is.null(auto_opt)) TRUE else isTRUE(auto_opt)
+  auto_on <- if (is.null(auto_opt)) FALSE else isTRUE(auto_opt)
   if (!auto_on || isTRUE(getOption("replicate_shiny.use_local_replicate_everything", FALSE))) {
     return(invisible(TRUE))
   }
@@ -460,7 +460,7 @@ ensure_replicate_everything <- function() {
   }
   message("Shiny auto-update: installing replicateEverything from GitHub (", repo, "@", ref, ") ...")
   ok <- tryCatch({
-    remotes::install_github(paste0(repo, "@", ref), upgrade = "always", quiet = TRUE)
+    remotes::install_github(paste0(repo, "@", ref), upgrade = "never", quiet = TRUE)
     TRUE
   }, error = function(e) {
     warning("Failed to auto-update replicateEverything: ", conditionMessage(e), call. = FALSE)
@@ -1011,7 +1011,7 @@ app_build_footer_ui <- function() {
 }
 
 ensure_study_replication_package <- function(doi, folder = NULL, repo = NULL) {
-  if (isFALSE(getOption("replicate_shiny.auto_install_study_packages", TRUE))) {
+  if (isFALSE(getOption("replicate_shiny.auto_install_study_packages", FALSE))) {
     return(invisible(FALSE))
   }
   if (!requireNamespace("replicateEverything", quietly = TRUE)) {
@@ -1161,12 +1161,16 @@ resolve_study_doi_input <- function(doi_input, from_registry = FALSE) {
     replicate_fn("unwrap_quoted_study_input", doi_input),
     error = function(e) trimws(as.character(doi_input %||% ""))
   )
+  allow_local <- tryCatch(
+    replicate_fn("shiny_allow_local_study_paths"),
+    error = function(e) !isTRUE(getOption("replicate_shiny.hosted", FALSE))
+  )
   if (isTRUE(from_registry)) {
     if (!nzchar(doi_input)) {
       stop("Study DOI is required.", call. = FALSE)
     }
     resolved <- tryCatch(
-      replicate_fn("resolve_doi_input", doi_input),
+      replicate_fn("resolve_doi_input", doi_input, allow_local = allow_local),
       error = function(e) NULL
     )
     if (!is.null(resolved)) {
@@ -1185,7 +1189,7 @@ resolve_study_doi_input <- function(doi_input, from_registry = FALSE) {
   if (!nzchar(doi_input)) {
     doi_input <- "local"
   }
-  replicate_fn("resolve_doi_input", doi_input)
+  replicate_fn("resolve_doi_input", doi_input, allow_local = allow_local)
 }
 
 doi_resolved_url <- function(doi, paper = NULL) {
@@ -2327,6 +2331,13 @@ nice_doi_choices <- function(index_df) {
 #' @return Named length-one character vector (\code{name} = display label,
 #'   \code{value} = \code{"local"}), or \code{character(0)}.
 local_study_select_choice <- function() {
+  allow_local <- tryCatch(
+    replicate_fn("shiny_allow_local_study_paths"),
+    error = function(e) !isTRUE(getOption("replicate_shiny.hosted", FALSE))
+  )
+  if (!isTRUE(allow_local)) {
+    return(character(0))
+  }
   local_root <- tryCatch(replicate_fn("find_local_study_root"), error = function(e) NULL)
   if (is.null(local_root) || !length(local_root) || !dir.exists(local_root)) {
     return(character(0))
@@ -5549,7 +5560,7 @@ as_figure_ui <- function(result) {
           if (length(image_paths) + length(html_paths) > 1L) {
             tags$div(class = "small text-muted mb-1", basename(p))
           },
-          HTML(html)
+          HTML(replicate_fn("sanitize_display_html", html))
         )
       }
       if (length(panels)) {
@@ -5708,25 +5719,25 @@ as_table_ui <- function(result) {
       html <- paste(readLines(obj, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
       return(tags$div(
         class = "replication-table table-responsive",
-        HTML(replicate_fn("normalize_html_table", html))
+        HTML(replicate_fn("sanitize_display_html", html))
       ))
     }
   }
 
   if (is.character(obj) && length(obj) == 1 && grepl("<table|<pre", obj, ignore.case = TRUE)) {
     html <- if (grepl("<table", obj, ignore.case = TRUE)) {
-      replicate_fn("normalize_html_table", obj)
+      replicate_fn("sanitize_display_html", obj)
     } else {
       obj
     }
     return(tags$div(
       class = "replication-table table-responsive",
-      HTML(html)
+      HTML(replicate_fn("sanitize_display_html", html))
     ))
   }
 
   if (is.character(obj) && length(obj) == 1 && grepl("^\\s*<", obj)) {
-    return(HTML(replicate_fn("normalize_html_table", obj)))
+    return(HTML(replicate_fn("sanitize_display_html", obj)))
   }
 
   if (is.data.frame(obj) || is.matrix(obj)) {
@@ -5743,7 +5754,7 @@ as_table_ui <- function(result) {
         html <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
         return(tags$div(
           class = "replication-table table-responsive",
-          HTML(replicate_fn("normalize_html_table", html))
+          HTML(replicate_fn("sanitize_display_html", html))
         ))
       }
       if (ext %in% c("xlsx", "xlsm", "xls")) {

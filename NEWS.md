@@ -1,3 +1,55 @@
+# replicateEverything 0.7.68
+
+## Security, robustness, and cache tightenings
+
+* Display, `get_code()`, `list_replications()`, and Live Run no longer
+  install or upgrade study packages from GitHub. Maintainers opt in with
+  `install_dependencies()` or `build_study_outputs(install_deps = TRUE)`.
+  Study-package GitHub installs use `upgrade = "never"`.
+* Shiny auto-update of `replicateEverything` defaults to OFF. Public
+  `save_local_shiny()` defaults to `live_run = FALSE`. Local
+  `run_shiny_app()` still enables Live Run unless the caller sets otherwise.
+  `run_live_display()` and `shiny_run_action()` refuse Live Run when the
+  flag is off.
+* Hosted / non-local study resolution rejects yaml paths that escape the
+  study root. Unzip rejects `..` and absolute archive entries. One HTTPS
+  allowlisted downloader is used for registry and declared remote inputs.
+* Artifact HTML shown in Shiny is sanitized. Study engines do not inherit
+  GitHub PATs, SSH agent material, or registry write tokens.
+* Forced transform recomputes replace declared `.rds`/`.csv` outputs
+  atomically. A failed recompute does not leave the previous file in place
+  as if it were fresh.
+* [render_replication()] infers the step engine from metadata when
+  `language` is omitted, then scopes readiness to that engine. Bilingual R
+  runs (for example Fearon `tab_1`) no longer fail because a sibling Stata
+  step is missing on the machine.
+* Python and R Live Run use killable timeouts (`replicateEverything.python_timeout`,
+  `replicateEverything.r_timeout`; default 900s). R may run in a `processx`
+  child when available. Stata `processx` kill is unchanged.
+* Missing substantive checks fail closed for table and figure steps unless
+  yaml sets `substantive_check: skip`. Coppock-style
+  `tests/substantive/ground_truth.R` layouts keep missing figure checks
+  unchecked.
+* Folder-backed GitHub fetches pin to the resolved commit SHA
+  (`archive/<sha>.zip`). Cache keys are `repo@sha`. If the remote SHA
+  cannot be verified, the cache is marked unverified.
+* `run_replication(what = "everything")` runs each shared ancestor once.
+  Shiny Live Run stays leaf-only.
+* Public hosted Shiny opens only registry studies. Local Shiny may still
+  open the launch-folder study.
+* `dplyr` is declared in Suggests. Networked Dataverse tests skip on CRAN.
+* `tools` and `grDevices` are in Imports. Optional `htmltools` and
+  `dataverse` are in Suggests;
+  `build_dataverse_manifest_from_dataset()` stops with a clear message when
+  `dataverse` is not installed.
+* Stata SMCL display escapes HTML via `html_escape_text()` when `htmltools`
+  is absent. Internal `%||%` documentation uses Rd name
+  `grapes-or-or-grapes` (`checkRd` fix).
+* [rewrite_audited_study_exhibit_tocs()] prefers
+  `replicateEverything.study_folders_root` when resolving local study roots
+  for registry exhibit TOC rebuilds (avoids wrong checkout when session
+  options leak).
+
 # replicateEverything 0.7.67
 
 ## Engine filter for install_dependencies()
