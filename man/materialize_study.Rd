@@ -16,7 +16,7 @@ List with \code{kind}, \code{root}, \code{meta}, and optional
 \code{package}.
 }
 \description{
-Folder studies are cloned/cached locally; package studies are loaded or
-installed from GitHub.
+Folder studies are cloned/cached locally. There is no study-as-package
+materialization path.
 }
 \keyword{internal}

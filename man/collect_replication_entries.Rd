@@ -13,7 +13,7 @@ collect_replication_entries(meta)
 List of non-format step entries.
 }
 \description{
-Registry stubs omit \verb{steps:}. For package-backed stubs, load steps from the
-installed study package. Otherwise require a non-empty \verb{steps:} block.
+Registry stubs omit \verb{steps:}. After metadata enrichment, require a non-empty
+\verb{steps:} block.
 }
 \keyword{internal}

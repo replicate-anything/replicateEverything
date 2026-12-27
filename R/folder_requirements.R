@@ -8,7 +8,7 @@ resolve_study_location <- function(location) {
     stop("location must be a non-empty path or GitHub address.", call. = FALSE)
   }
   loc <- trimws(location)
-  if (dir.exists(loc) && file.exists(file.path(loc, "replication.yml"))) {
+  if (dir.exists(loc) && study_has_replication_yaml(loc)) {
     return(normalizePath(loc, winslash = "/", mustWork = FALSE))
   }
   alias_root <- try_resolve_study_by_common_alias(loc)
@@ -55,7 +55,7 @@ resolve_study_location <- function(location) {
     stdout = FALSE,
     stderr = FALSE
   )
-  if (!identical(status, 0L) || !file.exists(file.path(tmp, "replication.yml"))) {
+  if (!identical(status, 0L) || !study_has_replication_yaml(tmp)) {
     stop(study_location_clone_failure_message(slug, loc), call. = FALSE)
   }
   normalizePath(tmp, winslash = "/", mustWork = FALSE)
@@ -64,8 +64,8 @@ resolve_study_location <- function(location) {
 #' Read replication yaml from a folder-backed study tree
 #' @keywords internal
 read_study_replication_yaml <- function(study_root) {
-  path <- file.path(study_root, "replication.yml")
-  if (!file.exists(path)) {
+  path <- study_replication_yaml_path(study_root)
+  if (is.null(path)) {
     return(NULL)
   }
   yaml::read_yaml(path)

@@ -18,10 +18,6 @@
 #' \code{eval(parse(text = ...))} can produce the object (working directory =
 #' study root).
 #'
-#' For package-backed studies, reads \code{inst/replication_code/*.R} from the
-#' study package GitHub repo when the package is not installed (same idea as
-#' reading \code{code/*.R} from the registry repo).
-#'
 #' @param doi Character. DOI of the paper, registry handle, or local study
 #'   path. Pass \code{"local"} or \code{"here"} (or omit / \code{NULL}) to
 #'   read code from the study in the current working directory -- no registry
@@ -71,36 +67,19 @@ get_code <- function(
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   ctx <- paper_context(doi, repo = repo, folder = folder)
 
-  if (is_package_replication(meta)) {
-    emit_get_code_usage_message(
-      engine = "r",
-      type = NULL,
-      doi = doi,
-      what = what
-    )
-    pkg <- as.character(meta$paper$package[[1]])
-    tryCatch(
-      prepare_package_replication(pkg, meta, ctx),
-      error = function(e) NULL
-    )
-    if (replication_package_usable(pkg)) {
-      ns <- asNamespace(pkg)
-      if (exists("get_code", envir = ns, inherits = FALSE)) {
-        lines <- call_replication_package(pkg, "get_code", what)
-        return(as_replication_code(adjust_package_get_code_for_mode(lines, mode)))
-      }
-    }
-    return(as_replication_code(get_code_from_package_repo(meta, ctx, what, pkg, mode = mode)))
-  }
-
   rep <- find_replication_entry(meta, what, language = language)
+  code_val <- as.character(rep$code[[1]] %|na|% rep$code %|na|% "")
+  if (nzchar(code_val)) {
+    assert_step_code_is_file(rep)
+  }
   # Inherited steps live in the base study repo, not the extension.
   ctx <- step_code_context(rep, meta, ctx)
   engine <- replication_engine(rep, meta$paper)
 
   read_code_file <- function(path) {
+    path <- assert_remote_rel_path(path)
     if (!is.null(ctx$local_root)) {
-      local_code <- file.path(ctx$local_root, path)
+      local_code <- confine_study_rel_path(path, ctx$local_root, ctx)
       if (file.exists(local_code)) {
         return(readLines(local_code, warn = FALSE))
       }
@@ -125,7 +104,7 @@ get_code <- function(
     if (is.null(ctx$local_root) && !is.null(meta)) {
       study_root <- ensure_study_folder_local(meta, ctx)
       if (!is.null(study_root)) {
-        local_code <- file.path(study_root, path)
+        local_code <- confine_study_rel_path(path, study_root, ctx)
         if (file.exists(local_code)) {
           return(readLines(local_code, warn = FALSE))
         }
@@ -613,16 +592,6 @@ assemble_get_code_run_from_yaml <- function(rep, lines) {
 prepare_get_code_for_run <- function(lines, rep) {
   lines <- strip_yaml_run_section(lines)
   c(lines, assemble_get_code_run_from_yaml(rep, lines))
-}
-
-#' Trim or keep package-repo get_code run section by mode
-#' @keywords internal
-adjust_package_get_code_for_mode <- function(lines, mode) {
-  mode <- match.arg(mode, c("definitions", "run"))
-  if (identical(mode, "run") || !length(lines)) {
-    return(lines)
-  }
-  strip_yaml_run_section(lines)
 }
 
 #' @keywords internal

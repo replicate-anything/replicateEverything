@@ -20,9 +20,6 @@ default_artifact_path <- function(rep, what) {
 #' @keywords internal
 local_artifact_path <- function(doi, what, repo = NULL, folder = NULL, language = NULL) {
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
-  if (is_package_replication(meta)) {
-    return(NULL)
-  }
 
   rep <- find_replication_entry(meta, what, language = language)
   ctx <- paper_context(doi, repo = repo, folder = folder)
@@ -168,35 +165,6 @@ validate_outputs_item <- function(id, path = NA_character_, message = "present")
 #' @return A \code{validate_outputs_result} on success (auto-prints a short report).
 #' @keywords internal
 validate_single_output <- function(doi, what, repo = NULL, folder = NULL, language = NULL) {
-  meta <- get_replication_meta(doi, repo = repo, folder = folder)
-
-  if (is_package_replication(meta)) {
-    if (!artifact_available(doi, what, repo = repo, folder = folder, language = language)) {
-      pkg <- as.character(meta$paper$package[[1]])
-      stop(
-        "Artifact not available for replication ", what,
-        ". Run ", study_build_function("package"), "(",
-        shQuote(pkg, type = "sh"), ", install_deps = TRUE).",
-        call. = FALSE
-      )
-    }
-    pkg_path <- tryCatch(
-      get_artifact_path(doi, what, repo = repo, language = language),
-      error = function(e) NULL
-    )
-    return(new_validate_outputs_result(
-      ok = TRUE,
-      scope = "single",
-      doi = doi,
-      what = what,
-      items = validate_outputs_item(
-        what,
-        path = pkg_path %|na|% NA_character_,
-        message = "package artifact available"
-      )
-    ))
-  }
-
   local_path <- local_artifact_path(doi, what, repo = repo, folder = folder, language = language)
   if (!is.null(local_path) && file.exists(local_path)) {
     return(new_validate_outputs_result(
@@ -500,18 +468,14 @@ validate_registry_outputs <- function(registry_root = NULL, folders = NULL) {
     meta <- yaml::read_yaml(yml_path)
     lookup <- study_lookup_from_paper(meta$paper, folder = folder)
 
-    if (is_package_replication(meta)) {
-      message("Checking ", folder, " (package-backed) ...")
+    ctx <- paper_context(lookup, folder = folder)
+    if (isTRUE(ctx$is_folder_study)) {
+      message(
+        "Checking ", folder, " (folder-backed; study repo ",
+        ctx$materials_repo, ") ..."
+      )
     } else {
-      ctx <- paper_context(lookup, folder = folder)
-      if (isTRUE(ctx$is_folder_study)) {
-        message(
-          "Checking ", folder, " (folder-backed; study repo ",
-          ctx$materials_repo, ") ..."
-        )
-      } else {
-        message("Checking ", folder, " ...")
-      }
+      message("Checking ", folder, " ...")
     }
 
     tryCatch({
@@ -549,8 +513,7 @@ validate_registry_outputs <- function(registry_root = NULL, folders = NULL) {
 #' Validate precomputed outputs
 #'
 #' Maintainer helper: checks that declared table and figure outputs exist on
-#' disk (folder-backed studies: study repo \code{outputs/}; package-backed:
-#' installed package report outputs). Does not run live replications.
+#' disk (study repo \code{outputs/}). Does not run live replications.
 #'
 #' @param doi Character DOI, or \code{"everywhere"} to check every registry
 #'   study. Ignored when \code{location} is set.

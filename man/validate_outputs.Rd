@@ -44,8 +44,7 @@ DOI/what, and checked paths). Use \code{$ok} for the logical flag.
 }
 \description{
 Maintainer helper: checks that declared table and figure outputs exist on
-disk (folder-backed studies: study repo \code{outputs/}; package-backed:
-installed package report outputs). Does not run live replications.
+disk (study repo \code{outputs/}). Does not run live replications.
 }
 \examples{
 \dontrun{

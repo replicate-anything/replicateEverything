@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{allow_study_package_github_install}
 \alias{allow_study_package_github_install}
-\title{Whether study-package GitHub installs are allowed}
+\title{Whether maintainer dependency installation is allowed}
 \usage{
 allow_study_package_github_install()
 }
@@ -11,8 +11,8 @@ Logical scalar.
 }
 \description{
 Display, \code{\link[=get_code]{get_code()}}, \code{\link[=list_replications]{list_replications()}}, and Live Run must not
-install or upgrade study packages from GitHub. Maintainers opt in via
-\code{\link[=install_dependencies]{install_dependencies()}} or \code{build_study_outputs(install_deps = TRUE)},
-which set \code{options(replicateEverything.install_dependencies = TRUE)}.
+install packages. Maintainers opt in via \code{\link[=install_dependencies]{install_dependencies()}} or
+\code{build_study_outputs(install_deps = TRUE)}, which set
+\code{options(replicateEverything.install_dependencies = TRUE)}.
 }
 \keyword{internal}

@@ -80,10 +80,6 @@ load \\\rightarrow\\ make \\\rightarrow\\ format expression so
 `eval(parse(text = ...))` can produce the object (working directory =
 study root).
 
-For package-backed studies, reads `inst/replication_code/*.R` from the
-study package GitHub repo when the package is not installed (same idea
-as reading `code/*.R` from the registry repo).
-
 ## Examples
 
 ``` r

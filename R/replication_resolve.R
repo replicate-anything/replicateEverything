@@ -97,21 +97,13 @@ replication_logical_id <- function(rep) {
 
 #' Collect step entries from parsed metadata
 #'
-#' Registry stubs omit `steps:`. For package-backed stubs, load steps from the
-#' installed study package. Otherwise require a non-empty `steps:` block.
+#' Registry stubs omit `steps:`. After metadata enrichment, require a non-empty
+#' `steps:` block.
 #'
 #' @param meta Parsed replication metadata.
 #' @return List of non-format step entries.
 #' @keywords internal
 collect_replication_entries <- function(meta) {
-  if (length(meta$steps %|na|% list()) == 0L && is_package_replication(meta)) {
-    pkg_entries <- package_replication_entries(meta)
-    if (length(pkg_entries) > 0L) {
-      return(pkg_entries[vapply(pkg_entries, function(x) {
-        !identical(as.character(x$type %|na|% ""), "format")
-      }, logical(1))])
-    }
-  }
   collect_study_step_entries(meta)
 }
 
@@ -177,22 +169,6 @@ find_replication_entry <- function(meta, what, language = NULL, paper_meta = NUL
         identical(as.character(x$id), what)
     }, logical(1))
   ]
-
-  if (length(group_matches) == 0L && is_package_replication(meta)) {
-    pkg_entries <- package_replication_entries(meta)
-    exact <- pkg_entries[
-      vapply(pkg_entries, function(x) identical(x$id, what), logical(1))
-    ]
-    if (length(exact) == 1L) {
-      return(exact[[1]])
-    }
-    group_matches <- pkg_entries[
-      vapply(pkg_entries, function(x) {
-        identical(replication_logical_id(x), what) ||
-          identical(as.character(x$id), what)
-      }, logical(1))
-    ]
-  }
 
   if (length(group_matches) == 0L) {
     stop("Replication ", what, " not found in metadata", call. = FALSE)

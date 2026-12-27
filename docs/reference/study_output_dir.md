@@ -23,11 +23,11 @@ study_artifact_dir(meta, ctx = NULL, installed = TRUE, package = NULL)
 
 - installed:
 
-  When `TRUE`, prefer the installed package path.
+  Ignored; retained for call-site compatibility.
 
 - package:
 
-  Optional package name (package-backed studies).
+  Ignored; retained for call-site compatibility.
 
 ## Value
 

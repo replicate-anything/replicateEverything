@@ -1,41 +1,3 @@
-#' Merge full study package steps into a lightweight registry stub
-#'
-#' Registry stubs omit the DAG. When the stub points at a package-backed study,
-#' load `steps:` from the study package yaml (local install or configured path).
-#'
-#' @param meta Parsed replication metadata.
-#' @param ctx Paper context from \code{paper_context()}.
-#' @return Updated metadata list.
-#' @keywords internal
-enrich_package_replication_meta <- function(meta, ctx) {
-  if (!is_package_replication(meta)) {
-    return(meta)
-  }
-  steps <- meta$steps %|na|% list()
-  if (length(steps) > 0L) {
-    return(meta)
-  }
-
-  pkg_meta <- fetch_package_replication_yaml(meta, ctx)
-  if (!is.null(pkg_meta) && length(pkg_meta$steps %|na|% list()) > 0L) {
-    meta$steps <- pkg_meta$steps
-    return(meta)
-  }
-
-  pkg <- as.character(meta$paper$package[[1]])
-  ensure_replication_package(pkg, meta = meta, ctx = ctx)
-  if (replication_package_usable(pkg)) {
-    pkg_meta <- tryCatch(
-      read_package_replication_meta(pkg),
-      error = function(e) NULL
-    )
-    if (!is.null(pkg_meta) && length(pkg_meta$steps %|na|% list()) > 0L) {
-      meta$steps <- pkg_meta$steps
-    }
-  }
-  meta
-}
-
 #' Fetch replication metadata for a paper (uncached)
 #'
 #' Implementation used by [get_replication_meta()]. Prefer the memoized
@@ -121,7 +83,6 @@ get_replication_meta_impl <- function(doi, repo = NULL, folder = NULL) {
   }
 
   attr(meta, "replication_meta_source") <- source_used
-  meta <- enrich_package_replication_meta(meta, ctx)
   meta <- enrich_folder_study_replication_meta(meta, ctx)
   if (is_folder_study_replication(meta, ctx)) {
     local_root <- resolve_study_folder_path(meta, ctx)
@@ -267,64 +228,6 @@ resolve_registry_artifact_path <- function(what, ctx, rep = NULL, doi = NULL) {
   NULL
 }
 
-#' Remote GitHub raw URLs for a package-backed artifact
-#' @keywords internal
-package_artifact_remote_candidates <- function(what, meta, ctx, rep = NULL) {
-  repo <- tryCatch(package_repo_slug(meta, ctx), error = function(e) NULL)
-  if (is.null(repo) || !nzchar(as.character(repo))) {
-    return(character(0))
-  }
-  ref <- package_repo_ref(meta)
-  base <- paste0("https://raw.githubusercontent.com/", repo, "/", ref, "/")
-  cands <- character(0)
-  if (!is.null(rep)) {
-    for (rel in study_artifact_rel_candidates(rep)) {
-      rel <- gsub("^/+", "", gsub("\\\\", "/", as.character(rel)))
-      if (nzchar(rel)) {
-        cands <- c(cands, paste0(base, rel))
-      }
-    }
-  }
-  for (ext in c("html", "png", "rds", "svg")) {
-    cands <- c(cands, paste0(base, "inst/report/artifacts/", what, ".", ext))
-  }
-  unique(cands[nzchar(cands)])
-}
-
-#' @keywords internal
-package_installed_artifact_path <- function(what, pkg, meta = NULL, ctx = NULL) {
-  if (!is.null(meta) && !is.null(ctx)) {
-    local_root <- resolve_replication_package_path(pkg, meta, ctx)
-    art_dir <- study_artifact_dir(meta, ctx, installed = FALSE, package = pkg)
-    if (!is.null(local_root) && !is.null(art_dir)) {
-      for (ext in c("png", "pdf", "html", "rds", "svg")) {
-        path <- file.path(local_root, "inst", "report", "artifacts", paste0(what, ".", ext))
-        if (file.exists(path)) {
-          return(normalizePath(path, winslash = "/", mustWork = FALSE))
-        }
-      }
-    }
-  }
-  if (!replication_package_usable(pkg)) {
-    return(NULL)
-  }
-  art_dir <- if (!is.null(meta)) {
-    study_artifact_dir(meta, ctx, installed = TRUE, package = pkg)
-  } else {
-    system.file("report", "artifacts", package = pkg)
-  }
-  if (is.null(art_dir) || !nzchar(art_dir)) {
-    return(NULL)
-  }
-  for (ext in c("png", "pdf", "html", "rds", "svg")) {
-    path <- file.path(art_dir, paste0(what, ".", ext))
-    if (file.exists(path)) {
-      return(normalizePath(path, winslash = "/", mustWork = FALSE))
-    }
-  }
-  NULL
-}
-
 #' @keywords internal
 artifact_content_missing <- function(x) {
   if (is.null(x)) {
@@ -382,29 +285,6 @@ load_artifact_file_path <- function(path) {
     return(NULL)
   }
   read_artifact_file(path, tolower(tools::file_ext(path)))
-}
-
-#' Replication entries from a study package when the registry stub omits them
-#'
-#' @param meta Parsed replication metadata.
-#' @return List of replication/prep entries.
-#' @keywords internal
-package_replication_entries <- function(meta) {
-  if (!is_package_replication(meta)) {
-    return(list())
-  }
-  pkg <- as.character(meta$paper$package[[1]])
-  if (!requireNamespace(pkg, quietly = TRUE)) {
-    return(list())
-  }
-  pkg_meta <- tryCatch(
-    read_package_replication_meta(pkg),
-    error = function(e) NULL
-  )
-  if (is.null(pkg_meta)) {
-    return(list())
-  }
-  package_yaml_entries(pkg_meta)
 }
 
 #' Render a single replication
@@ -484,57 +364,17 @@ render_replication <- function(
   # GitHub clones omit gitignored original/; fetch declared remote roots
   # before ancestor / prep skip so a tracked deposit.csv cannot hide a
   # missing input tree. Writes into the resolved local/cache study root.
-  if (!is_package_replication(meta)) {
-    study_root <- tryCatch(
-      ensure_study_folder_local(meta, ctx),
-      error = function(e) ctx$local_root
-    )
-    if (!is.null(study_root) && dir.exists(study_root)) {
-      meta <- tryCatch(
-        complete_folder_study_meta(meta, study_root),
-        error = function(e) meta
-      )
-      ctx$local_root <- study_root
-      materialize_study_declared_inputs(meta, ctx = ctx, study_root = study_root)
-    }
-  }
-
-  if (is_package_replication(meta)) {
-    pkg <- as.character(meta$paper$package[[1]])
-    ensure_replication_package(pkg, meta = meta, ctx = ctx)
-    pkg_meta <- tryCatch(
-      read_package_replication_meta(pkg),
+  study_root <- tryCatch(
+    ensure_study_folder_local(meta, ctx),
+    error = function(e) ctx$local_root
+  )
+  if (!is.null(study_root) && dir.exists(study_root)) {
+    meta <- tryCatch(
+      complete_folder_study_meta(meta, study_root),
       error = function(e) meta
     )
-    obj <- run_package_replication(
-      pkg,
-      what,
-      meta = pkg_meta,
-      install_deps = install_deps
-    )
-    entries <- package_yaml_entries(pkg_meta)
-    if (length(entries) == 0L) {
-      entries <- package_yaml_entries(meta)
-    }
-    rep_matches <- entries[vapply(entries, function(x) identical(x$id, what), logical(1))]
-    rep <- if (length(rep_matches) > 0) {
-      rep_matches[[1]]
-    } else {
-      list(id = what, type = "unknown", description = "Package-backed replication")
-    }
-    has_fmt <- !is.null(rep$format) && nzchar(as.character(rep$format[[1]] %|na|% ""))
-    return(structure(
-      list(
-        id = what,
-        type = rep$type %|na|% "unknown",
-        object = obj,
-        format = infer_result_format(obj, rep$type %|na|% "unknown"),
-        has_format = has_fmt,
-        meta = rep,
-        source = "package"
-      ),
-      class = "replication_result"
-    ))
+    ctx$local_root <- study_root
+    materialize_study_declared_inputs(meta, ctx = ctx, study_root = study_root)
   }
 
   rep <- find_replication_entry(meta, what, language = language)
@@ -818,43 +658,16 @@ get_artifact_path <- function(doi, what, repo = NULL, folder = NULL, language = 
     ctx <- step_run_context(rep, meta, ctx)
   }
 
-  if (is_package_replication(meta)) {
-    pkg <- as.character(meta$paper$package[[1]])
-    tryCatch(
-      prepare_package_replication(pkg, meta, ctx),
-      error = function(e) NULL
-    )
-    if (replication_package_usable(pkg)) {
-      path <- tryCatch(
-        call_replication_package(pkg, "artifact_file", what),
-        error = function(e) NULL
-      )
-      if (!is.null(path) && nzchar(path) && file.exists(path)) {
-        return(path)
-      }
-    }
-    installed <- package_installed_artifact_path(what, pkg, meta = meta, ctx = ctx)
-    if (!is.null(installed)) {
-      return(installed)
-    }
-    rep <- tryCatch(
-      find_replication_entry(meta, what, language = NULL),
-      error = function(e) NULL
-    )
-    remotes <- package_artifact_remote_candidates(what, meta, ctx, rep = rep)
-    if (length(remotes)) {
-      return(remotes[[1]])
-    }
-    return(NULL)
-  }
-
   if (is.null(rep)) {
     return(resolve_registry_artifact_path(what, ctx, rep = NULL, doi = doi))
   }
   for (rel in study_artifact_rel_candidates(rep)) {
     if (!is.null(ctx$local_root)) {
-      local <- file.path(ctx$local_root, rel)
-      if (file.exists(local)) {
+      local <- tryCatch(
+        confine_study_rel_path(rel, ctx$local_root, ctx),
+        error = function(e) NULL
+      )
+      if (!is.null(local) && file.exists(local)) {
         return(normalizePath(local, winslash = "/", mustWork = FALSE))
       }
     }
@@ -918,14 +731,13 @@ get_artifact_paths <- function(doi, what, repo = NULL, folder = NULL, language =
   for (rel in rels) {
     found <- NULL
     if (!is.null(ctx$local_root)) {
-      local <- file.path(ctx$local_root, rel)
-      if (file.exists(local)) {
+      local <- tryCatch(
+        confine_study_rel_path(rel, ctx$local_root, ctx),
+        error = function(e) NULL
+      )
+      if (!is.null(local) && file.exists(local)) {
         found <- normalizePath(local, winslash = "/", mustWork = FALSE)
       }
-    }
-    if (is.null(found) && is_package_replication(meta)) {
-      # Package-backed: only the primary installed path is reliable here.
-      next
     }
     if (is.null(found) && !is.null(ctx$base_url) && nzchar(as.character(ctx$base_url))) {
       # Remote panels: include URL candidates so load_artifact_file_path can fetch.
@@ -1023,41 +835,6 @@ load_artifact <- function(doi, what, repo = NULL, folder = NULL, language = NULL
     ctx <- step_run_context(rep, meta, ctx)
   }
 
-  if (is_package_replication(meta)) {
-    pkg <- as.character(meta$paper$package[[1]])
-    tryCatch(
-      prepare_package_replication(pkg, meta, ctx),
-      error = function(e) NULL
-    )
-    if (replication_package_usable(pkg)) {
-      result <- tryCatch(
-        call_replication_package(pkg, "load_artifact", what),
-        error = function(e) NULL
-      )
-      if (!artifact_content_missing(result)) {
-        return(result)
-      }
-    }
-    path <- package_installed_artifact_path(what, pkg, meta = meta, ctx = ctx)
-    if (!is.null(path)) {
-      loaded <- load_artifact_file_path(path)
-      if (!artifact_content_missing(loaded)) {
-        return(loaded)
-      }
-    }
-    rep <- tryCatch(
-      find_replication_entry(meta, what, language = NULL),
-      error = function(e) NULL
-    )
-    for (url in package_artifact_remote_candidates(what, meta, ctx, rep = rep)) {
-      loaded <- load_artifact_file_path(url)
-      if (!artifact_content_missing(loaded)) {
-        return(loaded)
-      }
-    }
-    return(NULL)
-  }
-
   if (!is.null(rep) && is_prep_entry(rep)) {
     prep_display <- load_prep_step_display(meta, ctx, rep)
     if (!artifact_content_missing(prep_display)) {
@@ -1076,8 +853,11 @@ load_artifact <- function(doi, what, repo = NULL, folder = NULL, language = NULL
     for (rel in study_artifact_rel_candidates(rep)) {
       candidate <- NULL
       if (!is.null(ctx$local_root)) {
-        local <- file.path(ctx$local_root, rel)
-        if (file.exists(local)) {
+        local <- tryCatch(
+          confine_study_rel_path(rel, ctx$local_root, ctx),
+          error = function(e) NULL
+        )
+        if (!is.null(local) && file.exists(local)) {
           candidate <- local
         }
       }
@@ -1116,34 +896,6 @@ artifact_lookup_candidates <- function(doi, what, repo = NULL, folder = NULL, la
   }
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   ctx <- paper_context(doi, repo = repo, folder = folder)
-
-  if (is_package_replication(meta)) {
-    pkg <- as.character(meta$paper$package[[1]])
-    paths <- character(0)
-    tryCatch(
-      prepare_package_replication(pkg, meta, ctx),
-      error = function(e) NULL
-    )
-    if (replication_package_usable(pkg)) {
-      path <- tryCatch(
-        call_replication_package(pkg, "artifact_file", what),
-        error = function(e) NULL
-      )
-      if (!is.null(path) && nzchar(path)) {
-        paths <- c(paths, path)
-      }
-    }
-    installed <- package_installed_artifact_path(what, pkg, meta = meta, ctx = ctx)
-    if (!is.null(installed)) {
-      paths <- c(paths, installed)
-    }
-    rep <- tryCatch(
-      find_replication_entry(meta, what, language = NULL),
-      error = function(e) NULL
-    )
-    paths <- c(paths, package_artifact_remote_candidates(what, meta, ctx, rep = rep))
-    return(unique(paths[nzchar(paths)]))
-  }
 
   rep <- tryCatch(
     find_replication_entry(meta, what, language = NULL),

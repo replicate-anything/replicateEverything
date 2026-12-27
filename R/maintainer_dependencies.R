@@ -144,49 +144,12 @@ install_study_stata_packages <- function(study_root, meta) {
   )
 }
 
-#' Install dependencies for a package-backed study
-#'
-#' Loads or installs the study package, then installs declared R, Python, and
-#' Stata dependencies from its \code{replication.yml}. Does not build
-#' \code{inst/report/outputs/} -- use [build_study_outputs()] for that.
-#'
-#' @param meta Parsed replication metadata with \code{paper.package}.
-#' @param ctx Paper context.
-#' @param engines Optional engine filter passed from [install_dependencies()].
-#' @keywords internal
-install_package_dependencies <- function(meta, ctx, engines = NULL) {
-  engines <- normalize_install_dependency_engines(engines)
-  pkg <- as.character(meta$paper$package[[1]] %|na|% "")
-  if (!nzchar(pkg)) {
-    stop("Package-backed study is missing paper.package.", call. = FALSE)
-  }
-  ensure_replication_package(pkg, meta = meta, ctx = ctx)
-  full_meta <- read_package_replication_meta(pkg)
-  pkg_root <- package_source_root(pkg)
-
-  with_maintainer_install_opts({
-    if ("r" %in% engines) {
-      install_study_r_packages(full_meta)
-    }
-    if (!is.null(pkg_root) && dir.exists(pkg_root)) {
-      if ("python" %in% engines) {
-        install_study_python_packages(full_meta, ctx, study_root = pkg_root)
-      }
-      if ("stata" %in% engines) {
-        install_study_stata_packages(pkg_root, full_meta)
-      }
-    }
-    note_unsupported_install_engines(engines)
-  })
-  invisible(TRUE)
-}
-
 #' Install dependencies for one folder-backed or registry study
 #'
 #' Maintainer setup only. Installs declared R packages (CRAN strings, or maps
 #' with explicit \code{github:}/\code{url:}), Python pip packages, and runs
 #' study Stata install scripts (\code{install_stata_deps.do}) once. Works for
-#' **folder-backed** and **package-backed** registry studies.
+#' YAML-backed registry studies.
 #' Does **not** build display outputs -- use [build_study_outputs()] for that.
 #'
 #' Live Run and Shiny probe dependencies only; call this function (or
@@ -240,7 +203,7 @@ install_study_dependencies <- function(
 
   is_local <- !isTRUE(from_registry_index) &&
     dir.exists(loc) &&
-    file.exists(file.path(loc, "replication.yml"))
+    study_has_replication_yaml(loc)
 
   if (is_local) {
     study_root <- normalizePath(loc, winslash = "/", mustWork = FALSE)
@@ -263,17 +226,9 @@ install_study_dependencies <- function(
     )
     ctx <- paper_context(doi, repo = repo, folder = folder)
     kind <- replication_kind(meta, ctx)
-    if (identical(kind, "package")) {
-      with_maintainer_install_opts({
-        message("Installing dependencies for ", doi, " (package ", meta$paper$package[[1]], ") ...")
-        install_package_dependencies(meta, ctx, engines = engines)
-      })
-      message("Dependency install finished for ", doi)
-      return(invisible(TRUE))
-    }
     if (!identical(kind, "folder")) {
       stop(
-        "Study ", doi, " is registry-embedded (not folder- or package-backed). ",
+        "Study ", doi, " is registry-embedded (no study repository slug). ",
         "Install dependencies manually or use build_study_outputs() from ",
         "the registry checkout.",
         call. = FALSE

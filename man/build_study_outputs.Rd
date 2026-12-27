@@ -15,11 +15,11 @@ build_study_outputs(
 )
 }
 \arguments{
-\item{location}{Local study path, GitHub address, or installed package
-name. Defaults to \code{"."} when the working directory contains
-\code{replication.yml} or \code{DESCRIPTION}. \code{"local"} and \code{"here"} are
-synonyms for that same study (the one \code{doi = "local"} / \code{"here"} resolves
-to for \code{\link[=list_replications]{list_replications()}} / \code{\link[=run_replication]{run_replication()}} / \code{\link[=get_code]{get_code()}}).}
+\item{location}{Local study path or GitHub address. Defaults to \code{"."} when
+the working directory contains \code{replication.yml} or \code{inst/replication.yml}.
+\code{"local"} and \code{"here"} are synonyms for that same study (the one
+\code{doi = "local"} / \code{"here"} resolves to for \code{\link[=list_replications]{list_replications()}} /
+\code{\link[=run_replication]{run_replication()}} / \code{\link[=get_code]{get_code()}}).}
 
 \item{install_deps}{Logical. Install missing CRAN, pip, and Stata dependencies
 when \code{TRUE}.}
@@ -27,11 +27,10 @@ when \code{TRUE}.}
 \item{ids}{Optional character vector of replication ids to build. When
 \code{NULL}, builds every figure and table in \code{replication.yml}.}
 
-\item{registry_root}{Optional registry checkout path for monorepo dev
-(folder studies only).}
+\item{registry_root}{Optional registry checkout path for monorepo dev.}
 
-\item{output_dir}{Optional output directory (package studies only). Defaults to
-the package report outputs directory.}
+\item{output_dir}{Ignored; retained for call-site compatibility. Outputs
+are written under the study \verb{outputs/} directory.}
 
 \item{force_prep}{Logical. Re-run prep steps even when outputs already exist.}
 
@@ -44,8 +43,8 @@ Invisibly, a list with \code{output_dir}, \code{manifest}, and per-id status.
 \description{
 Runs pipeline prep steps from \code{replication.yml} when present, then every
 registered table and figure, and writes formatted outputs plus
-\code{manifest.json}. Works for folder-backed studies (\verb{outputs/}) and
-package-backed studies (\verb{inst/report/outputs/} or \verb{inst/report/artifacts/}).
+\code{manifest.json} under \verb{outputs/}. Package-shaped repos are valid when YAML
+declares file paths; they use the same study runner.
 }
 \examples{
 \dontrun{

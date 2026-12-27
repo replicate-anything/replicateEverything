@@ -136,7 +136,7 @@ test_that("check_study_compatibility wraps study audit", {
 test_that("assert_study_ready_for_replication stops with hint when R deps missing", {
   meta <- list(
     paper = list(dependencies = list("__not_a_real_pkg_xyz__")),
-    steps = list(list(id = "tab_1", engine = "r", type = "table")),
+    steps = list(list(id = "tab_1", engine = "r", type = "table", code = "code/tab_1.R")),
     languages = "r"
   )
   expect_error(
@@ -154,8 +154,8 @@ test_that("assert_study_ready scopes engines so missing Stata does not block R",
     paper = list(dependencies = list("stats")),
     languages = c("r", "stata"),
     steps = list(
-      list(id = "tab_1", engine = "r", type = "table"),
-      list(id = "tab_1_stata", engine = "stata", type = "table")
+      list(id = "tab_1", engine = "r", type = "table", code = "code/tab_1.R"),
+      list(id = "tab_1_stata", engine = "stata", type = "table", code = "code/tab_1.do")
     )
   )
   # No Stata on PATH / STATA unset: full-study assert fails.

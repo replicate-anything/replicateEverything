@@ -541,37 +541,7 @@ evaluate_study_compatibility <- function(
   install_needed <- FALSE
   study_root <- NULL
 
-  if (identical(kind, "package")) {
-    pkg <- as.character(meta$paper$package[[1]] %|na|% "")
-    if (isTRUE(do_materialize)) {
-      mat <- tryCatch(
-        materialize_study(meta, ctx),
-        error = function(e) NULL
-      )
-      if (!is.null(mat)) {
-        study_root <- mat$root
-        meta <- mat$meta
-      }
-    }
-    pkg_ok <- nzchar(pkg) && replication_package_usable(pkg)
-    if (!isTRUE(do_materialize) && pkg_ok) {
-      study_root <- package_source_root(pkg)
-      meta <- tryCatch(
-        read_package_replication_meta(pkg),
-        error = function(e) meta
-      )
-    }
-    dependencies$package <- list(
-      ok = pkg_ok,
-      required = if (nzchar(pkg)) pkg else character(0),
-      missing = if (pkg_ok) character(0) else pkg,
-      kind = "replication_package"
-    )
-    if (!pkg_ok) {
-      ready <- FALSE
-      install_needed <- TRUE
-    }
-  } else if (identical(kind, "folder")) {
+  if (identical(kind, "folder")) {
     declared <- study_declared_languages(meta)
     active_langs <- declared
     if (!is.null(engines) && length(engines) > 0L) {
@@ -608,11 +578,6 @@ evaluate_study_compatibility <- function(
     ready <- FALSE
     install_needed <- TRUE
   }
-  if (identical(kind, "package") && !isTRUE(dependencies$package$ok %|na|% TRUE)) {
-    ready <- FALSE
-    install_needed <- TRUE
-  }
-
   list(
     kind = kind,
     languages = languages,

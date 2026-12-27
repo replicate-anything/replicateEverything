@@ -541,8 +541,8 @@ build_study_exhibit_toc_from_root <- function(
   registry_root = NULL
 ) {
   root <- normalizePath(study_root, winslash = "/", mustWork = TRUE)
-  yml <- file.path(root, "replication.yml")
-  if (!file.exists(yml)) {
+  yml <- study_replication_yaml_path(root)
+  if (is.null(yml)) {
     stop("No replication.yml in ", root, call. = FALSE)
   }
   meta <- yaml::read_yaml(yml)
@@ -677,7 +677,7 @@ resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
   for (mr in monorepo_roots) {
     for (cand_name in candidates) {
       cand <- file.path(mr, cand_name)
-      if (dir.exists(cand) && file.exists(file.path(cand, "replication.yml"))) {
+      if (dir.exists(cand) && study_has_replication_yaml(cand)) {
         return(normalizePath(cand, winslash = "/", mustWork = FALSE))
       }
     }
@@ -691,7 +691,7 @@ resolve_study_root_for_exhibit_toc <- function(doi = NULL, folder = NULL) {
       ),
       error = function(e) NULL
     )
-    if (!is.null(root) && dir.exists(root) && file.exists(file.path(root, "replication.yml"))) {
+    if (!is.null(root) && dir.exists(root) && study_has_replication_yaml(root)) {
       return(normalizePath(root, winslash = "/", mustWork = FALSE))
     }
   }
@@ -1113,8 +1113,11 @@ exhibit_toc_artifact_paths <- function(
   for (rel in rels) {
     found <- NULL
     if (!is.null(ctx$local_root) && nzchar(as.character(ctx$local_root))) {
-      local <- file.path(ctx$local_root, rel)
-      if (file.exists(local)) {
+      local <- tryCatch(
+        confine_study_rel_path(rel, ctx$local_root, ctx),
+        error = function(e) NULL
+      )
+      if (!is.null(local) && file.exists(local)) {
         found <- normalizePath(local, winslash = "/", mustWork = FALSE)
       }
     }

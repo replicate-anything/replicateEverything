@@ -74,8 +74,7 @@ local_yaml_root_for_doi <- function(doi, folder = NULL) {
   }
   for (root in unique(roots)) {
     if (
-      file.exists(file.path(root, "replication.yml")) ||
-        file.exists(file.path(root, "inst/replication.yml"))
+      study_has_replication_yaml(root)
     ) {
       return(normalizePath(root, winslash = "/", mustWork = FALSE))
     }
@@ -87,8 +86,8 @@ local_yaml_root_for_doi <- function(doi, folder = NULL) {
 #'
 #' Registry stubs live as \code{studies/<folder>.yml} files.
 #' For folder-backed external studies, materials live at the study repo root.
-#' For package-backed studies, the registry stub path is still exposed but
-#' materials are resolved via the study package API.
+#' YAML at \code{replication.yml} or \code{inst/replication.yml} is the
+#' execution contract; package-shaped layouts use the same runner.
 #'
 #' @param doi Character. DOI of the paper.
 #' @param repo Optional repository slug. Defaults to \code{find_repo(doi)}.
@@ -157,8 +156,7 @@ paper_context <- function(doi, repo = NULL, folder = NULL) {
   ctx_stub <- list(repo = index_repo, folder = folder)
 
   is_folder_study <- !is.null(stub) && is_folder_study_replication(stub, ctx_stub)
-  is_package_study <- !is.null(stub) && is_package_replication(stub)
-  if (has_local_yaml && !is_package_study) {
+  if (has_local_yaml) {
     is_folder_study <- TRUE
   }
 
@@ -178,19 +176,6 @@ paper_context <- function(doi, repo = NULL, folder = NULL) {
     base_url <- registry_url(
       paste0("https://raw.githubusercontent.com/", materials_repo),
       paste0(study_ref, "/")
-    )
-  } else if (is_package_study) {
-    pkg_repo <- as.character((stub$repo %|na|% stub$paper$package_repo %|na|% index_repo)[[1]])
-    ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% "main")[[1]])
-    if (!has_local_yaml) {
-      local_root <- NULL
-    }
-    base_url <- paste0(
-      "https://raw.githubusercontent.com/",
-      pkg_repo,
-      "/",
-      ref,
-      "/"
     )
   } else {
     if (is.null(local_root)) {
@@ -218,7 +203,7 @@ paper_context <- function(doi, repo = NULL, folder = NULL) {
         }
         mapped <- as.character(folder_map[[key]][[1]] %|na|% folder_map[[key]])
         if (nzchar(mapped) && dir.exists(mapped) &&
-            file.exists(file.path(mapped, "replication.yml"))) {
+            study_has_replication_yaml(mapped)) {
           local_root <- normalizePath(mapped, winslash = "/", mustWork = FALSE)
           break
         }
@@ -236,6 +221,6 @@ paper_context <- function(doi, repo = NULL, folder = NULL) {
     registry_local_root = registry_local_root,
     materials_repo = materials_repo,
     is_folder_study = is_folder_study,
-    is_package_study = is_package_study
+    is_package_study = FALSE
   )
 }

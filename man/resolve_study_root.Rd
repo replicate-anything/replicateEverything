@@ -2,11 +2,11 @@
 % Please edit documentation in R/study_registry.R
 \name{resolve_study_root}
 \alias{resolve_study_root}
-\title{Resolve a study repository root (folder-backed or package-backed)}
+\title{Resolve a study repository root}
 \usage{
 resolve_study_root(location)
 }
 \description{
-Resolve a study repository root (folder-backed or package-backed)
+Resolve a study repository root
 }
 \keyword{internal}

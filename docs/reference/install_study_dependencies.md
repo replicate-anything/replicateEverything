@@ -3,7 +3,7 @@
 Maintainer setup only. Installs declared R packages (CRAN strings, or
 maps with explicit `github:`/`url:`), Python pip packages, and runs
 study Stata install scripts (`install_stata_deps.do`) once. Works for
-**folder-backed** and **package-backed** registry studies. Does **not**
+**folder-backed** registry studies. Does **not**
 build display outputs – use
 [`build_study_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/build_study_outputs.md)
 for that.

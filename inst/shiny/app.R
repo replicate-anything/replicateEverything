@@ -289,9 +289,6 @@ configure_registry_source <- function() {
   if (dir.exists(sibling_pkg) && requireNamespace("devtools", quietly = TRUE)) {
     devtools::load_all(sibling_pkg, quiet = TRUE)
     options(replicate_shiny.use_local_replicate_everything = TRUE)
-    if (exists("load_sibling_replication_packages", envir = asNamespace("replicateEverything"), inherits = FALSE)) {
-      get("load_sibling_replication_packages", envir = asNamespace("replicateEverything"))(sibling_root)
-    }
     message("Replicate Everything: using local package at ", sibling_pkg)
   }
 
@@ -1011,34 +1008,7 @@ app_build_footer_ui <- function() {
 }
 
 ensure_study_replication_package <- function(doi, folder = NULL, repo = NULL) {
-  if (isFALSE(getOption("replicate_shiny.auto_install_study_packages", FALSE))) {
-    return(invisible(FALSE))
-  }
-  if (!requireNamespace("replicateEverything", quietly = TRUE)) {
-    return(invisible(FALSE))
-  }
-  ns <- asNamespace("replicateEverything")
-  meta <- tryCatch(
-    do.call(get("get_replication_meta", envir = ns), list(doi, repo = repo, folder = folder)),
-    error = function(e) NULL
-  )
-  if (is.null(meta) || !isTRUE(do.call(get("is_package_replication", envir = ns), list(meta)))) {
-    return(invisible(FALSE))
-  }
-  pkg <- as.character(meta$paper$package[[1]])
-  ctx <- do.call(get("paper_context", envir = ns), list(doi, repo = repo, folder = folder))
-  ok <- tryCatch(
-    do.call(get("ensure_replication_package", envir = ns), list(pkg, meta = meta, ctx = ctx)),
-    error = function(e) {
-      warning(
-        "Could not prepare study package ", pkg, ": ",
-        conditionMessage(e),
-        call. = FALSE
-      )
-      FALSE
-    }
-  )
-  invisible(isTRUE(ok))
+  invisible(FALSE)
 }
 
 #' Call a replicateEverything function even if not yet exported (older installs).
@@ -1442,14 +1412,11 @@ study_materials_info <- function(doi, folder = NULL, repo = NULL) {
   kind <- replicate_fn("replication_kind", meta, ctx)
   label <- switch(
     kind,
-    package = "Legacy package study",
     folder = "Study repository",
     registry = "Registry-embedded study",
     "Study"
   )
-  slug <- if (identical(kind, "package")) {
-    replicate_fn("package_repo_slug", meta, ctx)
-  } else if (identical(kind, "folder")) {
+  slug <- if (identical(kind, "folder")) {
     replicate_fn("study_repo_slug", meta, ctx)
   } else {
     NULL
@@ -4070,12 +4037,10 @@ replications_to_df <- function(reps) {
       return(FALSE)
     }
     # A displayable entry is runnable or has a precomputed display output.
-    # Folder studies declare a `code:` path; package-backed studies declare
-    # `make:` (an R function) instead. Either, or declared `outputs:`, qualifies.
+    # A displayable entry has a yaml `code:` file path or declared `outputs:`.
     has_code <- nzchar(as.character(x$code %|na|% ""))
-    has_make <- nzchar(as.character(x$make %|na|% ""))
     has_outputs <- !is.null(x$outputs) && length(x$outputs) > 0L
-    has_code || has_make || has_outputs
+    has_code || has_outputs
   }, logical(1))]
   if (length(reps) == 0) return(NULL)
 
@@ -4481,24 +4446,11 @@ raw_to_github_browse <- function(url) {
   )
 }
 
-package_replication_yaml_urls <- function(repo, ref = "main") {
+study_replication_yaml_urls <- function(repo, ref = "main") {
   unique(c(
     sprintf("https://raw.githubusercontent.com/%s/%s/replication.yml", repo, ref),
     sprintf("https://raw.githubusercontent.com/%s/%s/inst/replication.yml", repo, ref)
   ))
-}
-
-package_replication_code_urls <- function(name, repo, ref = "main") {
-  vapply(
-    c(
-      paste0("inst/replication_code/", name, ".R"),
-      paste0("R/", name, ".R")
-    ),
-    function(rel) {
-      sprintf("https://raw.githubusercontent.com/%s/%s/%s", repo, ref, rel)
-    },
-    character(1)
-  )
 }
 
 read_yaml_from_url <- function(url) {
@@ -4514,21 +4466,10 @@ read_yaml_from_url <- function(url) {
   if (requireNamespace("replicateEverything", quietly = TRUE)) {
     ns <- asNamespace("replicateEverything")
     if (exists("read_yaml_url", envir = ns, inherits = FALSE)) {
-      parsed <- tryCatch(get("read_yaml_url", envir = ns)(url), error = function(e) NULL)
-      if (!is.null(parsed)) {
-        return(parsed)
-      }
+      return(tryCatch(get("read_yaml_url", envir = ns)(url), error = function(e) NULL))
     }
   }
-  tryCatch({
-    con <- suppressWarnings(url(url, open = "rb"))
-    on.exit(close(con), add = TRUE)
-    txt <- readLines(con, warn = FALSE, encoding = "UTF-8")
-    if (!length(txt)) {
-      return(NULL)
-    }
-    yaml::read_yaml(text = paste(txt, collapse = "\n"))
-  }, error = function(e) NULL)
+  NULL
 }
 
 read_lines_from_url <- function(url) {
@@ -4544,17 +4485,10 @@ read_lines_from_url <- function(url) {
   if (requireNamespace("replicateEverything", quietly = TRUE)) {
     ns <- asNamespace("replicateEverything")
     if (exists("read_lines_url", envir = ns, inherits = FALSE)) {
-      lines <- tryCatch(get("read_lines_url", envir = ns)(url), error = function(e) character(0))
-      if (length(lines)) {
-        return(lines)
-      }
+      return(tryCatch(get("read_lines_url", envir = ns)(url), error = function(e) character(0)))
     }
   }
-  tryCatch({
-    con <- suppressWarnings(url(url, open = "rb"))
-    on.exit(close(con), add = TRUE)
-    readLines(con, warn = FALSE, encoding = "UTF-8")
-  }, error = function(e) character(0))
+  character(0)
 }
 
 yaml_url_status <- function(url) {
@@ -4695,6 +4629,9 @@ read_local_study_replication_index <- function(stub, folder, repo = DEFAULT_REGI
   }
   local_yml <- file.path(ctx$local_root, "replication.yml")
   if (!file.exists(local_yml)) {
+    local_yml <- file.path(ctx$local_root, "inst", "replication.yml")
+  }
+  if (!file.exists(local_yml)) {
     return(NULL)
   }
   study_meta <- read_yaml_from_url(local_yml)
@@ -4764,17 +4701,13 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
     return(c(stub$prep %|na|% list(), reps))
   }
 
-  is_package_study <- !is.null(stub$paper$package) &&
-    nzchar(as.character(stub$paper$package[[1]] %|na|% ""))
-  is_folder_study <- !is_package_study && (
-    identical(as.character(stub$paper$materials %|na|% ""), "folder") ||
-      {
-        study_repo <- stub$repo %|na|% stub$paper$study_repo %|na|% NULL
-        !is.null(study_repo) &&
-          nzchar(as.character(study_repo[[1]])) &&
-          !identical(as.character(study_repo[[1]]), DEFAULT_REGISTRY_REPO)
-      }
-  )
+  is_folder_study <- identical(as.character(stub$paper$materials %|na|% ""), "folder") ||
+    {
+      study_repo <- stub$repo %|na|% stub$paper$study_repo %|na|% stub$paper$package_repo %|na|% NULL
+      !is.null(study_repo) &&
+        nzchar(as.character(study_repo[[1]])) &&
+        !identical(as.character(study_repo[[1]]), DEFAULT_REGISTRY_REPO)
+    }
 
   if (is_folder_study) {
     # Prefer prebuilt exhibit TOC (local or remote) before full yaml enrich.
@@ -4786,13 +4719,15 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
     if (!is.null(local_reps) && length(local_reps) > 0L) {
       return(local_reps)
     }
-    study_repo <- as.character((stub$repo %|na|% stub$paper$study_repo)[[1]])
-    ref <- as.character((stub$paper$study_ref %|na|% stub$study_ref %|na|% list("main"))[[1]])
-    study_url <- sprintf(
-      "https://raw.githubusercontent.com/%s/%s/replication.yml",
-      study_repo, ref
-    )
-    study_meta <- read_yaml_from_url(study_url)
+    study_repo <- as.character((stub$repo %|na|% stub$paper$study_repo %|na|% stub$paper$package_repo)[[1]])
+    ref <- as.character((stub$paper$study_ref %|na|% stub$study_ref %|na|% stub$paper$package_ref %|na|% list("main"))[[1]])
+    study_meta <- NULL
+    for (study_url in study_replication_yaml_urls(study_repo, ref)) {
+      study_meta <- read_yaml_from_url(study_url)
+      if (!is.null(study_meta)) {
+        break
+      }
+    }
     index <- study_yaml_replication_index(study_meta, folder = folder, repo = repo)
     if (!is.null(index) && length(index) > 0L) {
       return(index)
@@ -4821,81 +4756,24 @@ fetch_study_replications_index <- function(folder, repo = DEFAULT_REGISTRY_REPO)
     return(list())
   }
 
-  pkg_repo <- stub$repo %|na|% stub$paper$package_repo %|na|% NULL
-  if (is.null(pkg_repo) || !nzchar(as.character(pkg_repo[[1]]))) {
-    return(list())
-  }
-  pkg_repo <- as.character(pkg_repo[[1]])
-  ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% list("main"))[[1]])
-
-  for (pkg_url in package_replication_yaml_urls(pkg_repo, ref)) {
-    pkg_meta <- read_yaml_from_url(pkg_url)
-    if (!is.null(pkg_meta) && length(pkg_meta$replications %|na|% list()) > 0) {
-      return(c(pkg_meta$prep %|na|% list(), pkg_meta$replications %|na|% list()))
-    }
-  }
-
   list()
 }
 
 fetch_replication_code_shiny <- function(what, folder, repo = DEFAULT_REGISTRY_REPO) {
-  reps <- fetch_study_replications_index(folder, repo)
-  if (!length(reps)) {
-    stop("No replication metadata for folder ", folder, call. = FALSE)
+  stub <- read_local_registry_stub(folder)
+  if (is.null(stub)) {
+    stub <- read_yaml_from_url(registry_stub_yaml_url(folder))
   }
-  match <- reps[vapply(reps, function(x) identical(x$id, what), logical(1))]
-  if (!length(match)) {
-    stop("Replication ", what, " not found.", call. = FALSE)
+  if (is.null(stub)) {
+    stop("Could not read registry stub for folder ", folder, call. = FALSE)
   }
-  entry <- match[[1]]
-  source_name <- entry$make %|na|% entry$code
-  if (is.null(source_name) || !nzchar(source_name)) {
-    stop("Replication ", what, " has no make/code entry.", call. = FALSE)
-  }
-
-  registry_url <- registry_stub_yaml_url(folder)
-  stub <- read_yaml_from_url(registry_url)
-  pkg_repo <- stub$repo %|na|% stub$paper$package_repo %|na|% NULL
-  if (is.null(pkg_repo) || !nzchar(as.character(pkg_repo[[1]]))) {
-    stop("No package repo in registry stub.", call. = FALSE)
-  }
-  pkg_repo <- as.character(pkg_repo[[1]])
-  ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% list("main"))[[1]])
-  package <- as.character(stub$paper$package[[1]])
-
-  source_lines <- character(0)
-  for (code_url in package_replication_code_urls(source_name, pkg_repo, ref)) {
-    source_lines <- read_lines_from_url(code_url)
-    if (length(source_lines)) {
-      break
-    }
-  }
-  if (!length(source_lines)) {
-    stop("Could not read ", source_name, " from ", pkg_repo, call. = FALSE)
-  }
-  if (requireNamespace("replicateEverything", quietly = TRUE)) {
-    ns <- asNamespace("replicateEverything")
-    if (exists("clean_replication_source_lines", envir = ns, inherits = FALSE)) {
-      source_lines <- get("clean_replication_source_lines", envir = ns)(source_lines)
-    }
-  }
-  source_lines <- source_lines[!grepl("^\\s*#'", source_lines)]
-
-  if (requireNamespace("replicateEverything", quietly = TRUE)) {
-    ns <- asNamespace("replicateEverything")
-    if (exists("get_code_from_package_repo", envir = ns, inherits = FALSE)) {
-      ctx <- list(folder = folder, repo = repo)
-      return(get("get_code_from_package_repo", envir = ns)(stub, ctx, what, package))
-    }
-  }
-
-  c(
-    paste0("# Replication: ", what),
-    paste0("# Source: ", pkg_repo, "/", ref, "/inst/replication_code/", source_name, ".R"),
-    "",
-    paste0("library(", package, ")"),
-    "",
-    source_lines
+  lookup <- stub$paper$doi %|na|% stub$paper$study_handle %|na|% folder
+  replicate_fn(
+    "get_code",
+    as.character(lookup[[1]] %|na|% lookup),
+    what,
+    folder = folder,
+    repo = repo
   )
 }
 
@@ -4929,35 +4807,32 @@ build_replication_index_diagnostics <- function(doi, folder = NULL, repo = NULL,
   replications_found <- 0L
 
   if (!is.null(stub)) {
-    is_package_study <- !is.null(stub$paper$package) &&
-      nzchar(as.character(stub$paper$package[[1]] %|na|% ""))
-    is_folder_study <- !is_package_study && (
-      identical(as.character(stub$paper$materials %|na|% ""), "folder") ||
-        {
-          candidate <- stub$repo %|na|% stub$paper$study_repo %|na|% NULL
-          !is.null(candidate) &&
-            nzchar(as.character(candidate[[1]])) &&
-            !identical(as.character(candidate[[1]]), DEFAULT_REGISTRY_REPO)
-        }
-    )
+    is_folder_study <- identical(as.character(stub$paper$materials %|na|% ""), "folder") ||
+      {
+        candidate <- stub$repo %|na|% stub$paper$study_repo %|na|% stub$paper$package_repo %|na|% NULL
+        !is.null(candidate) &&
+          nzchar(as.character(candidate[[1]])) &&
+          !identical(as.character(candidate[[1]]), DEFAULT_REGISTRY_REPO)
+      }
     reps <- stub$replications %|na|% list()
     if (length(reps) > 0) {
       replications_found <- replication_display_count(reps)
     }
     if (is_folder_study) {
-      study_repo <- as.character((stub$repo %|na|% stub$paper$study_repo)[[1]])
-      study_ref <- as.character((stub$paper$study_ref %|na|% stub$study_ref %|na|% list("main"))[[1]])
-      study_url <- sprintf(
-        "https://raw.githubusercontent.com/%s/%s/replication.yml",
-        study_repo, study_ref
-      )
-      study_sources[[length(study_sources) + 1L]] <- list(
-        label = "study repo replication.yml",
-        url = study_url,
-        browse_url = raw_to_github_browse(study_url),
-        status = yaml_url_status(study_url)
-      )
-      study_meta <- read_yaml_from_url(study_url)
+      study_repo <- as.character((stub$repo %|na|% stub$paper$study_repo %|na|% stub$paper$package_repo)[[1]])
+      study_ref <- as.character((stub$paper$study_ref %|na|% stub$study_ref %|na|% stub$paper$package_ref %|na|% list("main"))[[1]])
+      study_meta <- NULL
+      for (study_url in study_replication_yaml_urls(study_repo, study_ref)) {
+        study_sources[[length(study_sources) + 1L]] <- list(
+          label = "study repo replication.yml",
+          url = study_url,
+          browse_url = raw_to_github_browse(study_url),
+          status = yaml_url_status(study_url)
+        )
+        if (is.null(study_meta)) {
+          study_meta <- read_yaml_from_url(study_url)
+        }
+      }
       if (!is.null(study_meta)) {
         if (length(study_meta$steps %|na|% list()) > 0L) {
           replications_found <- tryCatch(
@@ -4973,29 +4848,6 @@ build_replication_index_diagnostics <- function(doi, folder = NULL, repo = NULL,
           replications_found <- replication_display_count(study_meta$replications %|na|% list())
         }
       }
-    } else {
-      pkg_repo <- stub$repo %|na|% stub$paper$package_repo %|na|% NULL
-      if (!is.null(pkg_repo) && nzchar(as.character(pkg_repo[[1]]))) {
-        package_repo <- as.character(pkg_repo[[1]])
-        package_ref <- as.character((stub$paper$package_ref %|na|% stub$package_ref %|na|% list("main"))[[1]])
-        for (pkg_url in package_replication_yaml_urls(package_repo, package_ref)) {
-          package_sources[[length(package_sources) + 1L]] <- list(
-            label = "study package replication.yml",
-            url = pkg_url,
-            browse_url = raw_to_github_browse(pkg_url),
-            status = yaml_url_status(pkg_url)
-          )
-        }
-        for (pkg_url in package_replication_yaml_urls(package_repo, package_ref)) {
-          pkg_meta <- read_yaml_from_url(pkg_url)
-          if (!is.null(pkg_meta)) {
-            replications_found <- replication_display_count(pkg_meta$replications %|na|% list())
-            if (replications_found > 0L) {
-              break
-            }
-          }
-        }
-      }
     }
   }
 
@@ -5009,11 +4861,11 @@ build_replication_index_diagnostics <- function(doi, folder = NULL, repo = NULL,
     folder = folder,
     registry_repo = DEFAULT_REGISTRY_REPO,
     index_repo = index_repo,
-    package_repo = package_repo,
-    package_ref = package_ref,
+    package_repo = NULL,
+    package_ref = "main",
     study_repo = study_repo,
     study_ref = study_ref,
-    is_package_study = is_package_study,
+    is_package_study = FALSE,
     is_folder_study = is_folder_study,
     replications_found = replications_found,
     replications_loaded = replications_loaded,
@@ -5315,70 +5167,7 @@ replication_error_ui <- function(error, doi = NULL, folder = NULL, repo = NULL) 
 }
 
 study_package_install_ui <- function(doi, folder = NULL, repo = NULL, error = NULL) {
-  if (!requireNamespace("replicateEverything", quietly = TRUE)) {
-    return(NULL)
-  }
-  ns <- asNamespace("replicateEverything")
-  if (inherits(error, "study_package_error")) {
-    # always show install UI for structured package errors
-  } else if (!is.null(error)) {
-    msg <- format_replication_error(error)
-    if (!grepl("replication package|\\.rdb|not installed|not available", msg, ignore.case = TRUE)) {
-      return(NULL)
-    }
-  }
-  meta <- tryCatch(
-    replicate_fn("get_replication_meta", doi, repo = repo, folder = folder),
-    error = function(e) NULL
-  )
-  if (is.null(meta) || !isTRUE(replicate_fn("is_package_replication", meta))) {
-    return(NULL)
-  }
-  pkg <- as.character(meta$paper$package[[1]])
-  if (is.null(error)) {
-    usable <- exists("replication_package_usable", envir = ns, inherits = FALSE) &&
-      isTRUE(get("replication_package_usable", envir = ns)(pkg))
-    if (usable) {
-      return(NULL)
-    }
-  }
-  ctx <- replicate_fn("paper_context", doi, repo = repo, folder = folder)
-  info <- replicate_fn("study_package_install_info", meta, ctx)
-  if (is.null(info)) {
-    return(NULL)
-  }
-
-  tags$div(
-    class = "alert alert-info replication-package-install",
-    tags$strong("Replication package required"),
-    tags$p("To replicate this study, install the replication package first."),
-    tags$p(tags$strong("Package: "), tags$code(info$package)),
-    if (!is.na(info$github_url)) {
-      tagList(
-        tags$p(
-          tags$strong("GitHub: "),
-          tags$a(
-            href = info$github_url,
-            target = "_blank",
-            paste0(info$repo, "@", info$ref)
-          )
-        ),
-        tags$p(
-          tags$strong("Install: "),
-          tags$code(info$install_github)
-        )
-      )
-    },
-    if (!is.null(info$sibling_path) && nzchar(info$sibling_path)) {
-      tags$p(
-        "A local copy was found at ",
-        tags$code(info$sibling_path),
-        ". Run ",
-        tags$code(info$load_local),
-        " in this R session (or restart Shiny from the monorepo)."
-      )
-    }
-  )
+  NULL
 }
 
 replication_index_debug_ui <- function(diag) {
@@ -5412,13 +5201,7 @@ replication_index_debug_ui <- function(diag) {
       class = "alert alert-warning",
       tags$strong("No tables or figures loaded for this study."),
       tags$p(
-        if (isTRUE(diag$is_package_study)) {
-          tagList(
-            "Package-backed study: index should come from study repo ",
-            tags$code(paste0(diag$package_repo, "@", diag$package_ref)),
-            " (not the registry stub alone)."
-          )
-        } else if (isTRUE(diag$is_folder_study)) {
+        if (isTRUE(diag$is_folder_study)) {
           tagList(
             "Folder-backed study: index should come from study repo ",
             tags$code(paste0(diag$study_repo, "@", diag$study_ref)),
@@ -5469,35 +5252,14 @@ display_object <- function(doi, what, obj, install_deps = FALSE, folder = NULL, 
   if (is.list(obj) && !is.data.frame(obj) && !is.null(obj$display)) {
     return(obj$display)
   }
-  if (is.list(obj) && !is.data.frame(obj) && identical(obj$source, "package")) {
-    return(replicate_fn("replication_object", obj))
-  }
   if (is.character(obj) && length(obj) == 1 && nzchar(obj) && file.exists(obj)) {
     return(obj)
   }
   if (is.character(obj) && length(obj) == 1 && grepl("<table|<html|<!DOCTYPE|<pre", obj, ignore.case = TRUE)) {
     return(obj)
   }
-  analysis <- if (is.list(obj) && !is.data.frame(obj) && !is.null(obj$object)) {
-    replicate_fn("replication_object", obj)
-  } else {
-    obj
-  }
-  if (is.null(analysis)) {
-    return(NULL)
-  }
-  tryCatch(
-    replicate_fn(
-      "format_for_display",
-      analysis,
-      doi,
-      what,
-      install_deps = install_deps,
-      folder = folder,
-      repo = repo
-    ),
-    error = function(e) e
-  )
+  # Artifact Display is passive: never source study formatters or execute study code.
+  NULL
 }
 
 as_figure_ui <- function(result) {
@@ -5898,11 +5660,10 @@ contribute_tab_ui <- function() {
   example_build_outputs <- paste0(
     "library(replicateEverything)\n",
     "\n",
-    "# Folder- or package-backed — writes Display outputs + manifest.json:\n",
+    "# Writes Display outputs + manifest.json under outputs/:\n",
     "build_study_outputs(\".\", install_deps = TRUE)\n",
     "\n",
-    "# Folder studies → outputs/\n",
-    "# Package studies → inst/report/artifacts/ (or inst/report/outputs/)"
+    "# YAML may remap paths; canonical outputs are outputs/."
   )
 
   example_validate_tests <- paste0(
@@ -10670,11 +10431,6 @@ server <- function(input, output, session) {
     tryCatch({
       withProgress(message = run_msg, value = 0.2, {
         state$progress <- run_msg
-        ensure_study_replication_package(
-          doi,
-          folder = state$registry_folder,
-          repo = state$registry_repo
-        )
         loaded <- tryCatch(
           replicate_fn(
             "shiny_run_action",

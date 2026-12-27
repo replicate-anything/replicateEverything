@@ -1,15 +1,15 @@
 #' Classify a registry study by materials layout
 #'
+#' Layout never selects a separate execution engine. Studies with a study
+#' repository slug are \code{"folder"}; otherwise \code{"registry"}.
+#'
 #' @param meta Parsed replication metadata (registry stub or full yaml).
 #' @param ctx Optional paper context from [paper_context()].
-#' @return \code{"package"}, \code{"folder"}, or \code{"registry"}.
+#' @return \code{"folder"} or \code{"registry"}.
 #' @keywords internal
 replication_kind <- function(meta, ctx = NULL) {
   if (is.null(meta)) {
     return("registry")
-  }
-  if (isTRUE(is_package_replication(meta))) {
-    return("package")
   }
   if (is_folder_study_replication(meta, ctx)) {
     return("folder")
@@ -19,8 +19,8 @@ replication_kind <- function(meta, ctx = NULL) {
 
 #' Materialize study materials for maintainer probes and installs
 #'
-#' Folder studies are cloned/cached locally; package studies are loaded or
-#' installed from GitHub.
+#' Folder studies are cloned/cached locally. There is no study-as-package
+#' materialization path.
 #'
 #' @param meta Parsed replication metadata.
 #' @param ctx Paper context.
@@ -29,21 +29,6 @@ replication_kind <- function(meta, ctx = NULL) {
 #' @keywords internal
 materialize_study <- function(meta, ctx) {
   kind <- replication_kind(meta, ctx)
-  if (identical(kind, "package")) {
-    pkg <- as.character(meta$paper$package[[1]] %|na|% "")
-    ensure_replication_package(pkg, meta = meta, ctx = ctx)
-    root <- package_source_root(pkg)
-    full_meta <- tryCatch(
-      read_package_replication_meta(pkg),
-      error = function(e) meta
-    )
-    return(list(
-      kind = kind,
-      root = root,
-      meta = full_meta,
-      package = pkg
-    ))
-  }
   if (identical(kind, "folder")) {
     root <- ensure_study_folder_local(meta, ctx)
     full_meta <- complete_folder_study_meta(meta, root)
@@ -59,13 +44,13 @@ materialize_study <- function(meta, ctx) {
 
 #' Display output directory for a study
 #'
-#' Folder-backed studies use \code{outputs/}. Package-backed studies use
-#' \code{inst/report/outputs/}.
+#' Canonical directory is \code{outputs/} under the study root. YAML may
+#' remap individual step outputs; this helper reports the study-level default.
 #'
 #' @param meta Parsed replication metadata.
 #' @param ctx Paper context.
-#' @param installed When \code{TRUE}, prefer the installed package path.
-#' @param package Optional package name (package-backed studies).
+#' @param installed Ignored; retained for call-site compatibility.
+#' @param package Ignored; retained for call-site compatibility.
 #' @return Normalized directory path or \code{NULL}.
 #' @keywords internal
 study_output_dir <- function(
@@ -75,59 +60,27 @@ study_output_dir <- function(
   package = NULL
 ) {
   kind <- replication_kind(meta, ctx)
-  if (identical(kind, "package")) {
-    pkg <- package %|na|% as.character(meta$paper$package[[1]] %|na|% "")
-    if (!nzchar(pkg)) {
-      return(NULL)
-    }
-    if (isTRUE(installed) && replication_package_usable(pkg)) {
-      for (parts in list(
-        c("report", "outputs"),
-        c("report", "artifacts")
-      )) {
-        path <- system.file(parts, package = pkg)
-        if (nzchar(path)) {
-          return(normalizePath(path, winslash = "/", mustWork = FALSE))
-        }
-      }
-    }
-    root <- package_source_root(pkg)
-    if (!is.null(root)) {
-      for (subdir in c("outputs", "artifacts")) {
-        candidate <- file.path(root, "inst", "report", subdir)
-        if (dir.exists(candidate)) {
-          return(normalizePath(candidate, winslash = "/", mustWork = FALSE))
-        }
-      }
-      return(normalizePath(
-        file.path(root, "inst", "report", "outputs"),
-        winslash = "/",
-        mustWork = FALSE
-      ))
-    }
+  if (!identical(kind, "folder") && !identical(kind, "registry")) {
     return(NULL)
   }
-  if (identical(kind, "folder")) {
-    root <- resolve_study_folder_path(meta, ctx)
-    if (
-      (is.null(root) || !nzchar(root) || !dir.exists(root)) &&
-      !is.null(ctx) &&
-      !is.null(ctx$local_root) &&
-      dir.exists(ctx$local_root) &&
-      file.exists(file.path(ctx$local_root, "replication.yml"))
-    ) {
-      root <- ctx$local_root
-    }
-    if (is.null(root) || !dir.exists(root)) {
-      return(NULL)
-    }
-    normalizePath(
-      file.path(root, "outputs"),
-      winslash = "/",
-      mustWork = FALSE
-    )
+  root <- resolve_study_folder_path(meta, ctx)
+  if (
+    (is.null(root) || !nzchar(root) || !dir.exists(root)) &&
+    !is.null(ctx) &&
+    !is.null(ctx$local_root) &&
+    dir.exists(ctx$local_root) &&
+    study_has_replication_yaml(ctx$local_root)
+  ) {
+    root <- ctx$local_root
   }
-  NULL
+  if (is.null(root) || !dir.exists(root)) {
+    return(NULL)
+  }
+  normalizePath(
+    file.path(root, "outputs"),
+    winslash = "/",
+    mustWork = FALSE
+  )
 }
 
 #' @rdname study_output_dir
@@ -150,10 +103,6 @@ study_manifest_path <- function(meta, ctx = NULL, installed = TRUE, package = NU
   art_dir <- study_artifact_dir(meta, ctx, installed = installed, package = package)
   if (is.null(art_dir) || !nzchar(art_dir)) {
     return(NULL)
-  }
-  kind <- replication_kind(meta, ctx)
-  if (identical(kind, "package")) {
-    return(file.path(dirname(art_dir), "manifest.json"))
   }
   file.path(art_dir, "manifest.json")
 }

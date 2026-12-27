@@ -27,8 +27,7 @@ for that same study (the one \code{doi = "local"} / \code{"here"} resolves to fo
 \item{registry_root}{Optional registry checkout (passed to build/check helpers).}
 }
 \value{
-Invisibly, a checklist result (\code{folder_replication_check} or
-\code{package_replication_check}).
+Invisibly, a checklist result (\code{folder_replication_check}).
 }
 \description{
 Optionally bakes display artifacts with \code{\link[=build_study_outputs]{build_study_outputs()}}, then runs

@@ -104,9 +104,6 @@ missing_replication_steps_message <- function(
     return(conditionMessage(normalize_error))
   }
 
-  if (is_package_replication(meta)) {
-    return(package_study_steps_unavailable_message(meta, ctx))
-  }
   if (is_folder_study_replication(meta, ctx)) {
     return(folder_study_steps_unavailable_message(meta, ctx))
   }
@@ -114,8 +111,7 @@ missing_replication_steps_message <- function(
   paste0(
     "No replication steps found for this study.\n\n",
     "The registry entry has no steps: block and no fetchable study repository. ",
-    "Add repo: / paper.study_repo (folder-backed) or paper.package ",
-    "(package-backed), then ensure the study replication.yml is publicly readable."
+    "Add repo: / paper.study_repo, then ensure the study replication.yml is publicly readable."
   )
 }
 
@@ -137,7 +133,8 @@ folder_study_repo_unavailable_message <- function(meta, ctx = NULL) {
 
   local_notes <- character(0)
   if (!is.null(ctx) && !is.null(ctx$local_root) && nzchar(as.character(ctx$local_root))) {
-    local_yml <- file.path(ctx$local_root, "replication.yml")
+    local_yml <- study_replication_yaml_path(ctx$local_root) %|na|%
+      file.path(ctx$local_root, "replication.yml")
     probe <- yaml_url_probe(local_yml)
     if (!isTRUE(probe$ok)) {
       local_notes <- c(
@@ -151,7 +148,8 @@ folder_study_repo_unavailable_message <- function(meta, ctx = NULL) {
     error = function(e) NULL
   )
   if (!is.null(local_path)) {
-    local_yml <- file.path(local_path, "replication.yml")
+    local_yml <- study_replication_yaml_path(local_path) %|na|%
+      file.path(local_path, "replication.yml")
     probe <- yaml_url_probe(local_yml)
     if (isTRUE(probe$ok)) {
       return(describe_fetched_yaml_without_usable_steps(
@@ -217,48 +215,6 @@ folder_study_repo_unavailable_message <- function(meta, ctx = NULL) {
 #' @keywords internal
 folder_study_steps_unavailable_message <- function(meta, ctx = NULL) {
   folder_study_repo_unavailable_message(meta, ctx)
-}
-
-#' Diagnose missing steps for a package-backed study
-#' @keywords internal
-package_study_steps_unavailable_message <- function(meta, ctx = NULL) {
-  repo <- package_repo_slug(meta, ctx)
-  ref <- package_repo_ref(meta)
-  pkg <- as.character(meta$paper$package[[1]] %|na|% "")
-  header <- paste0(
-    "Could not load replication steps for this study.\n\n",
-    "Package-backed study ", if (nzchar(pkg)) paste0("(", pkg, ") ") else "",
-    "needs replication.yml from ", repo, "@", ref, "."
-  )
-  if (is.null(repo) || !nzchar(as.character(repo)) ||
-      identical(as.character(repo), "replicate-anything/registry")) {
-    return(paste0(
-      header, "\n\n",
-      "No package repository slug is set (expected repo: or paper.package_repo)."
-    ))
-  }
-  urls <- package_replication_yaml_urls(repo, ref)
-  probes <- lapply(urls, yaml_url_probe)
-  lines <- vapply(seq_along(urls), function(i) {
-    paste0("  ", urls[[i]], "\n    ", probes[[i]]$status)
-  }, character(1))
-  ok_idx <- which(vapply(probes, function(p) isTRUE(p$ok), logical(1)))
-  if (length(ok_idx) > 0L) {
-    p <- probes[[ok_idx[[1]]]]
-    return(describe_fetched_yaml_without_usable_steps(
-      header,
-      source_label = urls[[ok_idx[[1]]]],
-      parsed = p$parsed,
-      probe = p
-    ))
-  }
-  paste0(
-    header, "\n\n",
-    "Tried package replication.yml:\n",
-    paste(lines, collapse = "\n"),
-    "\n\nIf the status is HTTP 404/403, make the package repository public ",
-    "(or otherwise readable), check package_repo/package_ref, then retry."
-  )
 }
 
 #' Explain a successfully fetched yaml that still yields no listable steps

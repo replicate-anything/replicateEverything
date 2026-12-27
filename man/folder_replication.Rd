@@ -4,7 +4,8 @@
 \alias{folder_replication}
 \title{Folder-backed replication helpers}
 \description{
-Studies whose materials live in a separate Git repository as a simple
-\code{data/}, \code{code/}, and \code{outputs/} tree (not an R package).
+Studies whose materials live in a Git repository with YAML-declared
+paths. Defaults are \code{data/}, \code{code/}, and \code{outputs/};
+YAML may remap a package-shaped layout.
 }
 \keyword{internal}

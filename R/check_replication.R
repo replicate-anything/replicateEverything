@@ -1,4 +1,4 @@
-#' Validate a folder- or package-backed replication study
+#' Validate a study replication repository
 #'
 #' Runs a transparent checklist: study layout, `replication.yml`, code and data
 #' paths, resolvable code file links (`source()` / Stata `do`), baked display
@@ -8,7 +8,7 @@
 #'
 #' @param location Local study path, GitHub address, or installed package path.
 #'   Defaults to the current working directory when it contains
-#'   `replication.yml` or `DESCRIPTION`. \code{"local"} and \code{"here"} are
+#'   `replication.yml` or `inst/replication.yml`. \code{"local"} and \code{"here"} are
 #'   synonyms for that cwd study -- the `location` analog of
 #'   `doi = "local"` / `"here"` used by [list_replications()],
 #'   [run_replication()], and [get_code()]; no registry lookup is required.
@@ -18,7 +18,7 @@
 #'   in a monorepo). Defaults to
 #'   `getOption("replicateEverything.registry_root")`.
 #' @return A list with `ok` (logical), `checks` (data frame), and `study_path`
-#'   or `package_path`. Prefer the public [check_and_bake_study()] entry point.
+#'   and `study_path`. Prefer the public [check_and_bake_study()] entry point.
 #' @keywords internal
 check_replication <- function(
   location = ".",
@@ -30,10 +30,7 @@ check_replication <- function(
     error = function(e) NULL
   )
   if (!is.null(root)) {
-    kind <- detect_study_kind_from_root(root)
-    if (identical(kind, "package")) {
-      return(check_package_replication(root, full_replication = full_replication))
-    }
+    detect_study_kind_from_root(root)
     return(check_folder_replication(
       root,
       full_replication = full_replication,

@@ -146,28 +146,3 @@ build_display_artifact_entries <- function(
   list(manifest = manifest, failures = failures)
 }
 
-#' Installed package source tree
-#' @keywords internal
-package_source_root <- function(package) {
-  if (!requireNamespace(package, quietly = TRUE)) {
-    return(NULL)
-  }
-  root <- getNamespaceInfo(asNamespace(package), "path")
-  if (length(root) == 1L && nzchar(root) && dir.exists(root)) {
-    return(normalizePath(root, winslash = "/", mustWork = FALSE))
-  }
-  NULL
-}
-
-#' Read replication metadata from an installed study package
-#' @keywords internal
-read_package_replication_meta <- function(package) {
-  if (exists("replication_meta", mode = "function", envir = asNamespace(package))) {
-    return(get("replication_meta", envir = asNamespace(package))())
-  }
-  yml <- system.file("replication.yml", package = package)
-  if (!nzchar(yml)) {
-    stop("Package ", package, " has no replication.yml.", call. = FALSE)
-  }
-  yaml::read_yaml(yml)
-}

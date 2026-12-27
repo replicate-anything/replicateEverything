@@ -1,11 +1,29 @@
 # replicateEverything 0.7.68
 
+## One YAML execution pathway
+
+* Study execution is YAML-driven. Root `replication.yml` is the contract.
+  Defaults are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. YAML
+  may remap those paths. Package-shaped repos remain valid layouts when
+  YAML declares file paths (`DESCRIPTION`, `R/`, `inst/replication.yml`).
+* Study-as-package execution is gone: no namespace `make_*` calls, no
+  `ensure_replication_package()`, no study `load_all` / `install_local`,
+  and no `inst/report/` execution mode. `paper.package` is ignored for
+  dispatch.
+* Every step must declare a file `code:` path. Bare function names such as
+  `make_table_2` fail with a migration message. There is no silent rewrite
+  onto a second runner.
+* Display and Code are passive. Artifact Display does not source study
+  formatters or execute study code. Missing artifacts fail closed.
+* Ordinary `install_dependencies()` / declared `dependencies:` stays.
+  `remotes` / `devtools` remain optional for maintainer installs and
+  local development loads of `replicateEverything` itself.
+
 ## Security, robustness, and cache tightenings
 
-* Display, `get_code()`, `list_replications()`, and Live Run no longer
-  install or upgrade study packages from GitHub. Maintainers opt in with
+* Display, `get_code()`, `list_replications()`, and Live Run do not
+  install or upgrade packages from GitHub. Maintainers opt in with
   `install_dependencies()` or `build_study_outputs(install_deps = TRUE)`.
-  Study-package GitHub installs use `upgrade = "never"`.
 * Shiny auto-update of `replicateEverything` defaults to OFF. Public
   `save_local_shiny()` defaults to `live_run = FALSE`. Local
   `run_shiny_app()` still enables Live Run unless the caller sets otherwise.
@@ -55,6 +73,9 @@
   `replicateEverything.study_folders_root` when resolving local study roots
   for registry exhibit TOC rebuilds (avoids wrong checkout when session
   options leak).
+* Shiny no longer shows the study-level “partial replication” modal solely
+  because registry audit runs timed out; timeout styling and per-step
+  long-run indicators are unchanged.
 * Shiny study select loads the registry exhibit TOC (or local TOC) and
   leaves Output empty until Display. Display loads baked artifacts from
   TOC `outputs:` when those files exist, without Live Run. The Code

@@ -14,8 +14,7 @@ render_live_replication_for_display(
 )
 }
 \description{
-Package-backed studies still use \code{\link[=render_for_display]{render_for_display()}}. Folder studies use
-\code{\link[=prepare_study_run]{prepare_study_run()}} + \code{\link[=execute_study_plan]{execute_study_plan()}} so parent readiness is
-asserted and ancestors are not rebuilt.
+Studies use \code{\link[=prepare_study_run]{prepare_study_run()}} + \code{\link[=execute_study_plan]{execute_study_plan()}} so parent
+readiness is asserted and ancestors are not rebuilt.
 }
 \keyword{internal}

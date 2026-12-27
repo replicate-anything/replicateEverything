@@ -2,9 +2,8 @@
 
 Runs pipeline prep steps from `replication.yml` when present, then every
 registered table and figure, and writes formatted outputs plus
-`manifest.json`. Works for folder-backed studies (`outputs/`) and
-package-backed studies (`inst/report/outputs/` or
-`inst/report/artifacts/`).
+`manifest.json` under `outputs/`. Package-shaped repos are valid when
+YAML declares file paths; they use the same study runner.
 
 ## Usage
 

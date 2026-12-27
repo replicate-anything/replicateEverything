@@ -11,7 +11,8 @@ resolve_display_value(
   language = NULL,
   install_deps = FALSE,
   repo = NULL,
-  folder = NULL
+  folder = NULL,
+  passive = FALSE
 )
 }
 \arguments{
@@ -26,6 +27,9 @@ resolve_display_value(
 \item{repo}{Optional repository slug.}
 
 \item{folder}{Optional registry folder name.}
+
+\item{passive}{When \code{TRUE}, never call study formatters or source study
+scripts. Artifact Display uses this path.}
 }
 \value{
 Display-ready value (HTML string, ggplot, path, etc.) or an error.

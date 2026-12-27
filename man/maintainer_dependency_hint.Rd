@@ -19,9 +19,9 @@ maintainer_dependency_hint(
 \item{audit}{Optional \code{study_system_compatibility} object from
 \code{\link[=check_study_compatibility]{check_study_compatibility()}}.}
 
-\item{scope}{\code{"study"} or \code{"package"} for package-backed studies.}
+\item{scope}{\code{"study"} (retained; \code{"package"} is ignored).}
 
-\item{package}{Package name when \code{scope = "package"}.}
+\item{package}{Ignored; retained for call-site compatibility.}
 
 \item{missing_r}{Character vector of missing CRAN packages.}
 

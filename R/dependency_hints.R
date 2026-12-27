@@ -32,8 +32,8 @@ executable_renviron_lines <- function() {
 #' @param doi Optional study DOI for single-study install hints.
 #' @param audit Optional \code{study_system_compatibility} object from
 #'   [check_study_compatibility()].
-#' @param scope \code{"study"} or \code{"package"} for package-backed studies.
-#' @param package Package name when \code{scope = "package"}.
+#' @param scope \code{"study"} (retained; \code{"package"} is ignored).
+#' @param package Ignored; retained for call-site compatibility.
 #' @param missing_r Character vector of missing CRAN packages.
 #' @param include_path_hints Include \code{.Renviron} lines for Python/Stata.
 #' @return Character scalar (multi-line).
@@ -57,10 +57,9 @@ maintainer_dependency_hint <- function(
 ) {
   scope <- match.arg(scope)
   lines <- character(0)
-  kind <- if (!is.null(audit) && !is.null(audit$kind)) {
+  kind <- if (!is.null(audit) && !is.null(audit$kind) &&
+      !identical(as.character(audit$kind[[1]]), "package")) {
     audit$kind
-  } else if (identical(scope, "package")) {
-    "package"
   } else {
     "folder"
   }
@@ -111,13 +110,7 @@ maintainer_dependency_hint <- function(
     "  install_dependencies(\"everywhere\")",
     "",
     "Build display artifacts after dependencies are satisfied:",
-    if (identical(kind, "package") && !is.null(package)) {
-      paste0("  ", build_fn, "(", shQuote(as.character(package[[1]] %|na|% package), type = "sh"), ", install_deps = TRUE)")
-    } else if (identical(kind, "package") && !is.null(audit$dependencies$package$required)) {
-      paste0("  ", build_fn, "(", shQuote(audit$dependencies$package$required[[1]], type = "sh"), ", install_deps = TRUE)")
-    } else {
-      paste0("  ", build_fn, "(<study-path>, install_deps = TRUE)")
-    },
+    paste0("  ", build_fn, "(<study-path>, install_deps = TRUE)"),
     "",
     "Check without installing:",
     if (!is.null(doi) && nzchar(as.character(doi))) {

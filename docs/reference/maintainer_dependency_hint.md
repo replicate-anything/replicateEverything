@@ -30,11 +30,11 @@ maintainer_dependency_hint(
 
 - scope:
 
-  `"study"` or `"package"` for package-backed studies.
+  `"study"` (retained; `"package"` is ignored).
 
 - package:
 
-  Package name when `scope = "package"`.
+  Ignored; retained for call-site compatibility.
 
 - missing_r:
 

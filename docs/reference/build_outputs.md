@@ -1,8 +1,7 @@
 # Build precomputed outputs
 
 Maintainer helper: runs registered table and figure replications and
-writes formatted outputs to disk (folder-backed studies: study repo
-`outputs/`; package-backed: installed package report outputs). Mirrors
+writes formatted outputs to disk under the study repo `outputs/`. Mirrors
 [`validate_outputs()`](https://replicate-anything.github.io/replicateEverything/reference/validate_outputs.md)
 dispatch for registry-wide or single-study builds.
 

@@ -12,9 +12,10 @@ replication_kind(meta, ctx = NULL)
 \item{ctx}{Optional paper context from \code{\link[=paper_context]{paper_context()}}.}
 }
 \value{
-\code{"package"}, \code{"folder"}, or \code{"registry"}.
+\code{"folder"} or \code{"registry"}.
 }
 \description{
-Classify a registry study by materials layout
+Layout never selects a separate execution engine. Studies with a study
+repository slug are \code{"folder"}; otherwise \code{"registry"}.
 }
 \keyword{internal}

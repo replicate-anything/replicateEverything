@@ -51,12 +51,12 @@ allow_dependency_install <- function(want = FALSE) {
     isTRUE(getOption("replicateEverything.install_dependencies", FALSE))
 }
 
-#' Whether study-package GitHub installs are allowed
+#' Whether maintainer dependency installation is allowed
 #'
 #' Display, [get_code()], [list_replications()], and Live Run must not
-#' install or upgrade study packages from GitHub. Maintainers opt in via
-#' [install_dependencies()] or \code{build_study_outputs(install_deps = TRUE)},
-#' which set \code{options(replicateEverything.install_dependencies = TRUE)}.
+#' install packages. Maintainers opt in via [install_dependencies()] or
+#' \code{build_study_outputs(install_deps = TRUE)}, which set
+#' \code{options(replicateEverything.install_dependencies = TRUE)}.
 #'
 #' @return Logical scalar.
 #' @keywords internal

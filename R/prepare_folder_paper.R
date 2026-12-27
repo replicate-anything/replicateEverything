@@ -13,8 +13,7 @@
 #' @param install_deps Passed to the build function.
 #' @param full_replication If `TRUE`, also run every table and figure live.
 #' @param registry_root Optional registry checkout (passed to build/check helpers).
-#' @return Invisibly, a checklist result (`folder_replication_check` or
-#'   `package_replication_check`).
+#' @return Invisibly, a checklist result (`folder_replication_check`).
 #'
 #' @examples
 #' \dontrun{
@@ -89,21 +88,14 @@ check_and_bake_study <- function(
     for (i in seq_len(nrow(failed))) {
       message("  [FAIL] ", failed$check[i], ": ", failed$message[i])
     }
-    vignette <- if (identical(kind, "package")) {
-      "package-replication-checklist"
-    } else {
-      "folder-replication-checklist"
-    }
     message(
-      "\nSee vignette('", vignette, "', package = 'replicateEverything') ",
+      "\nSee vignette('folder-replication-checklist', package = 'replicateEverything') ",
       "for requirements."
     )
-    cls <- if (identical(kind, "package")) {
-      c("package_replication_check", "replication_check", "list")
-    } else {
-      c("folder_replication_check", "replication_check", "list")
-    }
-    return(invisible(structure(result, class = cls)))
+    return(invisible(structure(
+      result,
+      class = c("folder_replication_check", "replication_check", "list")
+    )))
   }
 
   message("All checks passed (", nrow(result$checks), " items).")
@@ -115,12 +107,10 @@ check_and_bake_study <- function(
     message("TOC summary: ", toc_path)
   }
 
-  cls <- if (identical(kind, "package")) {
-    c("package_replication_check", "replication_check", "list")
-  } else {
-    c("folder_replication_check", "replication_check", "list")
-  }
-  invisible(structure(result, class = cls))
+  invisible(structure(
+    result,
+    class = c("folder_replication_check", "replication_check", "list")
+  ))
 }
 
 #' Sync a study into the registry repository (internal)
@@ -173,11 +163,7 @@ sync_study_to_registry <- function(
   stub_path <- file.path(studies_dir, paste0(folder, ".yml"))
 
   stub <- build_registry_stub_from_meta(meta, study_root, kind = kind)
-  materials <- if (identical(kind, "package")) {
-    "package-backed"
-  } else {
-    "folder-backed"
-  }
+  materials <- "folder-backed"
   header <- c(
     paste0("# Lightweight registry stub for a ", materials, " study."),
     paste0("# Generated from study replication.yml by sync_study_to_registry()."),

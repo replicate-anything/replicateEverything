@@ -1,7 +1,8 @@
 #' Folder-backed replication helpers
 #'
-#' Studies whose materials live in a separate Git repository as a simple
-#' \code{data/}, \code{code/}, and \code{outputs/} tree (not an R package).
+#' Studies whose materials live in a Git repository with YAML-declared
+#' paths. Defaults are \code{data/}, \code{code/}, and \code{outputs/};
+#' YAML may remap a package-shaped layout.
 #'
 #' @name folder_replication
 #' @keywords internal
@@ -167,7 +168,7 @@ resolve_local_study_folder <- function(doi) {
   for (monorepo in roots) {
     for (study_name in study_names) {
       candidate <- file.path(monorepo, study_name)
-      if (dir.exists(candidate) && file.exists(file.path(candidate, "replication.yml"))) {
+      if (dir.exists(candidate) && study_has_replication_yaml(candidate)) {
         return(normalizePath(candidate, winslash = "/", mustWork = FALSE))
       }
     }
@@ -186,6 +187,12 @@ resolve_local_study_folder <- function(doi) {
   for (study_name in study_names) {
     for (start in starts) {
       found <- walk_up_for_relative(start, file.path(study_name, "replication.yml"))
+      if (is.null(found)) {
+        found <- walk_up_for_relative(
+          start,
+          file.path(study_name, "inst", "replication.yml")
+        )
+      }
       if (!is.null(found)) {
         return(normalizePath(file.path(found, study_name), winslash = "/", mustWork = FALSE))
       }
@@ -468,7 +475,7 @@ try_resolve_study_from_registry_folder <- function(loc) {
 
   study_names <- unique(study_names[nzchar(study_names)])
   for (name in study_names) {
-    if (dir.exists(name) && file.exists(file.path(name, "replication.yml"))) {
+    if (dir.exists(name) && study_has_replication_yaml(name)) {
       return(normalizePath(name, winslash = "/", mustWork = FALSE))
     }
     local <- resolve_local_study_folder(name)
@@ -524,7 +531,7 @@ try_resolve_study_by_common_alias <- function(loc) {
   }
   candidates <- unique(candidates[nzchar(candidates)])
   for (name in candidates) {
-    if (dir.exists(name) && file.exists(file.path(name, "replication.yml"))) {
+    if (dir.exists(name) && study_has_replication_yaml(name)) {
       return(normalizePath(name, winslash = "/", mustWork = FALSE))
     }
     local <- resolve_local_study_folder(name)
@@ -656,12 +663,16 @@ find_local_study_root <- function(location = getwd()) {
     if (is.null(dir) || !dir.exists(dir)) {
       return(NULL)
     }
-    if (file.exists(file.path(dir, "replication.yml"))) {
+    if (study_has_replication_yaml(dir)) {
       return(dir)
     }
     found <- walk_up_for_relative(dir, "replication.yml")
     if (is.null(found)) {
-      return(NULL)
+      found_inst <- walk_up_for_relative(dir, file.path("inst", "replication.yml"))
+      if (is.null(found_inst)) {
+        return(NULL)
+      }
+      return(normalizePath(found_inst, winslash = "/", mustWork = FALSE))
     }
     normalizePath(found, winslash = "/", mustWork = FALSE)
   }
@@ -874,9 +885,6 @@ auto_detect_registry_root <- function() {
 #' @return Logical.
 #' @keywords internal
 is_folder_study_replication <- function(meta, ctx = NULL) {
-  if (is_package_replication(meta)) {
-    return(FALSE)
-  }
   layout <- meta$paper$materials %|na|% meta$materials %|na|% NULL
   if (!is.null(layout) && identical(as.character(layout[[1]]), "folder")) {
     return(TRUE)
@@ -903,7 +911,7 @@ study_repo_slug <- function(meta, ctx = NULL) {
       }
     }
   }
-  from_meta <- meta$repo %|na|% meta$paper$study_repo %|na|% NULL
+  from_meta <- meta$repo %|na|% meta$paper$study_repo %|na|% meta$paper$package_repo %|na|% NULL
   if (!is.null(from_meta) && nzchar(as.character(from_meta[[1]]))) {
     return(as.character(from_meta[[1]]))
   }
@@ -961,7 +969,10 @@ study_repo_ref <- function(meta, ctx = NULL) {
 #' @param ref Branch, tag, or commit.
 #' @keywords internal
 folder_study_yaml_urls <- function(repo, ref = "main") {
-  sprintf("https://raw.githubusercontent.com/%s/%s/replication.yml", repo, ref)
+  unique(c(
+    sprintf("https://raw.githubusercontent.com/%s/%s/replication.yml", repo, ref),
+    sprintf("https://raw.githubusercontent.com/%s/%s/inst/replication.yml", repo, ref)
+  ))
 }
 
 #' Fetch replication metadata from a folder-backed study repository
@@ -972,16 +983,16 @@ folder_study_yaml_urls <- function(repo, ref = "main") {
 #' @keywords internal
 fetch_folder_study_replication_yaml <- function(meta, ctx = NULL) {
   if (!is.null(ctx) && !is.null(ctx$local_root)) {
-    local_yml <- file.path(ctx$local_root, "replication.yml")
-    if (file.exists(local_yml)) {
+    local_yml <- study_replication_yaml_path(ctx$local_root)
+    if (!is.null(local_yml)) {
       return(tryCatch(yaml::read_yaml(local_yml), error = function(e) NULL))
     }
   }
 
   local_path <- resolve_study_folder_path(meta, ctx)
   if (!is.null(local_path)) {
-    local_yml <- file.path(local_path, "replication.yml")
-    if (file.exists(local_yml)) {
+    local_yml <- study_replication_yaml_path(local_path)
+    if (!is.null(local_yml)) {
       return(tryCatch(yaml::read_yaml(local_yml), error = function(e) NULL))
     }
   }
@@ -1109,8 +1120,8 @@ complete_folder_study_meta <- function(meta, study_root = NULL) {
   if (is.null(meta) || is.null(study_root) || !nzchar(study_root)) {
     return(meta)
   }
-  local_yml <- file.path(study_root, "replication.yml")
-  if (!file.exists(local_yml)) {
+  local_yml <- study_replication_yaml_path(study_root)
+  if (is.null(local_yml)) {
     return(meta)
   }
   study_meta <- tryCatch(yaml::read_yaml(local_yml), error = function(e) NULL)
@@ -1280,8 +1291,7 @@ lookup_study_folders_option <- function(meta, ctx = NULL) {
     if (!nzchar(path)) {
       next
     }
-    marker <- file.path(path, "replication.yml")
-    if (dir.exists(path) && file.exists(marker)) {
+    if (dir.exists(path) && study_has_replication_yaml(path)) {
       return(normalizePath(path, winslash = "/", mustWork = FALSE))
     }
   }
@@ -1319,8 +1329,7 @@ configure_study_folder <- function(doi, path) {
   if (!dir.exists(path)) {
     stop("Study folder does not exist: ", path, call. = FALSE)
   }
-  marker <- file.path(path, "replication.yml")
-  if (!file.exists(marker)) {
+  if (!study_has_replication_yaml(path)) {
     stop("Study folder missing replication.yml: ", path, call. = FALSE)
   }
   path <- normalizePath(path, winslash = "/", mustWork = FALSE)
@@ -1352,7 +1361,7 @@ resolve_study_folder_path <- function(meta, ctx = NULL) {
 
   candidates <- study_folder_candidates(meta, ctx)
   for (path in candidates) {
-    if (dir.exists(path) && file.exists(file.path(path, "replication.yml"))) {
+    if (dir.exists(path) && study_has_replication_yaml(path)) {
       return(normalizePath(path, winslash = "/", mustWork = FALSE))
     }
   }
@@ -1373,7 +1382,7 @@ resolve_study_folder_path <- function(meta, ctx = NULL) {
   for (root in roots) {
     for (folder in folder_names) {
       candidate <- file.path(root, folder)
-      if (dir.exists(candidate) && file.exists(file.path(candidate, "replication.yml"))) {
+      if (dir.exists(candidate) && study_has_replication_yaml(candidate)) {
         return(normalizePath(candidate, winslash = "/", mustWork = FALSE))
       }
     }
@@ -1506,7 +1515,6 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
     ref = ref,
     cache_root = cache_root
   )
-  marker <- file.path(cache_dir, "replication.yml")
   sha_file <- file.path(cache_dir, ".replicate_ref_sha")
   unverified_file <- file.path(cache_dir, ".replicate_cache_unverified")
   cache_key <- if (verified) {
@@ -1515,7 +1523,7 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
     paste0(safe_repo, "@unverified-", gsub("[^a-zA-Z0-9._-]", "_", ref))
   }
 
-  if (file.exists(marker)) {
+  if (study_has_replication_yaml(cache_dir)) {
     # A single live Run resolves the study folder several times (prep, table,
     # format). Once we have confirmed this study's cache is fresh, skip the
     # remote check for a short window so we do not re-hit the GitHub API for
@@ -1560,7 +1568,7 @@ materialize_folder_study_from_github <- function(repo, ref = "main") {
     )
   }
   move_directory(subs[[1]], cache_dir)
-  if (!file.exists(marker)) {
+  if (!study_has_replication_yaml(cache_dir)) {
     stop(
       "Downloaded study repo is missing replication.yml: ", repo, ".",
       call. = FALSE
@@ -1713,8 +1721,7 @@ ensure_study_folder_local <- function(meta, ctx = NULL) {
     }
 
     if (!is.null(ctx) && !is.null(ctx$local_root) && dir.exists(ctx$local_root)) {
-      marker <- file.path(ctx$local_root, "replication.yml")
-      if (file.exists(marker)) {
+      if (study_has_replication_yaml(ctx$local_root)) {
         cached <- normalizePath(ctx$local_root, winslash = "/", mustWork = FALSE)
         if (!is.null(paper_doi) && length(paper_doi) > 0L && nzchar(as.character(paper_doi[[1]]))) {
           sibling <- resolve_local_study_folder(normalize_doi(as.character(paper_doi[[1]])))
@@ -1729,8 +1736,7 @@ ensure_study_folder_local <- function(meta, ctx = NULL) {
       }
     }
   } else if (!is.null(ctx) && !is.null(ctx$local_root) && dir.exists(ctx$local_root)) {
-    marker <- file.path(ctx$local_root, "replication.yml")
-    if (file.exists(marker)) {
+    if (study_has_replication_yaml(ctx$local_root)) {
       return(normalizePath(ctx$local_root, winslash = "/", mustWork = FALSE))
     }
   }
@@ -1883,9 +1889,11 @@ infer_folder_study_stub <- function(doi, folder = NULL) {
   ))
   slug_candidates <- slug_candidates[nzchar(slug_candidates)]
   for (slug in slug_candidates) {
-    yml <- read_yaml_url(folder_study_yaml_urls(slug))
-    if (!is.null(yml)) {
-      return(c(list(repo = slug), yml))
+    for (meta_url in folder_study_yaml_urls(slug)) {
+      yml <- read_yaml_url(meta_url)
+      if (!is.null(yml)) {
+        return(c(list(repo = slug), yml))
+      }
     }
   }
   NULL

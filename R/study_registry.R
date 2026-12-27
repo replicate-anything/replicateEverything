@@ -147,7 +147,7 @@ package_name_from_root <- function(pkg_root) {
   as.character(desc[1, "Package"])
 }
 
-#' Resolve a study repository root (folder-backed or package-backed)
+#' Resolve a study repository root
 #' @keywords internal
 resolve_study_root <- function(location) {
   if (is.null(location) || length(location) != 1L || is.na(location)) {
@@ -158,20 +158,14 @@ resolve_study_root <- function(location) {
     stop("location must be a non-empty path or GitHub address.", call. = FALSE)
   }
   loc <- trimws(loc)
-  if (dir.exists(loc)) {
-    if (
-      file.exists(file.path(loc, "replication.yml")) ||
-        file.exists(file.path(loc, "DESCRIPTION"))
-    ) {
-      return(normalizePath(loc, winslash = "/", mustWork = FALSE))
-    }
+  if (dir.exists(loc) && study_has_replication_yaml(loc)) {
+    return(normalizePath(loc, winslash = "/", mustWork = FALSE))
   }
   alias_root <- try_resolve_study_by_common_alias(loc)
   if (!is.null(alias_root)) {
     return(alias_root)
   }
   folder_err <- NULL
-  pkg_err <- NULL
   root <- tryCatch(
     resolve_study_location(loc),
     error = function(e) {
@@ -182,19 +176,9 @@ resolve_study_root <- function(location) {
   if (!is.null(root)) {
     return(root)
   }
-  root <- tryCatch(
-    resolve_package_location(loc),
-    error = function(e) {
-      pkg_err <<- conditionMessage(e)
-      NULL
-    }
-  )
-  if (!is.null(root)) {
-    return(root)
-  }
   stop(
     "Could not resolve study location: ", loc,
-    ". Provide a folder with replication.yml, an R package with DESCRIPTION, ",
+    ". Provide a folder with replication.yml (or inst/replication.yml) ",
     "or a GitHub URL/slug (org/repo).",
     study_location_input_hints(loc),
     call. = FALSE
@@ -204,20 +188,13 @@ resolve_study_root <- function(location) {
 #' Detect study layout from a local repository root
 #' @keywords internal
 detect_study_kind_from_root <- function(study_root) {
-  yml <- file.path(study_root, "replication.yml")
-  if (file.exists(yml)) {
-    meta <- tryCatch(yaml::read_yaml(yml), error = function(e) NULL)
-    if (!is.null(meta) && isTRUE(is_package_replication(meta))) {
-      return("package")
-    }
+  if (study_has_replication_yaml(study_root)) {
     return("folder")
-  }
-  if (file.exists(file.path(study_root, "DESCRIPTION"))) {
-    return("package")
   }
   stop(
     "Not a recognized study repository: ", study_root,
-    " (expected replication.yml).",
+    " (expected replication.yml or inst/replication.yml). ",
+    "A DESCRIPTION file alone is not a study execution contract.",
     call. = FALSE
   )
 }
@@ -226,11 +203,7 @@ detect_study_kind_from_root <- function(study_root) {
 #' @keywords internal
 read_study_meta_from_root <- function(study_root, kind = NULL) {
   kind <- kind %|na|% detect_study_kind_from_root(study_root)
-  meta <- if (identical(kind, "package")) {
-    read_package_replication_yaml(study_root)
-  } else {
-    read_study_replication_yaml(study_root)
-  }
+  meta <- read_study_replication_yaml(study_root)
   if (is.null(meta)) {
     stop("Missing replication.yml in ", study_root, call. = FALSE)
   }
@@ -241,15 +214,11 @@ read_study_meta_from_root <- function(study_root, kind = NULL) {
 #' @keywords internal
 build_registry_stub_from_meta <- function(meta, study_root, kind = NULL) {
   kind <- kind %|na|% detect_study_kind_from_root(study_root)
-  if (identical(kind, "package")) {
-    registry_stub_from_package_meta(meta, package_folder = basename(study_root))
-  } else {
-    registry_stub_from_folder_meta(
-      meta,
-      study_folder = basename(study_root),
-      study_root = study_root
-    )
-  }
+  registry_stub_from_folder_meta(
+    meta,
+    study_folder = basename(study_root),
+    study_root = study_root
+  )
 }
 
 #' Compare registry stub fields against full study metadata

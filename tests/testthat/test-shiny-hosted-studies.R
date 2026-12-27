@@ -29,6 +29,6 @@ test_that("PLOS ONE yaml-mapped study is not treated as package-backed", {
   )
   skip_if_not(dir.exists(study_root), "PLOS ONE study repo missing")
   meta <- yaml::read_yaml(file.path(study_root, "replication.yml"))
-  expect_false(is_package_replication(meta))
+  expect_equal(replicateEverything:::detect_study_kind_from_root(study_root), "folder")
   expect_true(yaml_meta_uses_file_code_paths(meta))
 })

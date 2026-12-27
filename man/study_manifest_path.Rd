@@ -11,9 +11,9 @@ study_manifest_path(meta, ctx = NULL, installed = TRUE, package = NULL)
 
 \item{ctx}{Paper context.}
 
-\item{installed}{When \code{TRUE}, prefer the installed package path.}
+\item{installed}{Ignored; retained for call-site compatibility.}
 
-\item{package}{Optional package name (package-backed studies).}
+\item{package}{Ignored; retained for call-site compatibility.}
 }
 \value{
 Character path or \code{NULL}.

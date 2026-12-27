@@ -70,19 +70,53 @@ registered \code{format_*} step when \code{replication.yml} defines one
 }
 \examples{
 \dontrun{
+# Raw R figure: returns the analysis object, not the display graphic.
+run_replication("10.1177/00491241211036161", "fig_1")
+
+# Formatted figure: applies format_fig_1, the same display step used by Shiny.
 run_replication("10.1177/00491241211036161", "fig_1", format = TRUE)
+
+# Formatted table from a bilingual study: R is used when language is omitted.
 run_replication("10.1017/S0003055403000534", "tab_1", format = TRUE)
+
+# Same table on the original Stata engine.
 run_replication("10.1017/S0003055403000534", "tab_1", language = "stata")
+
+# Stata-only table: language is inferred when the step has one engine.
 run_replication("10.1017/S0003055422000284", "tab_1")
+
+# Stata table with display formatting; the format helper may still be R.
 run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = TRUE)
+
+# Python figure: select the Python step in a mixed-engine study.
+run_replication("10.1017/S0003055426101749", "fig_2", language = "python")
+
+# Registry handle rather than a DOI: the gold template study.
 run_replication("rep-template", "tab_1", format = TRUE)
+
+# Format when a format_* step exists; otherwise return the raw object.
+run_replication("rep-template", "tab_1", format = "if_available")
+
+# Reuse existing parent outputs when present; the target step still recomputes.
+run_replication("rep-template", "tab_1", force = FALSE)
+
+# Rebuild the full upstream DAG for this leaf instead of assuming parents exist.
+run_replication("rep-template", "tab_1", given = "nothing")
+
+# Run every non-format step in the study DAG; returns a named list.
 run_replication("10.1177/00491241211036161", "everything")
 
-# setwd() to a checked-out study repo (or open its RStudio project) and
-# run a step against it directly -- no DOI or registry lookup required.
+# Same whole-study run, with display formatting applied where a format step exists.
+run_replication("rep-template", "everything", format = TRUE)
+
+# Local study after setwd(): omit doi to run the current folder, no registry lookup.
 setwd("path/to/rep-my-study")
 run_replication(what = "tab_1")
+
+# Same local run with the explicit "local" token.
 run_replication("local", "tab_1")
+
+# "here" is a synonym for the current study folder; format the figure for display.
 run_replication("here", "fig_1", format = TRUE)
 }
 

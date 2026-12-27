@@ -21,7 +21,7 @@ A list with \code{repo}, \code{folder}, \code{base_url},
 \description{
 Registry stubs live as \code{studies/<folder>.yml} files.
 For folder-backed external studies, materials live at the study repo root.
-For package-backed studies, the registry stub path is still exposed but
-materials are resolved via the study package API.
+YAML at \code{replication.yml} or \code{inst/replication.yml} is the
+execution contract; package-shaped layouts use the same runner.
 }
 \keyword{internal}

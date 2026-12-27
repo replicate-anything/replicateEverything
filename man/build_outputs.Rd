@@ -56,8 +56,7 @@ Invisibly \code{TRUE} on success for a single study, or (when
 }
 \description{
 Maintainer helper: runs registered table and figure replications and writes
-formatted outputs to disk (folder-backed studies: study repo \code{outputs/};
-package-backed: installed package report outputs). Mirrors \code{\link[=validate_outputs]{validate_outputs()}}
+formatted outputs to disk under the study repo \code{outputs/}. Mirrors \code{\link[=validate_outputs]{validate_outputs()}}
 dispatch for registry-wide or single-study builds.
 }
 \examples{

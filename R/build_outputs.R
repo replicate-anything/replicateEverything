@@ -22,13 +22,6 @@ build_single_output <- function(
     rep <- find_replication_entry(meta, what, language = language)
     ctx <- paper_context(doi, repo = repo, folder = folder)
     study_root <- ctx$local_root
-    if (!is_package_replication(meta) && is.null(study_root)) {
-      study_root <- NULL
-    }
-    if (is_package_replication(meta)) {
-      pkg <- as.character(meta$paper$package[[1]])
-      study_root <- package_source_root(pkg)
-    }
     if (replication_artifact_exists(
       rep,
       doi,
@@ -39,20 +32,6 @@ build_single_output <- function(
       message("Artifact already present for ", what, "; skipping build.")
       return(invisible(TRUE))
     }
-  }
-
-  meta <- get_replication_meta(doi, repo = repo, folder = folder)
-
-  if (is_package_replication(meta)) {
-    pkg <- as.character(meta$paper$package[[1]])
-    build_study_outputs(
-      pkg,
-      install_deps = install_deps,
-      ids = what,
-      only_missing = only_missing,
-      force_prep = force_prep
-    )
-    return(invisible(TRUE))
   }
 
   ctx <- paper_context(doi, repo = repo, folder = folder)
@@ -92,19 +71,6 @@ build_paper_outputs <- function(
   registry_root = NULL,
   force_prep = FALSE
 ) {
-  meta <- get_replication_meta(doi, repo = repo, folder = folder)
-
-  if (is_package_replication(meta)) {
-    pkg <- as.character(meta$paper$package[[1]])
-    build_study_outputs(
-      pkg,
-      install_deps = install_deps,
-      only_missing = only_missing,
-      force_prep = force_prep
-    )
-    return(invisible(TRUE))
-  }
-
   ctx <- paper_context(doi, repo = repo, folder = folder)
   if (is.null(ctx$local_root)) {
     stop(
@@ -177,25 +143,6 @@ build_registry_outputs <- function(
     meta <- yaml::read_yaml(yml_path)
     lookup <- study_lookup_from_paper(meta$paper, folder = folder)
 
-    if (is_package_replication(meta)) {
-      message("Building ", folder, " (package-backed) ...")
-      tryCatch(
-        {
-          build_study_outputs(
-            meta$paper$package,
-            install_deps = install_deps,
-            only_missing = only_missing,
-            force_prep = force_prep
-          )
-          built <<- c(built, folder)
-        },
-        error = function(e) {
-          failures <<- c(failures, paste0(folder, ": ", conditionMessage(e)))
-        }
-      )
-      next
-    }
-
     ctx <- paper_context(lookup, folder = folder)
     if (isTRUE(ctx$is_folder_study)) {
       if (is.null(ctx$local_root) || !dir.exists(ctx$local_root)) {
@@ -258,8 +205,7 @@ build_registry_outputs <- function(
 #' Build precomputed outputs
 #'
 #' Maintainer helper: runs registered table and figure replications and writes
-#' formatted outputs to disk (folder-backed studies: study repo \code{outputs/};
-#' package-backed: installed package report outputs). Mirrors [validate_outputs()]
+#' formatted outputs to disk under the study repo \code{outputs/}. Mirrors [validate_outputs()]
 #' dispatch for registry-wide or single-study builds.
 #'
 #' @param doi Character DOI, or \code{"everywhere"} to build every registry

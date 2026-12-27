@@ -42,19 +42,53 @@
 #'
 #' @examples
 #' \dontrun{
+#' # Raw R figure: returns the analysis object, not the display graphic.
+#' run_replication("10.1177/00491241211036161", "fig_1")
+#'
+#' # Formatted figure: applies format_fig_1, the same display step used by Shiny.
 #' run_replication("10.1177/00491241211036161", "fig_1", format = TRUE)
+#'
+#' # Formatted table from a bilingual study: R is used when language is omitted.
 #' run_replication("10.1017/S0003055403000534", "tab_1", format = TRUE)
+#'
+#' # Same table on the original Stata engine.
 #' run_replication("10.1017/S0003055403000534", "tab_1", language = "stata")
+#'
+#' # Stata-only table: language is inferred when the step has one engine.
 #' run_replication("10.1017/S0003055422000284", "tab_1")
+#'
+#' # Stata table with display formatting; the format helper may still be R.
 #' run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = TRUE)
+#'
+#' # Python figure: select the Python step in a mixed-engine study.
+#' run_replication("10.1017/S0003055426101749", "fig_2", language = "python")
+#'
+#' # Registry handle rather than a DOI: the gold template study.
 #' run_replication("rep-template", "tab_1", format = TRUE)
+#'
+#' # Format when a format_* step exists; otherwise return the raw object.
+#' run_replication("rep-template", "tab_1", format = "if_available")
+#'
+#' # Reuse existing parent outputs when present; the target step still recomputes.
+#' run_replication("rep-template", "tab_1", force = FALSE)
+#'
+#' # Rebuild the full upstream DAG for this leaf instead of assuming parents exist.
+#' run_replication("rep-template", "tab_1", given = "nothing")
+#'
+#' # Run every non-format step in the study DAG; returns a named list.
 #' run_replication("10.1177/00491241211036161", "everything")
 #'
-#' # setwd() to a checked-out study repo (or open its RStudio project) and
-#' # run a step against it directly -- no DOI or registry lookup required.
+#' # Same whole-study run, with display formatting applied where a format step exists.
+#' run_replication("rep-template", "everything", format = TRUE)
+#'
+#' # Local study after setwd(): omit doi to run the current folder, no registry lookup.
 #' setwd("path/to/rep-my-study")
 #' run_replication(what = "tab_1")
+#'
+#' # Same local run with the explicit "local" token.
 #' run_replication("local", "tab_1")
+#'
+#' # "here" is a synonym for the current study folder; format the figure for display.
 #' run_replication("here", "fig_1", format = TRUE)
 #' }
 #'
@@ -393,12 +427,13 @@ oxford_join <- function(items, conj = "and") {
 }
 
 #' Build the one-line partial-replication notice shown on study select
+#'
+#' Registry audit timeouts are excluded (see [study_partial_replication_notice()]).
 #' @keywords internal
 format_partial_replication_message <- function(
   engines = character(0),
   incomplete_n = 0L,
   audit_failed = 0L,
-  audit_timed_out = 0L,
   data_unavailable = character(0)
 ) {
   engines <- unique(as.character(engines))
@@ -407,7 +442,6 @@ format_partial_replication_message <- function(
   data_unavailable <- data_unavailable[nzchar(data_unavailable)]
   incomplete_n <- as.integer(incomplete_n %|na|% 0L)
   audit_failed <- as.integer(audit_failed %|na|% 0L)
-  audit_timed_out <- as.integer(audit_timed_out %|na|% 0L)
 
   bits <- character(0)
   if (length(engines) > 0L) {
@@ -438,9 +472,7 @@ format_partial_replication_message <- function(
       )
     )
   }
-  if (audit_timed_out > 0L) {
-    bits <- c(bits, "some audit runs timed out")
-  } else if (
+  if (
     audit_failed > 0L &&
       length(engines) == 0L &&
       length(data_unavailable) == 0L &&
@@ -614,8 +646,9 @@ study_gap_flags_from_entries <- function(entries) {
 #'
 #' Driven by step \code{incomplete:} / \code{requires_engine:} /
 #' \code{blocked_reason:} fields, optionally enriched with the latest registry
-#' \code{audit_latest.rds} failures and timeouts. Used by Shiny for a one-shot
-#' notice when a study is selected.
+#' \code{audit_latest.rds} failures (timed-out runs are excluded from the
+#' partial notice). Used by Shiny for a one-shot notice when a study is
+#' selected.
 #'
 #' @param meta Parsed replication metadata.
 #' @param doi Optional DOI for registry audit lookup.
@@ -669,11 +702,14 @@ study_partial_replication_notice <- function(
   }
 
   incomplete_n <- length(incomplete_ids)
+  audit_failed_for_notice <- max(
+    0L,
+    as.integer(audit_failed %|na|% 0L) - as.integer(audit_timed_out %|na|% 0L)
+  )
   msg <- format_partial_replication_message(
     engines = engines,
     incomplete_n = incomplete_n,
-    audit_failed = audit_failed,
-    audit_timed_out = audit_timed_out,
+    audit_failed = audit_failed_for_notice,
     data_unavailable = data_classes
   )
   partial <- !is.null(msg) && nzchar(msg)
@@ -931,32 +967,6 @@ run_replication_one <- function(
   doi <- prepare_doi_for_replication(doi)
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   stop_if_step_blocked(meta, what)
-  if (is_package_replication(meta)) {
-    result <- render_replication(
-      doi,
-      what,
-      language = language,
-      install_deps = install_deps,
-      repo = repo,
-      folder = folder,
-      force = force
-    )
-    object <- replication_object(result)
-    apply_format <- isTRUE(format) || identical(format, "if_available")
-    if (apply_format && isTRUE(result$has_format)) {
-      object <- format_for_display(
-        object,
-        doi,
-        what,
-        language = language,
-        install_deps = install_deps,
-        repo = repo,
-        folder = folder
-      )
-    }
-    print(object)
-    return(invisible(object))
-  }
 
   prepared <- prepare_study_run(
     doi,
@@ -1053,28 +1063,6 @@ run_all_replications <- function(
 
   message("Replicating: ", meta$paper$title %|na|% doi_key)
   message("")
-
-  if (is_package_replication(meta)) {
-    groups <- list_replication_groups_impl(meta, language = language)
-    results <- list()
-    for (rep in groups) {
-      id <- replication_logical_id(rep)
-      message("Running: ", id)
-      results[[id]] <- run_replication_one(
-        doi_key,
-        id,
-        language = language,
-        given = given,
-        force = force,
-        install_deps = install_deps,
-        format = format,
-        repo = repo,
-        folder = folder
-      )
-    }
-    names(results) <- vapply(groups, replication_logical_id, character(1))
-    return(invisible(results))
-  }
 
   step_ids <- study_everything_step_ids(meta)
   if (length(step_ids) == 0L) {

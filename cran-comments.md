@@ -39,7 +39,7 @@ Replication runs do not install CRAN packages. `install_deps = TRUE` on a run fu
 ### Suggested packages
 
 * `ggplot2` and `haven` are used optionally at runtime when saving ggplot artifacts or reading Stata `.dta` files.
-* `remotes` and `devtools` are used optionally when loading package-backed study replications from GitHub or local paths.
+* `remotes` and `devtools` are used optionally for maintainer installs and local development loads of `replicateEverything` itself. Study execution is YAML-driven and does not install study packages.
 * `DiagrammeR`, `knitr`, and `rmarkdown` support the package vignette.
 * `estimatr`, `tibble`, `plyr`, `purrr`, and `stringr` are declared for tests and optional study helpers.
 

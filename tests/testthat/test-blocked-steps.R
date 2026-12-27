@@ -207,11 +207,38 @@ test_that("format_partial_replication_message() prefers missing-engine phrasing"
     format_partial_replication_message(incomplete_n = 3L),
     "Only partial replication currently available (3 outputs marked incomplete)"
   )
+  expect_null(format_partial_replication_message(audit_failed = 0L))
   expect_identical(
-    format_partial_replication_message(audit_timed_out = 2L),
-    "Only partial replication currently available (some audit runs timed out)"
+    format_partial_replication_message(audit_failed = 2L),
+    "Only partial replication currently available (some audit runs failed or are incomplete)"
   )
   expect_null(format_partial_replication_message())
+})
+
+test_that("study_partial_replication_notice() ignores audit timeouts for partial gating", {
+  meta <- list(
+    steps = list(list(id = "tab_1", type = "table", code = "code/tab_1.do"))
+  )
+  local_mocked_bindings(
+    study_registry_audit_results = function(doi, registry_root = NULL) {
+      list(
+        available = TRUE,
+        not_in_audit = FALSE,
+        failed = 4L,
+        timed_out = 4L
+      )
+    },
+    .package = "replicateEverything"
+  )
+  notice <- study_partial_replication_notice(
+    meta,
+    doi = "10.0000/timeout.only",
+    include_registry_audit = TRUE
+  )
+  expect_false(notice$partial)
+  expect_null(notice$message)
+  expect_identical(notice$audit_timed_out, 4L)
+  expect_identical(notice$audit_failed, 4L)
 })
 
 test_that("study_partial_replication_notice() is driven by yaml incomplete steps", {

@@ -1,8 +1,8 @@
 # Collect step entries from parsed metadata
 
-Registry stubs omit `steps:`. For package-backed stubs, load steps from
-the installed study package. Otherwise require a non-empty `steps:`
-block.
+Registry stubs omit `steps:`. Load steps from the study
+`replication.yml` (or `inst/replication.yml`). Require a non-empty
+`steps:` block.
 
 ## Usage
 

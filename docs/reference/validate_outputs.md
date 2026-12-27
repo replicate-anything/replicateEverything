@@ -1,8 +1,7 @@
 # Validate precomputed outputs
 
 Maintainer helper: checks that declared table and figure outputs exist
-on disk (folder-backed studies: study repo `outputs/`; package-backed:
-installed package report outputs). Does not run live replications.
+on disk under the study repo `outputs/`. Does not run live replications.
 
 ## Usage
 

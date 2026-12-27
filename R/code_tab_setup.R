@@ -255,9 +255,7 @@ code_setup_repo_slug <- function(meta, ctx = NULL) {
     ctx <- list()
   }
   kind <- replication_kind(meta, ctx)
-  slug <- if (identical(kind, "package")) {
-    package_repo_slug(meta, ctx)
-  } else if (identical(kind, "folder")) {
+  slug <- if (identical(kind, "folder")) {
     study_repo_slug(meta, ctx)
   } else {
     as.character(meta$repo %|na|% meta$paper$study_repo %|na|% ctx$materials_repo %|na|% "")

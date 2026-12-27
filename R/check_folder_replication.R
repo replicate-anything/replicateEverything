@@ -179,13 +179,18 @@ check_folder_replication <- function(
       check_result(paste0("replication_", rid, "_meta"), TRUE, rep$code)
     )
 
-    code_path <- file.path(study_root, as.character(rep$code[[1]]))
+    code_rel <- as.character(rep$code[[1]])
+    code_path <- tryCatch(
+      confine_study_rel_path(code_rel, study_root),
+      error = function(e) NA_character_
+    )
+    code_ok <- !is.na(code_path) && file.exists(code_path)
     checks <- bind_check_results(
       checks,
       check_result(
         paste0("code_", rid),
-        file.exists(code_path),
-        if (file.exists(code_path)) {
+        code_ok,
+        if (isTRUE(code_ok)) {
           code_path
         } else {
           paste0(

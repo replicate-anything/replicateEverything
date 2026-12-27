@@ -1,6 +1,6 @@
-# Resolve a study repository root (folder-backed or package-backed)
+# Resolve a study repository root
 
-Resolve a study repository root (folder-backed or package-backed)
+Resolve a study repository root
 
 ## Usage
 

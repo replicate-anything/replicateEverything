@@ -93,38 +93,6 @@ list_replications <- function(
     return(wrap(list()))
   }
 
-  if (is_package_replication(meta)) {
-    ctx <- paper_context(doi, repo = repo, folder = folder)
-    pkg_meta <- fetch_package_replication_yaml(meta, ctx)
-    if (!is.null(pkg_meta)) {
-      pkg_reps <- tryCatch(
-        filter_replication_entries(pkg_meta, include = include),
-        error = function(e) {
-          stop(
-            missing_replication_steps_message(
-              pkg_meta,
-              ctx,
-              normalize_error = e
-            ),
-            call. = FALSE
-          )
-        }
-      )
-      return(wrap(pkg_reps))
-    }
-    pkg <- as.character(meta$paper$package[[1]])
-    ensure_replication_package(pkg, meta = meta, ctx = ctx)
-    if (replication_package_usable(pkg)) {
-      pkg_meta <- tryCatch(
-        read_package_replication_meta(pkg),
-        error = function(e) NULL
-      )
-      if (!is.null(pkg_meta)) {
-        return(wrap(filter_replication_entries(pkg_meta, include = include)))
-      }
-    }
-    stop(missing_replication_steps_message(meta, ctx), call. = FALSE)
-  }
   if (is_folder_study_replication(meta)) {
     ctx <- paper_context(doi, repo = repo, folder = folder)
     study_meta <- fetch_folder_study_replication_yaml(meta, ctx)

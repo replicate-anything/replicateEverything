@@ -18,10 +18,7 @@ test_that("check_replication validates vaccine study structure", {
   skip_if_not(has_arts, "run build_study_outputs() in the study repo first")
 
   result <- check_replication(pkg_dir, full_replication = FALSE)
-  expect_true(
-    inherits(result, "folder_replication_check") ||
-      inherits(result, "package_replication_check")
-  )
+  expect_true(inherits(result, "folder_replication_check"))
   failed <- result$checks[!result$checks$passed, , drop = FALSE]
   if (nrow(failed) > 0) {
     msg <- paste0(failed$check, ": ", failed$message, collapse = "; ")
@@ -47,19 +44,18 @@ test_that("parse_github_slug rejects DOI-shaped strings", {
   expect_null(parse_github_slug("https://doi.org/10.1017/S0003055426101622"))
 })
 
-test_that("registry_stub_from_package_meta omits replications", {
+test_that("registry_stub_from_folder_meta omits steps", {
   meta <- list(
     paper = list(
       doi = "https://doi.org/10.1371/journal.pone.0278337",
       title = "Test",
-      package = "pkgtest",
-      package_repo = "org/pkgtest"
+      study_repo = "org/pkgtest"
     ),
     repo = "org/pkgtest",
-    steps = list(list(id = "fig_1"))
+    steps = list(list(id = "fig_1", code = "R/fig_1.R"))
   )
-  stub <- registry_stub_from_package_meta(meta, package_folder = "pkgtest")
+  stub <- registry_stub_from_folder_meta(meta, study_folder = "pkgtest")
   expect_null(stub$steps)
   expect_null(stub$replications)
-  expect_equal(stub$paper$package, "pkgtest")
+  expect_equal(stub$paper$materials, "folder")
 })

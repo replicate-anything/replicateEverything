@@ -1,6 +1,9 @@
-test_that("replication_kind classifies package and folder studies", {
-  pkg_meta <- list(paper = list(package = "rep1371journalpone0278337"))
-  expect_equal(replicateEverything:::replication_kind(pkg_meta), "package")
+test_that("replication_kind never returns a package execution mode", {
+  pkg_meta <- list(
+    paper = list(package = "rep1371journalpone0278337", materials = "folder"),
+    repo = "replicate-anything/rep-10.1371-journal.pone.0278337"
+  )
+  expect_equal(replicateEverything:::replication_kind(pkg_meta), "folder")
 
   folder_meta <- list(
     paper = list(materials = "folder", study_repo = "org/repo"),
@@ -35,13 +38,13 @@ test_that("study_output_dir resolves folder studies with explicit study_path", {
   )
 
   pkg_meta <- list(paper = list(package = "__not_installed_pkg__"))
-  expect_null(replicateEverything:::study_artifact_dir(pkg_meta, NULL, installed = TRUE))
+  expect_false(identical(replicateEverything:::replication_kind(pkg_meta), "package"))
 })
 
 test_that("probe_study_engine_dependencies reads paper.dependencies", {
   meta <- list(
     paper = list(dependencies = c("stats")),
-    steps = list(list(id = "tab_1", engine = "r", type = "table"))
+    steps = list(list(id = "tab_1", engine = "r", type = "table", code = "code/tab_1.R"))
   )
   probe <- replicateEverything:::probe_study_engine_dependencies(meta)
   expect_true(isTRUE(probe$dependencies$r$ok))
@@ -53,7 +56,7 @@ test_that("study_system_compatibility probes CRAN deps for package stub meta", {
       package = "__not_installed_pkg__",
       dependencies = c("stats")
     ),
-    steps = list(list(id = "tab_1", engine = "r", type = "table"))
+    steps = list(list(id = "tab_1", engine = "r", type = "table", code = "code/tab_1.R"))
   )
   probe <- replicateEverything:::probe_study_engine_dependencies(meta)
   expect_true(isTRUE(probe$dependencies$r$ok))

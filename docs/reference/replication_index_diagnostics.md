@@ -1,10 +1,8 @@
 # Report where the replication index was sought (for debugging Shiny)
 
-When a package-backed study lists no tables/figures, this shows which
+When a study lists no tables/figures, this shows which
 `replication.yml` URLs were checked. The study index should come from
-the package repo (e.g.
-`replicate-anything/rep-10.1371-journal.pone.0278337`), not only the
-registry stub under `studies/<folder>.yml`.
+the study repo, not only the registry stub under `studies/<folder>.yml`.
 
 ## Usage
 

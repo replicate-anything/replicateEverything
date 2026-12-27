@@ -14,15 +14,15 @@ study_artifact_dir(meta, ctx = NULL, installed = TRUE, package = NULL)
 
 \item{ctx}{Paper context.}
 
-\item{installed}{When \code{TRUE}, prefer the installed package path.}
+\item{installed}{Ignored; retained for call-site compatibility.}
 
-\item{package}{Optional package name (package-backed studies).}
+\item{package}{Ignored; retained for call-site compatibility.}
 }
 \value{
 Normalized directory path or \code{NULL}.
 }
 \description{
-Folder-backed studies use \code{outputs/}. Package-backed studies use
-\code{inst/report/outputs/}.
+Canonical directory is \code{outputs/} under the study root. YAML may
+remap individual step outputs; this helper reports the study-level default.
 }
 \keyword{internal}

@@ -62,7 +62,7 @@ resolve_study_repo_local_root <- function(repo_slug) {
   roots <- roots[nzchar(roots) & dir.exists(roots)]
   for (monorepo in roots) {
     candidate <- file.path(monorepo, folder)
-    if (dir.exists(candidate) && file.exists(file.path(candidate, "replication.yml"))) {
+    if (dir.exists(candidate) && study_has_replication_yaml(candidate)) {
       return(normalizePath(candidate, winslash = "/", mustWork = FALSE))
     }
   }

@@ -20,6 +20,8 @@ artifact_display_missing <- function(x) {
 #' @param install_deps Logical. Passed to \code{format_for_display()}.
 #' @param repo Optional repository slug.
 #' @param folder Optional registry folder name.
+#' @param passive When \code{TRUE}, never call study formatters or source study
+#'   scripts. Artifact Display uses this path.
 #' @return Display-ready value (HTML string, ggplot, path, etc.) or an error.
 #' @keywords internal
 resolve_display_value <- function(
@@ -29,7 +31,8 @@ resolve_display_value <- function(
   language = NULL,
   install_deps = FALSE,
   repo = NULL,
-  folder = NULL
+  folder = NULL,
+  passive = FALSE
 ) {
   if (inherits(result, "error")) {
     return(result)
@@ -41,9 +44,6 @@ resolve_display_value <- function(
       return(sanitize_display_html(disp))
     }
     return(disp)
-  }
-  if (is.list(result) && !is.data.frame(result) && identical(result$source, "package")) {
-    return(replication_object(result))
   }
   # A saved figure or table file is the display. Do not call format_*.
   if (is.character(result) && length(result) >= 1L) {
@@ -68,6 +68,10 @@ resolve_display_value <- function(
     result
   }
   if (artifact_display_missing(analysis)) {
+    return(NULL)
+  }
+
+  if (isTRUE(passive)) {
     return(NULL)
   }
 
@@ -230,9 +234,8 @@ run_live_display <- function(
 
 #' Render one Live Run via prepare/execute (given = parents)
 #'
-#' Package-backed studies still use [render_for_display()]. Folder studies use
-#' [prepare_study_run()] + [execute_study_plan()] so parent readiness is
-#' asserted and ancestors are not rebuilt.
+#' Studies use [prepare_study_run()] + [execute_study_plan()] so parent
+#' readiness is asserted and ancestors are not rebuilt.
 #'
 #' @keywords internal
 render_live_replication_for_display <- function(
@@ -250,17 +253,6 @@ render_live_replication_for_display <- function(
   }
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   stop_if_step_blocked(meta, what)
-  if (is_package_replication(meta)) {
-    return(render_for_display(
-      doi,
-      what,
-      language = language,
-      install_deps = install_deps,
-      repo = repo,
-      folder = folder,
-      force = TRUE
-    ))
-  }
 
   prepared <- prepare_study_run(
     doi,
@@ -329,7 +321,8 @@ resolve_replication_display <- function(
     language = language,
     install_deps = identical(source, "live"),
     repo = repo,
-    folder = folder
+    folder = folder,
+    passive = identical(source, "artifact")
   )
   if (inherits(value, "error")) {
     return(list(ok = FALSE, error = value))

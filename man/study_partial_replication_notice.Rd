@@ -28,7 +28,8 @@ List with \code{partial}, \code{message}, \code{required_engines},
 \description{
 Driven by step \code{incomplete:} / \code{requires_engine:} /
 \code{blocked_reason:} fields, optionally enriched with the latest registry
-\code{audit_latest.rds} failures and timeouts. Used by Shiny for a one-shot
-notice when a study is selected.
+\code{audit_latest.rds} failures (timed-out runs are excluded from the
+partial notice). Used by Shiny for a one-shot notice when a study is
+selected.
 }
 \keyword{internal}

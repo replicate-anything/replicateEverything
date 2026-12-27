@@ -61,6 +61,7 @@ normalize_step_entry <- function(step) {
   out$id <- id
   out$type <- type
   out$parents <- as.list(parents)
+  assert_step_code_is_file(out)
   out
 }
 

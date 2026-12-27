@@ -33,7 +33,7 @@ Invisibly \code{TRUE} on success.
 Maintainer setup only. Installs declared R packages (CRAN strings, or maps
 with explicit \code{github:}/\code{url:}), Python pip packages, and runs
 study Stata install scripts (\code{install_stata_deps.do}) once. Works for
-\strong{folder-backed} and \strong{package-backed} registry studies.
+YAML-backed registry studies.
 Does \strong{not} build display outputs -- use \code{\link[=build_study_outputs]{build_study_outputs()}} for that.
 }
 \details{

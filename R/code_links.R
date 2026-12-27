@@ -1154,8 +1154,9 @@ read_replication_source_code <- function(doi, what, language = NULL, repo = NULL
 #' @keywords internal
 study_code_reader <- function(ctx, meta) {
   function(path) {
+    path <- assert_remote_rel_path(path)
     if (!is.null(ctx$local_root)) {
-      local_code <- file.path(ctx$local_root, path)
+      local_code <- confine_study_rel_path(path, ctx$local_root, ctx)
       if (file.exists(local_code)) {
         return(readLines(local_code, warn = FALSE, encoding = "UTF-8"))
       }
@@ -1176,7 +1177,7 @@ study_code_reader <- function(ctx, meta) {
     if (is.null(ctx$local_root) && !is.null(meta)) {
       study_root <- ensure_study_folder_local(meta, ctx)
       if (!is.null(study_root)) {
-        local_code <- file.path(study_root, path)
+        local_code <- confine_study_rel_path(path, study_root, ctx)
         if (file.exists(local_code)) {
           return(readLines(local_code, warn = FALSE, encoding = "UTF-8"))
         }
@@ -1196,7 +1197,7 @@ resolve_study_code_root <- function(doi, repo = NULL, folder = NULL) {
       return(NULL)
     }
     root <- normalizePath(root, winslash = "/", mustWork = FALSE)
-    if (!file.exists(file.path(root, "replication.yml"))) {
+    if (!study_has_replication_yaml(root)) {
       return(NULL)
     }
     root

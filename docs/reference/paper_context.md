@@ -1,9 +1,8 @@
 # Build base URLs and paths for a paper in the registry
 
 Registry stubs live as `studies/<folder>.yml` files. For folder-backed
-external studies, materials live at the study repo root. For
-package-backed studies, the registry stub path is still exposed but
-materials are resolved via the study package API.
+external studies, materials live at the study repo root. YAML at
+`replication.yml` or `inst/replication.yml` is the execution contract.
 
 ## Usage
 

@@ -59,10 +59,6 @@ Authors do not need an interactive \code{sys.nframe()} footer. Use
 load \eqn{\rightarrow}{->} make \eqn{\rightarrow}{->} format expression so
 \code{eval(parse(text = ...))} can produce the object (working directory =
 study root).
-
-For package-backed studies, reads \code{inst/replication_code/*.R} from the
-study package GitHub repo when the package is not installed (same idea as
-reading \code{code/*.R} from the registry repo).
 }
 \examples{
 \dontrun{
