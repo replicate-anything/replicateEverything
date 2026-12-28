@@ -14,10 +14,10 @@
 ## Key features
 
 - **Discovery** — search the registry, look up papers by DOI, and inspect available replications
-- **Study pipeline** — `replication.yml` declares a `steps:` graph (`parents:` / `outputs:`). Yaml sets execution order. The package does not infer that order from the file tree.
+- **A DAG, not a file list** — `replication.yml` declares a `steps:` graph (`parents:` / `outputs:`); yaml is the sole authority for execution order, nothing is inferred
 - **One-line replication** — run a single figure or table, or reproduce an entire paper with `run_replication(doi, "everything")`
 - **Registry-backed materials** — fetch data and code from GitHub without manual downloads
-- **Study repositories** — each study has `replication.yml` at the root. Default folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a file lives elsewhere, the yaml gives its path.
+- **Study repositories** — root `replication.yml` maps the DAG; canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`; yaml names any remapped path
 - **Artifacts** — load, validate, and save precomputed outputs (PNG, HTML, RDS) for fast display
 - **Display pipeline** — optional `format_*` steps turn analysis objects into HTML tables and ggplot figures
 - **Shiny demo** — [live app](https://shiny.wzb.eu/replicate/); `run_shiny_app()` locally; public `save_local_shiny()` deploys display-only unless Live Run is opted in
@@ -68,7 +68,7 @@ For a tour of every main function, see [Meet the functions](https://replicate-an
 
 ## How it works
 
-The [registry](https://github.com/replicate-anything/registry) indexes studies via lightweight stub files in `studies/<folder>.yml`. Each study repo keeps code, data, and display outputs. `replicateEverything` reads the stub, loads the full `replication.yml` from the study repo, and runs the registered scripts. Default folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a study uses another layout, yaml names the paths. The package reads those paths and does not scan the rest of the tree.
+The [registry](https://github.com/replicate-anything/registry) indexes studies via lightweight stub files in `studies/<folder>.yml`. Each study repo keeps code, data, and display outputs. `replicateEverything` reads the stub, loads the full `replication.yml` from the study repo, and runs the registered scripts. Canonical locations are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a study uses another layout, yaml names the paths.
 
 ```
 Registry                         Study repo
@@ -90,7 +90,7 @@ studies/
   10.1371_journal.pone.0278337.yml
 ```
 
-Study repositories use this default layout:
+Study repositories follow this canonical default:
 
 ```
 replication.yml
@@ -101,16 +101,16 @@ truth/
 tests/
 ```
 
-When a path differs, `replication.yml` names it. The package uses the default location. If yaml names another path, the package uses that path. It does not scan the rest of the tree.
+When a path differs, `replication.yml` names it. The package uses the default, else the yaml pointer.
 
 The `<folder>` name comes from the registry `index.csv` (for example `10.1177_00491241211036161` or `10.1017S0003055403000534`).
 
 ### Example `replication.yml`
 
-`replication.yml` is a **DAG**. Each entry is a node with `id`, `type`,
-`code`, its data or inputs, its `outputs`, and (for anything downstream of
-another step) `parents`. Yaml sets what runs and in what order. The package
-does not infer the pipeline from the file tree.
+`replication.yml` is a **DAG**: each entry is a node with `id`, `type`,
+`code`, its data/inputs, its `outputs`, and (for anything downstream of
+another step) `parents`. Yaml is the sole authority for what runs and in
+what order — nothing about the pipeline is inferred or guessed.
 
 ```yaml
 paper:
@@ -197,9 +197,9 @@ yaml `data:` / `inputs:`, calls `make_*`, and applies `format_*` when requested.
 `get_code(doi, what, mode = "run")` (appends the yaml-implied call) or prefer
 `run_replication(doi, what)` directly.
 
-## Study repositories
+## Folder-backed replications
 
-A study is a Git repository with `replication.yml` at the root. Default folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. The registry keeps a stub in `studies/<folder>.yml`:
+Studies maintained as a **simple Git repository** (canonical `code/`, `data/`, `outputs/`, `truth/`, `tests/`) can be linked from the registry. Keep a stub in `studies/<folder>.yml` only:
 
 ```yaml
 paper:
@@ -244,7 +244,7 @@ See `vignette("folder-replication-checklist", package = "replicateEverything")` 
 
 ## Remapped study layouts
 
-Keep `replication.yml` at the study root. If code is not in `code/`, data are not in `data/`, or products are not in `outputs/`, yaml must name those paths (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). For example, [rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337) keeps analysis files in `R/` and points yaml at `R/` and `data/*.rda`.
+Keep root `replication.yml`. If code is not in `code/`, data not in `data/`, or products not in `outputs/`, yaml must name those paths (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). Example: [rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337) keeps analysis files in `R/` and points yaml at `R/…` and `data/*.rda`.
 
 Validate and register with the same APIs as any other study:
 

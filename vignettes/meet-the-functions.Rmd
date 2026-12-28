@@ -16,7 +16,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 Start with the overview: `vignette("why-replicateEverything", package = "replicateEverything")`.
 
-This vignette walks through the main exported functions on each side. For the contributor checklist see the folder replication article. For Stata-specific behavior see *Stata replications*.
+This vignette walks through the main exported functions on each side. For the contributor checklist see the folder replication article; for Stata-specific behaviour see *Stata replications*.
 
 ```{r setup}
 library(replicateEverything)
@@ -206,7 +206,7 @@ Build display outputs with [build_study_outputs()]. Full details: `vignette("mai
 
 ### Study repos (contributor)
 
-Each study has a `replication.yml` at the study root. Default folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a file lives elsewhere, the yaml gives its path. The package reads those paths and does not scan the rest of the tree. See `vignette("folder-replication-checklist")`.
+A study is a repo whose root `replication.yml` is the contract. Canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a file is not at the default, yaml names the path. See `vignette("folder-replication-checklist")`.
 
 [build_study_outputs()] runs every replication and writes display files under `outputs/` plus `outputs/manifest.json`.
 
@@ -223,7 +223,8 @@ check_and_bake_study(".", build_artifacts = TRUE)
 check_and_bake_study(".", build_artifacts = FALSE, full_replication = FALSE)
 ```
 
-Before running the full checklist, a manual smoke check with `"local"` confirms that the study resolves and runs. No registry is required:
+Before running the full checklist, a manual smoke check with `"local"` is a
+fast way to confirm the study resolves and runs — no registry required:
 
 ```{r, eval = FALSE}
 list_replications("local")
@@ -262,10 +263,10 @@ validate_outputs(doi = "everywhere", what = "everything")
 
 ### Remapped layouts (contributor)
 
-A study may keep code in `R/` or another folder. An example is the vaccine-solidarity repository [rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337). Yaml must name those paths (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). A remapped layout uses the same checklist.
+A study may keep code in `R/` or another folder (for example the PLOS ONE vaccine-solidarity repo). Yaml must name those paths (`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). There is one contributor path — remapped layouts are yaml mapping, not a second checklist.
 Validate with [check_and_bake_study()], then a maintainer registers with
 `register_study()`. Do not ship `run_replication()`, `list_replications()`,
-`load_artifact()`, or `get_code()` in the study. Those functions live only in
+`load_artifact()`, or `get_code()` in the study — those verbs live only in
 **replicateEverything**.
 
 ```{r}
