@@ -13,8 +13,8 @@ sanitize_display_html(html)
 Sanitized HTML.
 }
 \description{
-Keeps table markup used by esttab / modelsummary. Removes scripts,
-iframes, event handlers, and javascript: URLs so Display cannot inject
-active content into the Shiny origin.
+Normalizes esttab / modelsummary tables, then walks the markup with an
+allowlist parser. Scripts, event handlers, and javascript: URLs are
+dropped so Display cannot inject active content into the Shiny origin.
 }
 \keyword{internal}

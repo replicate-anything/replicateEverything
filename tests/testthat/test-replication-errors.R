@@ -151,6 +151,12 @@ test_that("get_artifact_path returns NULL when replication entry lookup fails", 
 
 test_that("infer_folder_study_stub finds study repo from rep slug", {
   skip_on_cran()
+  skip_if_offline()
+  url <- paste0(
+    "https://raw.githubusercontent.com/",
+    "replicate-anything/rep-10.1017-s0003055426101749/main/replication.yml"
+  )
+  skip_if(is.null(read_yaml_url(url)), "could not reach GitHub")
   stub <- infer_folder_study_stub("10.1017/S0003055426101749")
   expect_false(is.null(stub))
   expect_equal(

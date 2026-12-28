@@ -2,7 +2,7 @@
 % Please edit documentation in R/folder_replication.R
 \name{with_replicate_study_root}
 \alias{with_replicate_study_root}
-\title{Run an expression with \code{REPLICATE_STUDY_ROOT} set for folder studies}
+\title{Run an expression with the study root as cwd and \code{REPLICATE_STUDY_ROOT}}
 \usage{
 with_replicate_study_root(study_root, expr)
 }
@@ -15,6 +15,8 @@ with_replicate_study_root(study_root, expr)
 Value of \code{expr}.
 }
 \description{
-Run an expression with \code{REPLICATE_STUDY_ROOT} set for folder studies
+Study scripts commonly write relative paths such as \code{outputs/tab_1.html}.
+Those writes must land in the study repository, not in the caller working
+directory. The previous working directory is restored on exit.
 }
 \keyword{internal}

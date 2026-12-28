@@ -121,7 +121,19 @@ test_that("list_replications lists PLOS ONE figures without installing a study p
       list_once()
     )
   } else {
-    list_once()
+    # Isolated package checks have no sibling study or registry checkout.
+    # List the public YAML already fetched above so listing does not depend
+    # on a second registry-stub round trip.
+    study_dir <- tempfile("plos-listing-")
+    dir.create(study_dir)
+    on.exit(unlink(study_dir, recursive = TRUE), add = TRUE)
+    yaml::write_yaml(loaded$meta, file.path(study_dir, "replication.yml"))
+    withr::with_dir(study_dir, {
+      reps <- list_replications("local")
+      types <- vapply(reps, function(x) as.character(x$type %|na|% ""), character(1))
+      expect_true(any(types == "figure"))
+      expect_true(any(types == "table"))
+    })
   }
 })
 
