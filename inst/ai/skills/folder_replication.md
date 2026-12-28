@@ -77,7 +77,7 @@ registry/studies/<folder>.yml   # lightweight stub (DOI, title, study_repo link)
 Copy and track progress:
 
 **Every study repo must declare `maintainer:` (name + email) and should declare
-`collections:` (APSR, PED, World Bank, IPI, AER, …) in root `replication.yml`.**
+`collections:` (APSR, PED, World Bank, IPI, M, rE, AER, …) in root `replication.yml`.**
 These fields copy into the registry stub and `index.csv` (via [refresh_registry()] /
 [register_study()]) for the Studies tab filter and maintainer link.
 
@@ -465,7 +465,7 @@ maintainer:
   email: maintainer@example.org
 
 collections:
-  - IPI
+  - M
 
 languages:
   - r

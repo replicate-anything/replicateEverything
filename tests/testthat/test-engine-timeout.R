@@ -19,6 +19,9 @@ test_that("R timeout helper stops a sleeping expression", {
     with_r_run_timeout(Sys.sleep(5), timeout = 1),
     "did not finish within"
   )
+  # The elapsed cap must be cleared before the timeout error is thrown,
+  # otherwise later traceback / error handling can itself hit the limit.
+  expect_silent(Sys.sleep(0.01))
 })
 
 test_that("R timeout helper stops a busy loop", {

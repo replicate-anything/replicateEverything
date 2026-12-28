@@ -3218,6 +3218,10 @@ collection_tag_abbrev <- function(collection) {
     "Political Economy of Development" = "PED",
     "World Bank" = "WB",
     "IPI" = "IPI",
+    "M" = "M",
+    "Macartan Humphreys" = "M",
+    "rE" = "rE",
+    "replicateEverything" = "rE",
     {
       abbr <- toupper(gsub("[^A-Za-z]", "", collection))
       if (nzchar(abbr)) {
@@ -3237,6 +3241,8 @@ collection_tag_class <- function(collection) {
     "PED" = "collection-tag-ped",
     "WB" = "collection-tag-wb",
     "IPI" = "collection-tag-ipi",
+    "M" = "collection-tag-m",
+    "rE" = "collection-tag-re",
     "collection-tag-other"
   )
 }
@@ -3264,7 +3270,7 @@ collections_column_ui <- function(collections, max_tags = 3L) {
 
 collections_legend_ui <- function() {
   tags$div(
-    class = "collections-legend text-muted small mt-3",
+    class = "collections-legend text-muted small mb-2",
     tags$span(class = "collections-legend-label", "Collections: "),
     tags$span(class = "collection-tag collection-tag-apsr", title = "APSR", "APSR"),
     " American Political Science Review · ",
@@ -3273,7 +3279,11 @@ collections_legend_ui <- function() {
     tags$span(class = "collection-tag collection-tag-wb", title = "World Bank", "WB"),
     " World Bank · ",
     tags$span(class = "collection-tag collection-tag-ipi", title = "IPI", "IPI"),
-    " IPI studies"
+    " IPI studies · ",
+    tags$span(class = "collection-tag collection-tag-m", title = "Macartan Humphreys", "M"),
+    " Macartan Humphreys · ",
+    tags$span(class = "collection-tag collection-tag-re", title = "replicateEverything", "rE"),
+    " replicateEverything"
   )
 }
 
@@ -3287,7 +3297,7 @@ studies_symbols_legend_ui <- function() {
     )
   }
   tags$div(
-    class = "studies-symbols-legend text-muted small mt-2",
+    class = "studies-symbols-legend text-muted small mt-1 mb-2",
     tags$div(
       class = "studies-legend-row",
       tags$span(class = "collections-legend-label", "Notes: "),
@@ -3924,7 +3934,7 @@ contribute_template_yaml_text <- function() {
     "  email: macartan.humphreys@wzb.eu\n",
     "\n",
     "collections:\n",
-    "  - IPI\n",
+    "  - rE\n",
     "\n",
     "repo: replicate-anything/rep-template\n",
     "\n",
@@ -5641,7 +5651,7 @@ contribute_tab_ui <- function() {
     "  name: Jane Maintainer\n",
     "  email: maintainer@example.org\n",
     "collections:\n",
-    "  - IPI\n",
+    "  - M\n",
     "languages:\n",
     "  - r"
   )
@@ -5804,6 +5814,10 @@ contribute_tab_ui <- function() {
           code("World Bank"),
           ", ",
           code("IPI"),
+          ", ",
+          code("M"),
+          ", ",
+          code("rE"),
           ") so readers can filter the registry."
         ),
         tags$li(
@@ -7554,6 +7568,8 @@ ui <- tagList(
     .collection-tag-ped { background: #198754; }
     .collection-tag-wb { background: #0dcaf0; color: #084298; }
     .collection-tag-ipi { background: #6f42c1; }
+    .collection-tag-m { background: #b45309; }
+    .collection-tag-re { background: #0f766e; }
     .collection-tag-other { background: #6c757d; }
     .collection-tag-more { background: #e9ecef; color: #495057; }
     .collections-legend .collection-tag { cursor: default; }
@@ -7636,36 +7652,46 @@ ui <- tagList(
       display: none;
     }
     @media (max-width: 768px) {
+      .study-list-header,
+      .study-citation {
+        min-width: 0;
+      }
       .study-list-header {
         display: none;
       }
       .study-citation {
         display: flex;
         flex-direction: column;
-        gap: 0.55rem;
+        gap: 0.35rem;
         padding: 0.75rem 0;
       }
       .study-citation-meta {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.45rem 0.75rem;
-        align-items: start;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem 0.55rem;
       }
       .study-citation-meta > div {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.2rem;
+        position: relative;
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.15rem;
         text-align: left;
-        white-space: normal;
+        white-space: nowrap;
       }
       .study-citation-meta-label {
-        display: block;
-        font-size: 0.68rem;
-        font-weight: 600;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-        color: #6c757d;
+        display: inline;
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
       }
       .study-engine-col,
       .study-notes-col,
@@ -7675,9 +7701,17 @@ ui <- tagList(
       .study-repo-col,
       .study-source-col {
         justify-content: flex-start;
+        text-align: left;
       }
-      .study-run-col {
-        grid-column: 1 / -1;
+      .study-source-col .source-repo-badge {
+        margin: 0;
+      }
+      .study-notes-col {
+        min-height: 0;
+      }
+      .study-citation-meta > div:has(> .text-muted):not(.study-run-col),
+      .study-notes-col:has(> .study-notes-icons:empty) {
+        display: none;
       }
     }
     .contribute-step-title {
@@ -8876,12 +8910,12 @@ server <- function(input, output, session) {
           class = "study-citation-meta",
           tags$div(
             class = "study-collections-col",
-            tags$span(class = "study-citation-meta-label", "Collection"),
+            tags$span(class = "study-citation-meta-label visually-hidden", "Collection"),
             collections_column_ui(collections)
           ),
           tags$div(
             class = "study-source-col",
-            tags$span(class = "study-citation-meta-label", "Source"),
+            tags$span(class = "study-citation-meta-label visually-hidden", "Source"),
             source_repository_column_ui(
               rec$source_repository %|na|% "",
               kind = rec$source_repository_kind %|na|% NULL,
@@ -8891,12 +8925,12 @@ server <- function(input, output, session) {
           ),
           tags$div(
             class = "study-repo-col",
-            tags$span(class = "study-citation-meta-label", "Repo"),
+            tags$span(class = "study-citation-meta-label visually-hidden", "Repo"),
             repo_link_display(as.character(rec$study_url %|na|% ""))
           ),
           tags$div(
             class = "study-engine-col",
-            tags$span(class = "study-citation-meta-label", "Languages"),
+            tags$span(class = "study-citation-meta-label visually-hidden", "Languages"),
             study_languages_icons_display(
               engines$r,
               engines$stata,
@@ -8906,7 +8940,7 @@ server <- function(input, output, session) {
           ),
           tags$div(
             class = "study-notes-col",
-            tags$span(class = "study-citation-meta-label", "Notes"),
+            tags$span(class = "study-citation-meta-label visually-hidden", "Notes"),
             study_notes_icons_display(
               has_data_gap = isTRUE(gaps$data_unavailable),
               has_engine_gap = isTRUE(gaps$missing_engine),
@@ -8915,7 +8949,7 @@ server <- function(input, output, session) {
           ),
           tags$div(
             class = "study-link-col",
-            tags$span(class = "study-citation-meta-label", "Link"),
+            tags$span(class = "study-citation-meta-label visually-hidden", "Link"),
             # Same handler as Go; href kept for right-click copy of the public URL.
             study_go_link_ui(
               study_key,
@@ -8927,7 +8961,7 @@ server <- function(input, output, session) {
           ),
           tags$div(
             class = "study-run-col",
-            tags$span(class = "study-citation-meta-label", "Go"),
+            tags$span(class = "study-citation-meta-label visually-hidden", "Go"),
             actionButton(
               paste0("study_", i),
               "Go",
@@ -8940,6 +8974,8 @@ server <- function(input, output, session) {
     })
 
     tagList(
+      collections_legend_ui(),
+      studies_symbols_legend_ui(),
       tags$div(
         class = "study-list-header",
         tags$div("Study"),
@@ -8951,9 +8987,7 @@ server <- function(input, output, session) {
         tags$div(class = "study-link-col", "Link"),
         tags$div(class = "study-run-col", "Go")
       ),
-      rows,
-      collections_legend_ui(),
-      studies_symbols_legend_ui()
+      rows
     )
   })
 
