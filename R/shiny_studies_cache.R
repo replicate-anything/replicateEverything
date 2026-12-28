@@ -506,12 +506,26 @@ shiny_studies_bake_ui <- function(studies) {
   cols <- sort(cols[nzchar(cols) & !is.na(cols)])
   collection_choices <- c(
     list(list(value = SHINY_STUDIES_ALL_COLLECTION, label = "All studies")),
-    lapply(cols, function(c) list(value = c, label = c))
+    lapply(cols, function(c) list(value = c, label = shiny_studies_collection_label(c)))
   )
 
   list(
     select_choices = select_choices,
     collection_choices = collection_choices
+  )
+}
+
+#' Display label for a Studies collection filter value
+#' @param collection Collection tag stored on the study.
+#' @return Character label for the dropdown.
+#' @keywords internal
+shiny_studies_collection_label <- function(collection) {
+  collection <- trimws(as.character(collection[[1]] %|na|% collection %|na|% ""))
+  switch(
+    collection,
+    "M" = "Macartan Humphreys papers",
+    "Macartan Humphreys" = "Macartan Humphreys papers",
+    collection
   )
 }
 
@@ -558,11 +572,18 @@ shiny_studies_select_choices <- function(cache) {
 shiny_studies_collection_choices <- function(cache) {
   ui <- cache$ui %|na|% NULL
   baked <- shiny_studies_named_choices(ui$collection_choices %|na|% list())
-  if (length(baked)) {
+  if (!length(baked)) {
+    studies <- studies_table_data(cache)
+    baked <- shiny_studies_named_choices(shiny_studies_bake_ui(studies)$collection_choices)
+  }
+  if (!length(baked)) {
     return(baked)
   }
-  studies <- studies_table_data(cache)
-  shiny_studies_named_choices(shiny_studies_bake_ui(studies)$collection_choices)
+  vals <- unname(baked)
+  labs <- vapply(vals, shiny_studies_collection_label, character(1))
+  keep_original <- vals %in% c(SHINY_STUDIES_ALL_COLLECTION, "__local__")
+  labs[keep_original] <- names(baked)[keep_original]
+  stats::setNames(vals, labs)
 }
 
 #' Gap notes from stub summary fields (if present)

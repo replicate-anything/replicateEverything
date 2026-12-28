@@ -4,12 +4,28 @@ is_author_middle_initial <- function(part) {
   grepl("^[A-Za-z]\\.?$", part)
 }
 
+#' Whether a name is a BibTeX corporate / institutional author
+#' @keywords internal
+author_name_is_corporate <- function(name) {
+  grepl("^\\{.*\\}$", trimws(as.character(name %|na|% "")))
+}
+
+#' Drop BibTeX braces from a corporate author name
+#' @keywords internal
+strip_corporate_author_braces <- function(name) {
+  name <- trimws(as.character(name %|na|% ""))
+  if (author_name_is_corporate(name)) {
+    return(sub("^\\{(.*)\\}$", "\\1", name))
+  }
+  name
+}
+
 #' Whether a bibliography author string uses BibTeX `and` separators
 #' @keywords internal
 author_string_is_bibtex <- function(authors_str) {
   authors_str <- trimws(as.character(authors_str %|na|% ""))
   grepl("\\sand\\s", authors_str, ignore.case = TRUE) ||
-    grepl("^\\{.*\\}$", authors_str)
+    author_name_is_corporate(authors_str)
 }
 
 #' Split a bibliography author list
@@ -22,12 +38,11 @@ parse_author_names <- function(authors_str) {
   if (!nzchar(authors_str)) {
     return(character(0))
   }
-  if (grepl("^\\{.*\\}$", authors_str)) {
-    return(sub("^\\{(.*)\\}$", "\\1", authors_str))
+  if (author_name_is_corporate(authors_str)) {
+    return(authors_str)
   }
   if (grepl("\\sand\\s", authors_str, ignore.case = TRUE)) {
     parts <- trimws(unlist(strsplit(authors_str, "(?i)\\s+and\\s+", perl = TRUE)))
-    parts <- sub("^\\{(.*)\\}$", "\\1", parts)
     return(parts[nzchar(parts)])
   }
   parts <- trimws(strsplit(authors_str, ",\\s*")[[1]])
@@ -76,8 +91,8 @@ format_author_name <- function(name) {
   if (!nzchar(name)) {
     return("Unknown")
   }
-  if (grepl("^\\{.*\\}$", name)) {
-    return(sub("^\\{(.*)\\}$", "\\1", name))
+  if (author_name_is_corporate(name)) {
+    return(strip_corporate_author_braces(name))
   }
   if (author_name_has_comma_form(name)) {
     surname <- trimws(sub(",.*$", "", name))
@@ -132,8 +147,8 @@ first_author_surname <- function(name) {
   if (!nzchar(name)) {
     return("Unknown")
   }
-  if (grepl("^\\{.*\\}$", name)) {
-    return(sub("^\\{(.*)\\}$", "\\1", name))
+  if (author_name_is_corporate(name)) {
+    return(strip_corporate_author_braces(name))
   }
   if (author_name_has_comma_form(name)) {
     return(trimws(sub(",.*$", "", name)))
@@ -176,6 +191,9 @@ format_author_label <- function(authors_str) {
   if (length(authors) == 0L) {
     return("Unknown")
   }
+  if (length(authors) == 1L && author_name_is_corporate(authors[[1]])) {
+    return(strip_corporate_author_braces(authors[[1]]))
+  }
   if (length(authors) == 1L && !grepl(",", authors[[1]], fixed = TRUE)) {
     return(authors[[1]])
   }
@@ -217,7 +235,7 @@ author_name_to_bibtex <- function(name) {
   if (!nzchar(name)) {
     return("")
   }
-  if (grepl("^\\{.*\\}$", name)) {
+  if (author_name_is_corporate(name)) {
     return(name)
   }
   formatted <- format_author_name(name)
@@ -308,7 +326,7 @@ authors_to_bibtex <- function(authors) {
   if (!nzchar(raw)) {
     return("")
   }
-  if (grepl("^\\{.*\\}$", raw)) {
+  if (author_name_is_corporate(raw)) {
     return(raw)
   }
   if (author_string_is_bibtex(raw)) {
@@ -340,8 +358,8 @@ first_author_family <- function(authors) {
     return("")
   }
   lead <- parsed[[1]]
-  if (!grepl(",", lead, fixed = TRUE)) {
-    return(lead)
+  if (author_name_is_corporate(lead) || !grepl(",", lead, fixed = TRUE)) {
+    return(strip_corporate_author_braces(lead))
   }
   first_author_surname(lead)
 }

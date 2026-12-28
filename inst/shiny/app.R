@@ -3220,8 +3220,10 @@ collection_tag_abbrev <- function(collection) {
     "IPI" = "IPI",
     "M" = "M",
     "Macartan Humphreys" = "M",
+    "Macartan Humphreys papers" = "M",
     "rE" = "rE",
     "replicateEverything" = "rE",
+    "Alex Coppock's papers" = "ALEX",
     {
       abbr <- toupper(gsub("[^A-Za-z]", "", collection))
       if (nzchar(abbr)) {
@@ -3243,6 +3245,7 @@ collection_tag_class <- function(collection) {
     "IPI" = "collection-tag-ipi",
     "M" = "collection-tag-m",
     "rE" = "collection-tag-re",
+    "ALEX" = "collection-tag-alex",
     "collection-tag-other"
   )
 }
@@ -3258,7 +3261,7 @@ collections_column_ui <- function(collections, max_tags = 3L) {
       abbr <- collection_tag_abbrev(c)
       tags$span(
         class = paste("collection-tag", collection_tag_class(c)),
-        title = c,
+        title = collection_tag_title(c),
         abbr
       )
     }),
@@ -3268,23 +3271,60 @@ collections_column_ui <- function(collections, max_tags = 3L) {
   )
 }
 
-collections_legend_ui <- function() {
-  tags$div(
-    class = "collections-legend text-muted small mb-2",
-    tags$span(class = "collections-legend-label", "Collections: "),
-    tags$span(class = "collection-tag collection-tag-apsr", title = "APSR", "APSR"),
-    " American Political Science Review · ",
-    tags$span(class = "collection-tag collection-tag-ped", title = "PED", "PED"),
-    " Political economy of development · ",
-    tags$span(class = "collection-tag collection-tag-wb", title = "World Bank", "WB"),
-    " World Bank · ",
-    tags$span(class = "collection-tag collection-tag-ipi", title = "IPI", "IPI"),
-    " IPI studies · ",
-    tags$span(class = "collection-tag collection-tag-m", title = "Macartan Humphreys", "M"),
-    " Macartan Humphreys · ",
-    tags$span(class = "collection-tag collection-tag-re", title = "replicateEverything", "rE"),
-    " replicateEverything"
+collection_tag_title <- function(collection) {
+  switch(
+    trimws(collection),
+    "American Political Science Review" = "American Political Science Review",
+    "APSR" = "American Political Science Review",
+    "PED" = "Political economy of development",
+    "Political Economy of Development" = "Political economy of development",
+    "World Bank" = "World Bank",
+    "WB" = "World Bank",
+    "IPI" = "IPI studies",
+    "M" = "Macartan Humphreys papers",
+    "Macartan Humphreys" = "Macartan Humphreys papers",
+    "Macartan Humphreys papers" = "Macartan Humphreys papers",
+    "rE" = "replicateEverything",
+    "replicateEverything" = "replicateEverything",
+    "Alex Coppock's papers" = "Alex Coppock's papers",
+    "AER" = "American Economic Review",
+    collection
   )
+}
+
+collection_choice_label <- function(collection) {
+  mapped <- tryCatch(
+    replicate_fn("shiny_studies_collection_label", collection),
+    error = function(e) NULL
+  )
+  if (!is.null(mapped) && length(mapped) && nzchar(as.character(mapped[[1]]))) {
+    return(as.character(mapped[[1]]))
+  }
+  if (identical(trimws(collection), "M") ||
+      identical(trimws(collection), "Macartan Humphreys")) {
+    return("Macartan Humphreys papers")
+  }
+  collection
+}
+
+relabel_collection_choices <- function(choices) {
+  if (!length(choices)) {
+    return(choices)
+  }
+  vals <- unname(choices)
+  labs <- names(choices)
+  if (is.null(labs)) {
+    labs <- vals
+  }
+  labs <- vapply(seq_along(vals), function(i) {
+    val <- vals[[i]]
+    if (!nzchar(val) || identical(val, ALL_STUDIES_COLLECTION) ||
+        identical(val, LOCAL_STUDIES_COLLECTION)) {
+      return(labs[[i]])
+    }
+    collection_choice_label(val)
+  }, character(1))
+  stats::setNames(vals, labs)
 }
 
 #' Compact key for Studies table symbols (Notes, Languages, Repo, Link, Source)
@@ -3379,7 +3419,7 @@ registry_collection_choices <- function(index_df) {
     parse_index_collections(index_df[i, , drop = FALSE])
   })))
   cols <- sort(cols[nzchar(cols)])
-  c("All studies" = ALL_STUDIES_COLLECTION, setNames(cols, cols))
+  relabel_collection_choices(c("All studies" = ALL_STUDIES_COLLECTION, setNames(cols, cols)))
 }
 
 filter_index_by_collection <- function(index_df, collection = "") {
@@ -7568,11 +7608,12 @@ ui <- tagList(
     .collection-tag-ped { background: #198754; }
     .collection-tag-wb { background: #0dcaf0; color: #084298; }
     .collection-tag-ipi { background: #6f42c1; }
-    .collection-tag-m { background: #b45309; }
+    .collection-tag-m { background: #f97316; }
     .collection-tag-re { background: #0f766e; }
+    .collection-tag-alex { background: #2dd4bf; color: #134e4a; }
     .collection-tag-other { background: #6c757d; }
     .collection-tag-more { background: #e9ecef; color: #495057; }
-    .collections-legend .collection-tag { cursor: default; }
+    .collection-tag { cursor: help; }
     .studies-symbols-legend {
       line-height: 1.55;
     }
@@ -8144,6 +8185,7 @@ server <- function(input, output, session) {
       collection_ch <- registry_collection_choices(registry_index)
     }
     collection_ch <- studies_collection_choices_with_local(collection_ch)
+    collection_ch <- relabel_collection_choices(collection_ch)
     shiny_studies_collection_choices_global <<- collection_ch
     updateSelectInput(
       session,
@@ -8974,7 +9016,6 @@ server <- function(input, output, session) {
     })
 
     tagList(
-      collections_legend_ui(),
       studies_symbols_legend_ui(),
       tags$div(
         class = "study-list-header",
@@ -9016,7 +9057,7 @@ server <- function(input, output, session) {
     journal_display <- if (nzchar(journal_raw)) {
       tags$em(journal_raw)
     } else {
-      tags$em("Working paper")
+      tags$em("None")
     }
     source_repository <- NULL
     source_repositories <- NULL

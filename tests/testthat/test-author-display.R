@@ -124,6 +124,16 @@ test_that("merge_folder_study_meta_fields does not copy study-repo authors", {
   expect_null(merged$paper$authors)
 })
 
+test_that("corporate BibTeX authors stay institutional names", {
+  authors <- "{ReplicateEverything Team}"
+  expect_equal(parse_author_names(authors), authors)
+  expect_equal(format_author_name(authors), "ReplicateEverything Team")
+  expect_equal(format_author_label(authors), "ReplicateEverything Team")
+  expect_equal(format_authors_summary(authors), "ReplicateEverything Team")
+  expect_equal(first_author_surname(authors), "ReplicateEverything Team")
+  expect_equal(first_author_family(authors), "ReplicateEverything Team")
+})
+
 test_that("authors_to_bibtex joins Last, First lists with and", {
   expect_equal(
     authors_to_bibtex(c("Madsen, Mikael Rask", "Mayoral, Juan", "Voeten, Erik")),
