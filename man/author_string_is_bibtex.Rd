@@ -2,11 +2,12 @@
 % Please edit documentation in R/author_display.R
 \name{author_string_is_bibtex}
 \alias{author_string_is_bibtex}
-\title{Whether a bibliography author string uses BibTeX \code{and} separators}
+\title{Whether an author string is valid BibTeX}
 \usage{
 author_string_is_bibtex(authors_str)
 }
 \description{
-Whether a bibliography author string uses BibTeX \code{and} separators
+Accepts \verb{Family, Given}, \verb{Given Family}, \code{{Corporate}}, and \verb{and others}.
+Rejects legacy comma lists that omit \code{and}.
 }
 \keyword{internal}

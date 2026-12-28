@@ -4251,10 +4251,6 @@ resolve_group_replication_id <- function(row, engine = c("r", "stata", "python",
   row$id
 }
 
-first_author_surname <- function(name) {
-  replicate_fn("first_author_surname", name)
-}
-
 first_author_family <- function(authors) {
   replicate_fn("first_author_family", authors)
 }
@@ -4265,7 +4261,7 @@ format_author_label <- function(authors_str) {
 
 paper_author_string <- function(paper) {
   paper <- paper %|na|% list()
-  raw <- paper$author %|na|% paper$authors %|na|% ""
+  raw <- paper[["author"]] %|na|% ""
   if (is.list(raw)) {
     raw <- paste(as.character(unlist(raw, use.names = FALSE)), collapse = " and ")
   }
@@ -9038,7 +9034,7 @@ server <- function(input, output, session) {
     paper <- if (nrow(row) > 0) {
       list(
         title = row$title[[1]],
-        authors = row$authors[[1]],
+        author = row$authors[[1]],
         year = row$year[[1]],
         journal = row$journal[[1]],
         doi = row$doi[[1]],

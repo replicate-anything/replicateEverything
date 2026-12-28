@@ -10,7 +10,7 @@ test_that("build_shiny_studies_cache writes schema with notes and related", {
         title = "Example study",
         journal = "Test Journal",
         year = 2024,
-        authors = "Lead, Author, Second, Author",
+        author = "Author, Lead and Author, Second",
         article_url = "https://example.org/article",
         source_repository = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/EXAMPLE"
       ),
@@ -28,7 +28,7 @@ test_that("build_shiny_studies_cache writes schema with notes and related", {
         study_handle = "reanalysis-example",
         title = "Reanalysis of example",
         year = "2026a",
-        authors = "Team, Replicate",
+        author = "{ReplicateEverything Team}",
         related = list(list(doi = "10.9999/example")),
         extends = list(doi = "10.9999/example", repo = "org/example-study")
       ),
@@ -118,7 +118,7 @@ test_that("registry stub sync bakes notes from study yaml gaps", {
       study_handle = "rep-gap",
       title = "Gap study",
       year = 2026,
-      authors = "A Author"
+      author = "Author, A"
     ),
     maintainer = list(name = "Test", email = "t@example.org"),
     collections = list("IPI"),

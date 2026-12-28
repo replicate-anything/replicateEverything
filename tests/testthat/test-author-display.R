@@ -1,53 +1,3 @@
-test_that("first_author_surname drops middle initials", {
-  expect_equal(first_author_surname("Robert A. Blair"), "Blair")
-  expect_equal(first_author_surname("Robert A Blair"), "Blair")
-  expect_equal(first_author_surname("Manuel Moscoso"), "Moscoso")
-})
-
-test_that("first_author_surname keeps compound surnames", {
-  expect_equal(first_author_surname("Andrés Vargas Castillo"), "Vargas Castillo")
-})
-
-test_that("first_author_surname reads Last, First form", {
-  expect_equal(first_author_surname("Velez, Yamil Ricardo"), "Velez")
-})
-
-test_that("first_author_surname uses Madsen from Last, First (not Rask Madsen)", {
-  expect_equal(first_author_surname("Madsen, Mikael Rask"), "Madsen")
-  expect_equal(
-    format_author_label("Madsen, Mikael Rask, Mayoral, Juan, Strezhnev, Anton, Voeten, Erik"),
-    "Madsen et al"
-  )
-  # First Middle Last without comma triggers compound-surname heuristic
-  expect_equal(first_author_surname("Mikael Rask Madsen"), "Rask Madsen")
-})
-
-test_that("parse_author_names preserves Last, First pairs", {
-  authors <- parse_author_names("Velez, Yamil Ricardo, Liu, Patrick, Clifford, Scott")
-  expect_equal(
-    authors,
-    c("Velez, Yamil Ricardo", "Liu, Patrick", "Clifford, Scott")
-  )
-})
-
-test_that("format_author_label uses corrected surnames", {
-  authors <- "Robert A. Blair, Manuel Moscoso, Andrés Vargas Castillo, Michael Weintraub"
-  expect_equal(format_author_label(authors), "Blair et al")
-})
-
-test_that("format_author_label uses Velez surname from Last, First yaml", {
-  authors <- "Velez, Yamil Ricardo, Liu, Patrick, Clifford, Scott"
-  expect_equal(format_author_label(authors), "Velez et al")
-})
-
-test_that("format_authors_summary uses Last, First display", {
-  authors <- "Velez, Yamil Ricardo, Liu, Patrick, Clifford, Scott"
-  expect_equal(
-    format_authors_summary(authors),
-    "Velez, Yamil Ricardo, Liu, Patrick, and Clifford, Scott"
-  )
-})
-
 test_that("BibTeX author strings keep family names unambiguous", {
   authors <- "Vargas Castillo, Andrés and Blair, Robert A. and Moscoso-Rojas, Manuel"
   expect_equal(
@@ -55,28 +5,45 @@ test_that("BibTeX author strings keep family names unambiguous", {
     c("Vargas Castillo, Andrés", "Blair, Robert A.", "Moscoso-Rojas, Manuel")
   )
   expect_equal(first_author_family(authors), "Vargas Castillo")
-  expect_equal(format_author_label(authors), "Vargas Castillo et al")
+  expect_equal(format_author_label(authors), "Vargas Castillo et al.")
+  expect_equal(
+    format_authors_summary(authors, max_authors = Inf),
+    "Andrés Vargas Castillo, Robert A. Blair, and Manuel Moscoso-Rojas"
+  )
 })
 
 test_that("first_author_family keeps compound BibTeX family names", {
   authors <- "Solís Arce, Julio S. and Warren, Shana S."
   expect_equal(first_author_family(authors), "Solís Arce")
   expect_equal(format_author_label(authors), "Solís Arce and Warren")
-  # Splitting BibTeX on the first comma leaves only the family name, which
-  # first_author_surname then treats as Given Family.
-  broken <- strsplit(authors, ",\\s*")[[1]][[1]]
-  expect_equal(broken, "Solís Arce")
-  expect_false(identical(first_author_surname(broken), "Solís Arce"))
 })
 
-test_that("paper_bibtex_author prefers paper.author over paper.authors", {
+test_that("BibTeX von particles stay with the family name", {
+  authors <- "van der Windt, Peter and Voors, Maarten"
+  expect_equal(first_author_family(authors), "van der Windt")
+  expect_equal(format_author_label(authors), "van der Windt and Voors")
+  expect_equal(
+    format_authors_summary(authors),
+    "Peter van der Windt and Maarten Voors"
+  )
+})
+
+test_that("Given Family BibTeX names parse by the last family token", {
+  expect_equal(first_author_family("Macartan Humphreys"), "Humphreys")
+  expect_equal(
+    authors_to_bibtex("Macartan Humphreys and Jeremy M. Weinstein"),
+    "Humphreys, Macartan and Weinstein, Jeremy M."
+  )
+})
+
+test_that("paper_bibtex_author reads paper.author only", {
   expect_equal(
     paper_bibtex_author(list(author = "Velez, Yamil Ricardo", authors = "Wrong")),
     "Velez, Yamil Ricardo"
   )
   expect_equal(
     paper_bibtex_author(list(authors = "Humphreys, Macartan")),
-    "Humphreys, Macartan"
+    ""
   )
 })
 
@@ -130,11 +97,10 @@ test_that("corporate BibTeX authors stay institutional names", {
   expect_equal(format_author_name(authors), "ReplicateEverything Team")
   expect_equal(format_author_label(authors), "ReplicateEverything Team")
   expect_equal(format_authors_summary(authors), "ReplicateEverything Team")
-  expect_equal(first_author_surname(authors), "ReplicateEverything Team")
   expect_equal(first_author_family(authors), "ReplicateEverything Team")
 })
 
-test_that("authors_to_bibtex joins Last, First lists with and", {
+test_that("authors_to_bibtex canonicalizes BibTeX names", {
   expect_equal(
     authors_to_bibtex(c("Madsen, Mikael Rask", "Mayoral, Juan", "Voeten, Erik")),
     "Madsen, Mikael Rask and Mayoral, Juan and Voeten, Erik"
@@ -143,4 +109,17 @@ test_that("authors_to_bibtex joins Last, First lists with and", {
     authors_to_bibtex("{ReplicateEverything Team}"),
     "{ReplicateEverything Team}"
   )
+  expect_equal(
+    authors_to_bibtex("A Author"),
+    "Author, A"
+  )
+})
+
+test_that("legacy comma lists are not treated as BibTeX", {
+  legacy <- "Velez, Yamil Ricardo, Liu, Patrick, Clifford, Scott"
+  expect_false(author_string_is_bibtex(legacy))
+  expect_false(check_paper_author(list(author = legacy))$passed)
+  expect_true(check_paper_author(list(
+    author = "Velez, Yamil Ricardo and Liu, Patrick and Clifford, Scott"
+  ))$passed)
 })

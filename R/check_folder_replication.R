@@ -108,6 +108,8 @@ check_folder_replication <- function(
     )
   }
 
+  checks <- bind_check_results(checks, check_paper_author(paper))
+
   # DOI / registry-bound studies require source_repository; handle-only local
   # scaffolds (get_started demos) may omit it until registry registration.
   checks <- bind_check_results(

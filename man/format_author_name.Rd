@@ -2,11 +2,11 @@
 % Please edit documentation in R/author_display.R
 \name{format_author_name}
 \alias{format_author_name}
-\title{Format one author as \code{Last, First [Middle ...]}}
+\title{Format one author as \verb{Given Family}}
 \usage{
 format_author_name(name)
 }
 \description{
-Format one author as \code{Last, First [Middle ...]}
+Format one author as \verb{Given Family}
 }
 \keyword{internal}

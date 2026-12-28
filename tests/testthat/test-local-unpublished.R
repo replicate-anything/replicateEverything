@@ -11,7 +11,7 @@ write_unpublished_tab1_study <- function(
       paste0("  study_handle: ", handle),
       "  title: Unpublished local demo",
       "  year: '2026'",
-      "  authors: Workshop",
+      "  author: Workshop",
       "  source_repository: unpublished local files",
       "  dependencies:",
       "    - estimatr",

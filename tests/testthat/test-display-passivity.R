@@ -9,7 +9,7 @@ write_sentinel_study <- function(study) {
       "  study_handle: display-passivity",
       "  title: Display passivity",
       "  year: '2026'",
-      "  authors: Test",
+      "  author: Test",
       "  source_repository: unpublished local files",
       "steps:",
       "  - id: tab_1",

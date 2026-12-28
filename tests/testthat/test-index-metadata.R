@@ -28,7 +28,7 @@ test_that("load_index refreshes stale index from registry stubs", {
     "  title: Bounding Causes",
     "  journal: SMR",
     "  year: 2022",
-    "  authors: Macartan Humphreys",
+    "  author: Humphreys, Macartan",
     "repo: replicate-anything/rep-test",
     "maintainer:",
     "  name: Macartan Humphreys",
@@ -71,7 +71,7 @@ test_that("load_index stub refresh does not recurse via resolve_paper_path", {
     "  title: Bounding Causes",
     "  journal: SMR",
     "  year: 2022",
-    "  authors: Macartan Humphreys",
+    "  author: Humphreys, Macartan",
     "repo: replicate-anything/rep-test",
     "maintainer:",
     "  name: Macartan Humphreys",
@@ -111,7 +111,7 @@ test_that("folder_registry_index_row exports maintainer collections languages", 
       title = "Bounding Causes",
       journal = "SMR",
       year = 2022L,
-      authors = "Macartan Humphreys"
+      author = "Humphreys, Macartan"
     ),
     repo = "replicate-anything/rep-10.1177-00491241211036161",
     maintainer = list(

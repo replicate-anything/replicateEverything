@@ -7,8 +7,7 @@
 paper_bibtex_author(paper)
 }
 \description{
-Canonical stored field is \code{paper.author}. Legacy \code{paper.authors} is a
-fallback only when \code{author} is missing. Display strings are derived from
+Canonical stored field is \code{paper.author}. Display strings are derived from
 the BibTeX value; they are not a second stored source of truth.
 }
 \keyword{internal}

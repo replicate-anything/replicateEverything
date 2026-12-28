@@ -2,12 +2,11 @@
 % Please edit documentation in R/author_display.R
 \name{parse_author_names}
 \alias{parse_author_names}
-\title{Split a bibliography author list}
+\title{Split a BibTeX author list on \code{and}}
 \usage{
 parse_author_names(authors_str)
 }
 \description{
-Prefers BibTeX \verb{Family, Given and Family, Given}. Falls back to the older
-comma-separated heuristic for legacy free-text strings.
+Keeps \verb{Family, Given}, \verb{Given Family}, \code{{Corporate}}, and \code{others}.
 }
 \keyword{internal}

@@ -92,7 +92,7 @@ test_that("sync_study_to_registry writes stub into registry checkout", {
       title = "Test study",
       journal = "Journal",
       year = 2022,
-      authors = "A Author"
+      author = "A Author"
     ),
     maintainer = list(name = "Test", email = "t@example.org"),
     collections = list("IPI"),

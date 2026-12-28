@@ -1,5 +1,14 @@
 # replicateEverything 0.7.68
 
+## Author metadata is BibTeX only
+
+* `paper.author` is parsed as BibTeX: `Family, Given and Family, Given`,
+  `{Corporate}`, and `and others`. Display, sort, and short labels use that
+  parse. Legacy comma lists and given-name surname guesses are gone.
+* Shiny study details now show given-then-family names. Registry index and
+  audit pages call the same package formatters.
+* `check_and_bake_study()` requires `paper.author` in BibTeX form.
+
 ## One YAML execution pathway
 
 * Study execution is YAML-driven. Root `replication.yml` is the contract.

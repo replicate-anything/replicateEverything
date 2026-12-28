@@ -137,7 +137,7 @@ test_that("render_replication works against local fixture", {
     title = "Fixture Paper",
     journal = "Test Journal",
     year = 2025,
-    authors = "Test Author",
+    authors = "Author, Test",
     repo = "replicate-anything/rep-10.9999-example",
     stringsAsFactors = FALSE
   )

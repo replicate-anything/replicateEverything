@@ -2,11 +2,16 @@
 % Please edit documentation in R/author_display.R
 \name{format_authors_summary}
 \alias{format_authors_summary}
-\title{Full author list for study details panel}
+\title{Full author list for study details and registry display}
 \usage{
-format_authors_summary(authors_str)
+format_authors_summary(authors_str, max_authors = 4L)
+}
+\arguments{
+\item{authors_str}{BibTeX author string.}
+
+\item{max_authors}{Maximum names before \verb{et al.}. Use \code{Inf} for the full list.}
 }
 \description{
-Full author list for study details panel
+Full author list for study details and registry display
 }
 \keyword{internal}
