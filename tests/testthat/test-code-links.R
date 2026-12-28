@@ -253,6 +253,18 @@ test_that("collect_code_link_issues fails on broken link in generic fixture", {
   expect_match(issues$message[[1]], "In code/tables/tab_1.R line 1")
   expect_match(issues$message[[1]], "source\\('../helpers/shared.R'\\)")
   expect_match(issues$message[[1]], "expected code/helpers/shared.R")
+  expect_false(grepl("code/tables/../helpers/shared.R", issues$message[[1]], fixed = TRUE))
+})
+
+test_that("collapse_dot_segments resolves missing relative paths", {
+  expect_equal(
+    replicateEverything:::collapse_dot_segments("/tmp/study/code/tables/../helpers/shared.R"),
+    "/tmp/study/code/helpers/shared.R"
+  )
+  expect_equal(
+    replicateEverything:::collapse_dot_segments("code/tables/../helpers/shared.R"),
+    "code/helpers/shared.R"
+  )
 })
 
 test_that("check_code_links returns checklist rows for broken fixture", {

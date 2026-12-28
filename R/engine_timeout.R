@@ -63,22 +63,29 @@ with_r_run_timeout <- function(expr, timeout = r_run_timeout_seconds()) {
   if (!is.finite(timeout) || timeout <= 0) {
     return(force(expr))
   }
+  timeout_msg <- paste0(
+    "R did not finish within ", timeout,
+    " seconds. The run was stopped so the session can continue."
+  )
+  started <- proc.time()[["elapsed"]]
   setTimeLimit(elapsed = timeout, transient = TRUE)
   on.exit(setTimeLimit(cpu = Inf, elapsed = Inf, transient = TRUE), add = TRUE)
-  tryCatch(
+  result <- tryCatch(
     force(expr),
     error = function(e) {
       msg <- conditionMessage(e)
       if (grepl("elapsed time limit|cpu time limit", msg, ignore.case = TRUE)) {
-        stop(
-          "R did not finish within ", timeout,
-          " seconds. The run was stopped so the session can continue.",
-          call. = FALSE
-        )
+        stop(timeout_msg, call. = FALSE)
       }
       stop(e)
     }
   )
+  # Unix setTimeLimit does not interrupt Sys.sleep(); still fail closed if
+  # the expression returned after the wall-time cap.
+  if ((proc.time()[["elapsed"]] - started) > timeout) {
+    stop(timeout_msg, call. = FALSE)
+  }
+  result
 }
 
 #' Run Shiny Live Run in a killable R child process

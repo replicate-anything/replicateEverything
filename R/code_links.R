@@ -176,6 +176,55 @@ normalize_path_slashes <- function(path) {
   gsub("\\\\", "/", path)
 }
 
+#' Collapse `.` and `..` without requiring the path to exist
+#'
+#' \code{normalizePath(..., mustWork = FALSE)} leaves \code{..} intact on Unix
+#' when the target is missing. Code-link messages still need a study-relative
+#' path such as \code{code/helpers/shared.R}.
+#'
+#' @keywords internal
+collapse_dot_segments <- function(path) {
+  path <- normalize_path_slashes(as.character(path[[1]] %|na|% ""))
+  if (!nzchar(path)) {
+    return(path)
+  }
+  drive <- ""
+  rest <- path
+  unc <- startsWith(path, "//")
+  if (grepl("^[A-Za-z]:", path)) {
+    drive <- substr(path, 1L, 2L)
+    rest <- substring(path, 3L)
+  }
+  absolute <- startsWith(rest, "/")
+  parts <- strsplit(rest, "/", fixed = TRUE)[[1]]
+  out <- character(0)
+  for (part in parts) {
+    if (!nzchar(part) || identical(part, ".")) {
+      next
+    }
+    if (identical(part, "..")) {
+      if (length(out) && !identical(out[[length(out)]], "..")) {
+        out <- out[-length(out)]
+      } else if (!absolute) {
+        out <- c(out, "..")
+      }
+      next
+    }
+    out <- c(out, part)
+  }
+  collapsed <- paste(out, collapse = "/")
+  if (nzchar(drive)) {
+    return(paste0(drive, "/", collapsed))
+  }
+  if (unc) {
+    return(paste0("//", collapsed))
+  }
+  if (absolute) {
+    return(paste0("/", collapsed))
+  }
+  collapsed
+}
+
 #' Whether a parsed Stata global value is a usable literal path
 #'
 #' Skips locals/macros such as \code{"`root'"} or \code{"\${maindir}/data/raw"}
@@ -527,7 +576,7 @@ resolve_code_path <- function(
     }
     candidate <- normalize_path_slashes(file.path(base, candidate))
   }
-  candidate <- normalize_path_slashes(
+  candidate <- collapse_dot_segments(
     normalizePath(candidate, winslash = "/", mustWork = FALSE)
   )
   if (!path_within_root(candidate, allowed_norm)) {
@@ -577,8 +626,8 @@ resolve_code_path <- function(
 
 #' @keywords internal
 path_within_root <- function(path, root) {
-  path <- normalize_path_slashes(normalizePath(path, winslash = "/", mustWork = FALSE))
-  root <- normalize_path_slashes(normalizePath(root, winslash = "/", mustWork = FALSE))
+  path <- collapse_dot_segments(normalizePath(path, winslash = "/", mustWork = FALSE))
+  root <- collapse_dot_segments(normalizePath(root, winslash = "/", mustWork = FALSE))
   path == root || grepl(paste0("^", gsub("([.|()\\^{}+$*?]|\\[|\\])", "\\\\\\1", root), "/"), path)
 }
 
@@ -594,10 +643,10 @@ study_relative_path <- function(abs_path, study_root) {
   if (is.null(abs_path) || is.na(abs_path) || !nzchar(abs_path)) {
     return(NA_character_)
   }
-  study_norm <- normalize_path_slashes(
+  study_norm <- collapse_dot_segments(
     normalizePath(study_root, winslash = "/", mustWork = FALSE)
   )
-  candidate <- normalize_path_slashes(
+  candidate <- collapse_dot_segments(
     normalizePath(abs_path, winslash = "/", mustWork = FALSE)
   )
   rel <- tryCatch(

@@ -21,6 +21,22 @@ test_that("R timeout helper stops a sleeping expression", {
   )
 })
 
+test_that("R timeout helper stops a busy loop", {
+  t0 <- proc.time()[["elapsed"]]
+  expect_error(
+    with_r_run_timeout(
+      {
+        deadline <- Sys.time() + 5
+        while (Sys.time() < deadline) {
+        }
+      },
+      timeout = 1
+    ),
+    "did not finish within"
+  )
+  expect_lt(proc.time()[["elapsed"]] - t0, 4)
+})
+
 test_that("Rscript timeout helper kills a sleeping child", {
   skip_if_not_installed("processx")
   rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")

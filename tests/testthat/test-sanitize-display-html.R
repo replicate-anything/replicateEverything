@@ -77,3 +77,14 @@ test_that("both Shiny apps sanitize artifact HTML", {
   expect_true(grepl("sanitize_display_html", pkg_txt, fixed = TRUE))
   expect_true(grepl("sanitize_display_html", root_txt, fixed = TRUE))
 })
+
+test_that("both Shiny apps pad Display table cells", {
+  pkg_app <- file.path(testthat::test_path(".."), "..", "inst", "shiny", "app.R")
+  root_app <- file.path(testthat::test_path(".."), "..", "..", "app.R")
+  skip_if_not(file.exists(pkg_app) && file.exists(root_app), "Shiny app sources missing")
+  pkg_txt <- paste(readLines(pkg_app, warn = FALSE), collapse = "\n")
+  root_txt <- paste(readLines(root_app, warn = FALSE), collapse = "\n")
+  pad_rule <- ".replication-table th, .replication-table td { display: table-cell; vertical-align: top; padding: 0.3rem 0.65rem; }"
+  expect_true(grepl(pad_rule, pkg_txt, fixed = TRUE))
+  expect_true(grepl(pad_rule, root_txt, fixed = TRUE))
+})

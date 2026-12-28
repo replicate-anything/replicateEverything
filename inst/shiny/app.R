@@ -6640,7 +6640,8 @@ ui <- tagList(
     .replication-table tbody { display: table-row-group; }
     .replication-table tfoot { display: table-footer-group; }
     .replication-table tr { display: table-row; }
-    .replication-table th, .replication-table td { display: table-cell; vertical-align: top; }
+    .replication-table th, .replication-table td { display: table-cell; vertical-align: top; padding: 0.3rem 0.65rem; }
+    .replication-table thead th { border-bottom: 1px solid #c5cdd6; font-weight: 600; }
     .replication-table caption { caption-side: top; font-weight: 600; padding-bottom: 0.5rem; }
     .replication-code-panel { margin-top: 0.25rem; }
     .code-setup-expand {
