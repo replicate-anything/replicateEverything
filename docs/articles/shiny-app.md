@@ -320,11 +320,10 @@ The Shiny viewer uses the same mapping via
 `result`). Live runs may override `result` with
 `REPLICATE_STATA_RESULT`.
 
-Implementation lives in `R/code_links.R`
-(`build_code_file_graph()`,
-`render_code_html_with_links()`).
-A future `code_manifest:` block in `replication.yml` may point at
-Dataverse-hosted scripts (similar to the data manifest pattern).
+Implementation lives in `R/code_links.R` (`build_code_file_graph()`,
+`render_code_html_with_links()`). A future `code_manifest:` block in
+`replication.yml` may point at Dataverse-hosted scripts (similar to the
+data manifest pattern).
 
 **Not yet parsed:** unquoted `do` paths with embedded spaces,
 `` `local' `` / compound double quotes, `source(file.path(...))`, and

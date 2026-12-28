@@ -59,8 +59,7 @@ build_study_outputs(
 - only_missing:
 
   Logical. When `TRUE`, skip replications whose artifacts already exist
-  (see
-  `artifact_available()`).
+  (see `artifact_available()`).
 
 ## Value
 

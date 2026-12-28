@@ -99,9 +99,7 @@ over shipping raw deposits
 
 Prefer package helpers (`engine: dataverse`, declared `dataverse.files`,
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md))
-over study-local
-`httr::GET` /
-`download.file` / unzip utilities
+over study-local `httr::GET` / `download.file` / unzip utilities
 
 Thin runners and pure `make_*` / `format_*` only — do not reimplement
 package verbs in the study

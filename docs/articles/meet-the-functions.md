@@ -159,9 +159,8 @@ runs every logical replication group (R by default where both engines
 exist) and executes each shared ancestor once. When `language` is
 omitted,
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
-/
-`render_replication()`
-infer the step engine, so a bilingual R table does not require Stata.
+/ `render_replication()` infer the step engine, so a bilingual R table
+does not require Stata.
 
 ``` r
 
@@ -343,8 +342,7 @@ registers with
 Do not ship
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-`load_artifact()`,
-or
+`load_artifact()`, or
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
 in the study — those verbs live only in **replicateEverything**.
 

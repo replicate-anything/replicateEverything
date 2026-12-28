@@ -109,9 +109,8 @@ On Linux or macOS, use the corresponding paths (for example
 `/usr/bin/python3` or
 `/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp`).
 
-In R you can open the file with
-`usethis::edit_r_environ()`
-if you use **usethis**.
+In R you can open the file with `usethis::edit_r_environ()` if you use
+**usethis**.
 
 Priority order:
 

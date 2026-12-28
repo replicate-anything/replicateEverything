@@ -19,8 +19,7 @@ package_deploy_diagnostics(
 
 - deploy_dir:
 
-  Deploy directory containing `app.R`. Defaults to
-  `shiny_deploy_dir()`.
+  Deploy directory containing `app.R`. Defaults to `shiny_deploy_dir()`.
 
 - package:
 

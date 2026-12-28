@@ -349,8 +349,8 @@ it, and register it so others can replicate your work.</p>
 <p>Start with the overview:
 <code>vignette(&quot;why-replicateEverything&quot;, package = &quot;replicateEverything&quot;)</code>.</p>
 <p>This vignette walks through the main exported functions on each side.
-For the contributor checklist see the folder replication article. For
-Stata-specific behavior see <em>Stata replications</em>.</p>
+For the contributor checklist see the folder replication article; for
+Stata-specific behaviour see <em>Stata replications</em>.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(replicateEverything)</span></code></pre></div>
 <div id="using-replicateeverything" class="section level2">
 <h2>Using replicateEverything</h2>
@@ -505,11 +505,10 @@ Maintainers install once with:</p>
 </div>
 <div id="study-repos-contributor" class="section level3">
 <h3>Study repos (contributor)</h3>
-<p>Each study has a <code>replication.yml</code> at the study root.
-Default folders are <code>code/</code>, <code>data/</code>,
+<p>A study is a repo whose root <code>replication.yml</code> is the
+contract. Canonical folders are <code>code/</code>, <code>data/</code>,
 <code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. If
-a file lives elsewhere, the yaml gives its path. The package reads those
-paths and does not scan the rest of the tree. See
+a file is not at the default, yaml names the path. See
 <code>vignette(&quot;folder-replication-checklist&quot;)</code>.</p>
 <p>[build_study_outputs()] runs every replication and writes display
 files under <code>outputs/</code> plus
@@ -522,8 +521,8 @@ registry.</p>
 <div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="fu">check_and_bake_study</span>(<span class="st">&quot;.&quot;</span>, <span class="at">build_artifacts =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="fu">check_and_bake_study</span>(<span class="st">&quot;.&quot;</span>, <span class="at">build_artifacts =</span> <span class="cn">FALSE</span>, <span class="at">full_replication =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
 <p>Before running the full checklist, a manual smoke check with
-<code>&quot;local&quot;</code> confirms that the study resolves and runs. No
-registry is required:</p>
+<code>&quot;local&quot;</code> is a fast way to confirm the study resolves and
+runs — no registry required:</p>
 <div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">list_replications</span>(<span class="st">&quot;local&quot;</span>)</span>
 <span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="fu">describe_study_dag</span>(<span class="st">&quot;local&quot;</span>)</span>
 <span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="fu">run_replication</span>(<span class="st">&quot;local&quot;</span>, <span class="st">&quot;tab_1&quot;</span>)  <span class="co"># one light step</span></span>
@@ -555,16 +554,16 @@ replications.</p>
 </div>
 <div id="remapped-layouts-contributor" class="section level3">
 <h3>Remapped layouts (contributor)</h3>
-<p>A study may keep code in <code>R/</code> or another folder. An
-example is the vaccine-solidarity repository <a href="https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337">rep-10.1371-journal.pone.0278337</a>.
-Yaml must name those paths (<code>code:</code>, <code>data:</code> /
-<code>inputs:</code>, <code>outputs:</code>, <code>helpers:</code>,
-<code>truth:</code>). A remapped layout uses the same checklist.
-Validate with [check_and_bake_study()], then a maintainer registers with
-<code>register_study()</code>. Do not ship
+<p>A study may keep code in <code>R/</code> or another folder (for
+example the PLOS ONE vaccine-solidarity repo). Yaml must name those
+paths (<code>code:</code>, <code>data:</code> / <code>inputs:</code>,
+<code>outputs:</code>, <code>helpers:</code>, <code>truth:</code>).
+There is one contributor path — remapped layouts are yaml mapping, not a
+second checklist. Validate with [check_and_bake_study()], then a
+maintainer registers with <code>register_study()</code>. Do not ship
 <code>run_replication()</code>, <code>list_replications()</code>,
-<code>load_artifact()</code>, or <code>get_code()</code> in the study.
-Those functions live only in <strong>replicateEverything</strong>.</p>
+<code>load_artifact()</code>, or <code>get_code()</code> in the study —
+those verbs live only in <strong>replicateEverything</strong>.</p>
 <div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">check_and_bake_study</span>(<span class="st">&quot;../rep-10.1371-journal.pone.0278337&quot;</span>)</span>
 <span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a><span class="fu">check_and_bake_study</span>(<span class="st">&quot;../rep-10.1371-journal.pone.0278337&quot;</span>, <span class="at">full_replication =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 </div>

@@ -22,10 +22,9 @@ example: each table has `tab_N` (R) and `tab_N_stata` (Stata).
 2.  **[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)**
     detects the engine and runs Stata in batch mode when
     `language = "stata"` (or when Stata is the only engine).
-3.  R locates Stata via
-    **`find_stata_executable()`**,
-    writes a small runner, and invokes Stata batch mode
-    (`StataMP-64.exe /e do ...` on Windows).
+3.  R locates Stata via **`find_stata_executable()`**, writes a small
+    runner, and invokes Stata batch mode (`StataMP-64.exe /e do ...` on
+    Windows).
 4.  Output is returned as an R object of class
     **`stata_replication_result`** — a list with (at minimum)
     `output_path` (log or image), `study_root`, and `replication_id`.
@@ -61,8 +60,7 @@ options(replicateEverything.stata_executable = "C:/Program Files/Stata18/StataMP
 # options(replicateEverything.stata_executable = "/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp")
 ```
 
-`find_stata_executable()`
-checks, in order:
+`find_stata_executable()` checks, in order:
 
 1.  `getOption("replicateEverything.stata_executable")`
 2.  `PATH` (`stata-mp`, `stata-se`, …)
@@ -127,8 +125,7 @@ From the **study repo root** in Stata:
 
 The runner sets `global maindir` to the repo root, `global datadir` to
 `data/`, and writes `outputs/staging/tab_1_stata.log`. That matches what
-R runs via
-`run_stata_replication()`.
+R runs via `run_stata_replication()`.
 
 ### 3. View code from R before opening Stata
 

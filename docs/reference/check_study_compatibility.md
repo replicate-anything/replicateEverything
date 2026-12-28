@@ -3,8 +3,7 @@
 Reads `languages:`, `paper.dependencies`, `python_dependencies:`,
 `stata_packages:`, and `stata_deps_probe:` from the study
 `replication.yml` and probes the local R, Python, and Stata stack. Alias
-for
-`study_system_compatibility()`.
+for `study_system_compatibility()`.
 
 ## Usage
 

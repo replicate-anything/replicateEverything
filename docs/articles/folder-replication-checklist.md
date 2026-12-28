@@ -363,17 +363,11 @@ substantive_check_tab_1 <- function(object) {
 }
 ```
 
-When the package sources the script it injects
-`load_step_truth()`,
-`compare_truth_claims()`,
-`claim_matches()`,
-`model_term_stat()`,
-`truth_expected_column()`,
-`resolve_step_truth_path()`,
-and
-`check_glm_table_benchmark()`.
-Study-specific extraction stays in the study repo. Gold files:
-`rep-template/truth/tab_1.csv` and
+When the package sources the script it injects `load_step_truth()`,
+`compare_truth_claims()`, `claim_matches()`, `model_term_stat()`,
+`truth_expected_column()`, `resolve_step_truth_path()`, and
+`check_glm_table_benchmark()`. Study-specific extraction stays in the
+study repo. Gold files: `rep-template/truth/tab_1.csv` and
 `rep-template/tests/substantive/tab_1.R`.
 
 #### Blue tick meaning

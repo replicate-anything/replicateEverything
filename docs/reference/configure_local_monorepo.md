@@ -17,8 +17,7 @@ configure_local_monorepo(root = NULL)
 - root:
 
   Monorepo root containing `registry/` and `rep-*` study folders. When
-  `NULL`, attempts
-  `auto_detect_monorepo_root()`.
+  `NULL`, attempts `auto_detect_monorepo_root()`.
 
 ## Value
 
