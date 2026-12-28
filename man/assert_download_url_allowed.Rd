@@ -9,7 +9,7 @@ assert_download_url_allowed(url, extra_hosts = NULL)
 \arguments{
 \item{url}{Candidate URL.}
 
-\item{extra_hosts}{Optional extra allowlisted hosts.}
+\item{extra_hosts}{Ignored. YAML cannot widen the allowlist.}
 }
 \value{
 Invisibly \code{url}, or stops.

@@ -30,8 +30,8 @@ run_replication("10.1177/00491241211036161", "everything")
 
 The [registry](https://github.com/replicate-anything/registry) indexes
 studies with lightweight stub files in `studies/<folder>.yml` and
-`index.csv`. Replication materials live in separate study repositories.
-They do not live inside the registry.
+`index.csv`. **Replication materials live in separate study
+repositories**, not inside the registry.
 
 `replicateEverything` reads the stub, fetches the full `replication.yml`
 from the study repo, loads data, sources analysis scripts, and returns
@@ -40,7 +40,7 @@ typed result objects. Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 and the default
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
-call do not install missing study packages.
+path do not install missing study packages.
 
     Registry (index only)              Study repository
       studies/<folder>.yml  ───────►    replication.yml
@@ -54,8 +54,7 @@ call do not install missing study packages.
 
 ### Study layout
 
-Each study has a `replication.yml` at the study root. Default folders
-are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`:
+Canonical default:
 
     rep-<doi-slug>/
       replication.yml
@@ -67,11 +66,12 @@ are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`:
         testthat/
         substantive/      # thin published-value checks
 
-If a file lives elsewhere, the yaml gives its path (`code:`, `data:` /
-`inputs:`, `outputs:`, `helpers:`, `truth:`). The package reads those
-paths and does not scan the rest of the tree. The registry holds only a
-stub (`studies/<folder>.yml`) that points at the study repo. See the
-folder replication checklist for the contributor workflow.
+Root `replication.yml` is the contract. If an object is not at the
+default location, yaml names the path (`code:`, `data:` / `inputs:`,
+`outputs:`, `helpers:`, `truth:`). The package uses the default, else
+that pointer — it does not search the tree. The registry holds only a
+**stub** (`studies/<folder>.yml`) pointing at the study repo. See the
+folder replication checklist for contributor workflow.
 
 ### Shiny demo
 

@@ -306,6 +306,13 @@ test_that("materialize_folder_study_from_github caches public study repo", {
   expect_true(dir.exists(path))
   expect_true(file.exists(file.path(path, "replication.yml")))
   sha <- study_cache_recorded_sha(path)
+  if (is.na(sha)) {
+    api_sha <- replicateEverything:::github_remote_sha(
+      "replicate-anything/rep-10.1596-1813-9450-10626",
+      "main"
+    )
+    skip_if(is.na(api_sha), "GitHub API did not return a commit SHA")
+  }
   expect_false(is.na(sha))
   expect_true(grepl(tolower(sha), gsub("\\\\", "/", path), fixed = TRUE))
   expect_false(study_cache_is_unverified(path))

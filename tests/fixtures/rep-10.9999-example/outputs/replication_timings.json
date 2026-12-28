@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-27T20:26:29Z",
+  "generated_at": "2026-12-28T00:20:49Z",
   "steps": {
     "tab_1": {
-      "seconds": 0.11,
+      "seconds": 0.8,
       "status": "ok",
-      "recorded_at": "2026-12-27T20:26:29Z"
+      "recorded_at": "2026-12-28T00:20:49Z"
     },
     "fig_1": {
       "seconds": 0.12,

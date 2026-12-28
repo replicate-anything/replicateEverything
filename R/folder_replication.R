@@ -1899,7 +1899,11 @@ infer_folder_study_stub <- function(doi, folder = NULL) {
   NULL
 }
 
-#' Run an expression with \code{REPLICATE_STUDY_ROOT} set for folder studies
+#' Run an expression with the study root as cwd and \code{REPLICATE_STUDY_ROOT}
+#'
+#' Study scripts commonly write relative paths such as \code{outputs/tab_1.html}.
+#' Those writes must land in the study repository, not in the caller working
+#' directory. The previous working directory is restored on exit.
 #'
 #' @param study_root Normalized study repository path, or \code{NULL} to skip.
 #' @param expr Expression to evaluate.
@@ -1907,17 +1911,23 @@ infer_folder_study_stub <- function(doi, folder = NULL) {
 #' @keywords internal
 with_replicate_study_root <- function(study_root, expr) {
   old <- Sys.getenv("REPLICATE_STUDY_ROOT", unset = NA_character_)
+  old_wd <- getwd()
   on.exit({
     if (is.na(old)) {
       Sys.unsetenv("REPLICATE_STUDY_ROOT")
     } else {
       Sys.setenv(REPLICATE_STUDY_ROOT = old)
     }
+    if (!is.null(old_wd) && nzchar(old_wd) && dir.exists(old_wd)) {
+      setwd(old_wd)
+    }
   }, add = TRUE)
   if (!is.null(study_root) && length(study_root) == 1L && nzchar(study_root)) {
-    Sys.setenv(
-      REPLICATE_STUDY_ROOT = normalizePath(study_root, winslash = "/", mustWork = FALSE)
-    )
+    root <- normalizePath(study_root, winslash = "/", mustWork = FALSE)
+    Sys.setenv(REPLICATE_STUDY_ROOT = root)
+    if (dir.exists(root)) {
+      setwd(root)
+    }
   }
   force(expr)
 }

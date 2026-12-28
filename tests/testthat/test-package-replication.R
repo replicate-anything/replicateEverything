@@ -98,11 +98,10 @@ test_that("list_replications lists PLOS ONE figures without installing a study p
   }
   loaded <- plos_listing_yaml()
   skip_if(is.null(loaded$meta), "could not load PLOS ONE replication.yml")
-  skip_if(
-    !replicateEverything:::yaml_meta_uses_file_code_paths(loaded$meta),
-    "PLOS ONE yaml still uses bare function names in code:"
+  expect_true(
+    replicateEverything:::yaml_meta_uses_file_code_paths(loaded$meta),
+    info = "PLOS ONE yaml still uses bare function names in code:"
   )
-  expect_true(replicateEverything:::yaml_meta_uses_file_code_paths(loaded$meta))
   list_once <- function() {
     reps <- list_replications(
       "10.1371/journal.pone.0278337",

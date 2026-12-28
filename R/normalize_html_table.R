@@ -43,9 +43,9 @@ normalize_html_table <- function(html) {
 
 #' Strip active content from artifact HTML before Shiny Display
 #'
-#' Keeps table markup used by esttab / modelsummary. Removes scripts,
-#' iframes, event handlers, and javascript: URLs so Display cannot inject
-#' active content into the Shiny origin.
+#' Normalizes esttab / modelsummary tables, then walks the markup with an
+#' allowlist parser. Scripts, event handlers, and javascript: URLs are
+#' dropped so Display cannot inject active content into the Shiny origin.
 #'
 #' @param html Character HTML string.
 #' @return Sanitized HTML.
@@ -57,18 +57,7 @@ sanitize_display_html <- function(html) {
   }
   html <- vapply(html, function(one) {
     one <- normalize_html_table(one)
-    one <- gsub("(?is)<script\\b[^>]*>.*?</script>", "", one, perl = TRUE)
-    one <- gsub("(?is)<iframe\\b[^>]*>.*?</iframe>", "", one, perl = TRUE)
-    one <- gsub("(?is)<object\\b[^>]*>.*?</object>", "", one, perl = TRUE)
-    one <- gsub("(?is)<embed\\b[^>]*/?>", "", one, perl = TRUE)
-    one <- gsub("(?is)<link\\b[^>]*>", "", one, perl = TRUE)
-    one <- gsub("(?is)<meta\\b[^>]*>", "", one, perl = TRUE)
-    one <- gsub("(?is)<base\\b[^>]*>", "", one, perl = TRUE)
-    one <- gsub("(?is)<form\\b[^>]*>.*?</form>", "", one, perl = TRUE)
-    one <- gsub("(?i)\\son[a-z]+\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]+)", "", one, perl = TRUE)
-    one <- gsub("(?i)javascript:", "", one, perl = TRUE)
-    one <- gsub("(?i)vbscript:", "", one, perl = TRUE)
-    one
+    sanitize_html_allowlist(one)
   }, character(1), USE.NAMES = FALSE)
   html
 }

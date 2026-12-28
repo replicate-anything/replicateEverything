@@ -1,13 +1,12 @@
 # Maintainer setup
 
-**replicateEverything** separates **readers** (browse and Run) from
+**replicateEverything** separates **readers** (browse, Run) from
 **maintainers** (onboard a study or server). Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-Live Run, and Shiny **probe** dependencies only. They never install R,
+Live Run, and Shiny **probe** dependencies only — they never install R,
 Python, or Stata packages on the host. Maintainers install once during
-setup. GitHub installs of packages that a study declares use
-`upgrade = "never"`.
+setup. Study-package GitHub installs use `upgrade = "never"`.
 
 ## Check system compatibility (no installs)
 
@@ -52,13 +51,13 @@ paper:
 ```
 
 [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
-prompts before installing declared GitHub or URL sources in an
-interactive session. Non-interactive sessions fail with a clear message
-instead of installing silently. Display,
+prompts before installing declared GitHub/URL sources in an interactive
+session; non-interactive sessions fail with a clear message instead of
+silent-installing. Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-and Live Run still probe only. They do not install or upgrade packages
-that a study declares from GitHub.
+and Live Run still probe only — they do not install or upgrade study
+packages from GitHub.
 
 This does **not** rebuild display artifacts — only dependencies. After
 setup, build artifacts with:
@@ -110,8 +109,9 @@ On Linux or macOS, use the corresponding paths (for example
 `/usr/bin/python3` or
 `/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp`).
 
-In R you can open the file with `usethis::edit_r_environ()` if you use
-**usethis**.
+In R you can open the file with
+`usethis::edit_r_environ()`
+if you use **usethis**.
 
 Priority order:
 
@@ -143,7 +143,7 @@ maintainer_dependency_hint("10.1017/S0003055426101749")
 ```
 
 See also *Meet the functions*, the folder replication checklist, and
-`inst/ai/skills/include_study_in_registry.md` for contributor and
+`inst/ai/skills/include_study_in_registry.md` for contributor vs
 maintainer registry workflows.
 
 ## Register studies in the central registry (maintainer)

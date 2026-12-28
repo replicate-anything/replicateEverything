@@ -50,9 +50,9 @@ request handler.
 [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md)
 forces the option off.
 
-For local monorepo development (sibling `registry/` and study
-repositories), copy `inst/shiny/local.R.example` to `local.R` in your
-working directory before calling
+For local monorepo development (sibling `registry/` and study packages),
+copy `inst/shiny/local.R.example` to `local.R` in your working directory
+before calling
 [`run_shiny_app()`](https://replicate-anything.github.io/replicateEverything/reference/run_shiny_app.md),
 or set options manually:
 
@@ -156,13 +156,13 @@ while developing (see `local.R.example`).
 Display,
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-and Live Run do **not** install or upgrade packages that a study
-declares from GitHub. Maintainers install with
+and Live Run do **not** install or upgrade study packages from GitHub.
+Maintainers install with
 [`install_dependencies()`](https://replicate-anything.github.io/replicateEverything/reference/install_dependencies.md)
 or `build_study_outputs(install_deps = TRUE)`. Shiny Live Run stays
-**leaf-only**. If a parent output is missing, Live Run stops. It does
-not rebuild the DAG. `run_replication(what = "everything")` in R still
-runs each shared ancestor once.
+**leaf-only**: missing parent sinks fail closed rather than rebuilding
+the DAG. `run_replication(what = "everything")` in R still runs each
+shared ancestor once.
 
 ### Server update workflow
 
@@ -183,9 +183,8 @@ causes of “old code” after `install_github()`:
     exists, `local.R` or auto-detection can shadow the installed
     package.
 5.  **Stale GitHub cache** — reinstall `replicateEverything` on the host
-    when the installed package is behind. GitHub installs of packages
-    that a study declares (maintainer path only) use
-    `upgrade = "never"`.
+    when the installed package is behind. Study-package GitHub installs
+    (maintainer path only) use `upgrade = "never"`.
 
 **Checklist** (run on the Shiny server as the Shiny service user when
 possible):
@@ -235,9 +234,9 @@ replicateEverything::package_deploy_diagnostics("/srv/shiny/replicate")
 
 This prints package version, library path,
 [`.libPaths()`](https://rdrr.io/r/base/libPaths.html), deploy directory,
-`BUNDLE_SHA`, whether required functions exist (for example
-`shiny_feedback_github_category_url`), Live Run / feedback settings, and
-missing-function hints.
+`BUNDLE_SHA`, whether key functions exist
+(e.g. `shiny_feedback_github_category_url`), Live Run / feedback
+settings, and missing-function hints.
 
 ### Display artifacts
 
@@ -321,10 +320,11 @@ The Shiny viewer uses the same mapping via
 `result`). Live runs may override `result` with
 `REPLICATE_STATA_RESULT`.
 
-Implementation lives in `R/code_links.R` (`build_code_file_graph()`,
-`render_code_html_with_links()`). A future `code_manifest:` block in
-`replication.yml` may point at Dataverse-hosted scripts (similar to the
-data manifest pattern).
+Implementation lives in `R/code_links.R`
+(`build_code_file_graph()`,
+`render_code_html_with_links()`).
+A future `code_manifest:` block in `replication.yml` may point at
+Dataverse-hosted scripts (similar to the data manifest pattern).
 
 **Not yet parsed:** unquoted `do` paths with embedded spaces,
 `` `local' `` / compound double quotes, `source(file.path(...))`, and

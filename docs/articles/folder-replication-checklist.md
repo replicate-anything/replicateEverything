@@ -4,12 +4,13 @@ See
 [`vignette("why-replicateEverything", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/why-replicateEverything.md)
 for motivation and a tour of the consumer API.
 
-## Study layout
+## One study path
 
-Each study has a `replication.yml` at the study root. The registry holds
-only a stub (`studies/<folder>.yml`) that points at that repo.
+A study is a repository whose root `replication.yml` is the contract.
+The registry holds only a stub (`studies/<folder>.yml`) pointing at that
+repo.
 
-## Study repo layout
+## Study repo layout (canonical default)
 
     rep-<doi-slug>/
       replication.yml
@@ -27,25 +28,23 @@ only a stub (`studies/<folder>.yml`) that points at that repo.
         substantive/          # thin executors for published-value checks
           <step_id>.R
 
-Default folders are `code/`, `data/`, `outputs/`, `truth/`, and
-`tests/`. If a file lives elsewhere, yaml must name the path (`code:`,
-`data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). The package uses
-the default location. If yaml names another path, the package uses that
-path. It does not scan the rest of the tree.
+If a file is not at the default location, **yaml must name the path**
+(`code:`, `data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). The
+package uses the default location, else the yaml pointer. It does not
+search the tree.
 
-Remapped layouts remain valid when yaml names the files. Examples
-include code under `R/` or `maintained/`, a generated
-`replicate_everything/steps.R`, and display files outside `outputs/`.
-The vaccine-solidarity repository
-([rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337))
-uses this mapping.
+Examples of remapped layouts that stay valid when yaml points at them:
+code under `R/` or `maintained/`, a generated
+`replicate_everything/steps.R`, display files outside `outputs/`.
+Package-style trees (for example
+[rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337))
+use this same mapping.
 
 There is **no study-local `registry/` folder**. A maintainer with a
 local registry checkout writes `studies/<folder>.yml` directly from this
 repo’s root `replication.yml` via
 [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md)
-(step 4). Nothing is generated or committed in the study repo for that
-handoff.
+(step 4) — nothing is generated or committed here.
 
 ## Required `replication.yml` fields
 
@@ -100,9 +99,9 @@ languages:
 
 **Steps (required)**
 
-Declare a single **`steps:`** DAG. Yaml sets the execution order.
-`prep:` and `replications:` blocks are a hard error. The package does
-not accept those older blocks.
+Declare a single **`steps:`** DAG — yaml is the authority for execution
+order. Legacy `prep:` / `replications:` blocks are a hard error; there
+is no compatibility shim.
 
 ``` yaml
 steps:
@@ -135,13 +134,13 @@ steps:
 ```
 
 Format steps (`type: format`) run when
-`run_replication(..., format = TRUE)`. Omit `label:` on format children.
-Display does not use that field.
+`run_replication(..., format = TRUE)`. Omit `label:` on format children
+(unused in Display).
 
 ### Blocked / incomplete steps
 
 When a step cannot be produced here (missing Mathematica, proprietary
-data, and similar gaps):
+data, etc.):
 
 ``` yaml
 - id: tab_restricted
@@ -157,21 +156,20 @@ data, and similar gaps):
 (neither success nor failure). Prefer structured `requires_engine:` /
 `data_unavailable:` so Shiny can show the right icon and
 partial-replication popup. Put a step in `steps:` only if it is a
-**replication claim**. Blocked prep off the claim path stays in the
-README or popup, not as orphan Unavailable nodes. Recover DAGs at
-**wrapper granularity** from author README tables, especially OpenICPSR
-AER packages. See [Contributing
+**replication claim**; blocked prep off the claim path stays in README /
+popup — not as orphan Unavailable nodes. Recover DAGs at **wrapper
+granularity** from author README tables — especially OpenICPSR AER
+packages. See [Contributing
 principles](https://replicate-anything.github.io/replicateEverything/articles/contributing-principles.md).
 
-### Data patterns
+### Data patterns (short)
 
-- **Pattern B (default).** Use surgical Dataverse file-id access and
-  write fetched files to `outputs/`.
-- **Pattern A.** Materialize files into `data/` only when the fetch is
-  not a claimed step.
-- **OpenICPSR.** Usually commit only the needed inputs, because there is
-  no public file API. Keep the full unzip under monorepo
-  `original_studies/`.
+- **Pattern B (default):** surgical Dataverse file-id access →
+  `outputs/`.
+- **Pattern A:** materialize → `data/` only when fetch is not a claimed
+  step.
+- **OpenICPSR:** usually commit needed inputs only (no public file API);
+  keep the full unzip under monorepo `original_studies/`.
 
 ## Workflow from the study repo
 
@@ -302,14 +300,13 @@ so the checklist reflects a merge-ready study.
 
 Smoke tests confirm that
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
-returns an object. **Substantive checks** go further. They compare
+returns an object. **Substantive checks** go further: they compare
 replicated estimates to **numbers the paper prints** (coefficients,
-means, sample sizes, and similar quantities). Partial coverage is
-acceptable. You do not need every cell of every table.
+means, sample sizes, etc.). Partial coverage is fine — you do not need
+every cell of every table.
 
-Copy the pattern in `rep-template`. That study has one CSV of
-expectations and one thin script that compares replicated values to
-those expectations.
+Copy `rep-template`: one CSV of expectations, one thin script that
+compares.
 
 | Layer | Role |
 |----|----|
@@ -329,22 +326,22 @@ Keep numbers out of yaml. Point at the truth file only when it is
   # truth_mode: published       # default; use corrected only with an erratum
 ```
 
-**Lookup.** The default truth file is `truth/<id>.csv`. If the CSV lives
-elsewhere, set step `truth:` in yaml. The package does not scan the rest
-of the tree and does not fall back to `ground_truth/`. The audit finds
-the check at `tests/substantive/<id>.R`.
+**Lookup:** default `truth/<id>.csv`. If the CSV lives elsewhere, set
+step `truth:` in yaml. The package does not search the tree and does not
+fall back to `ground_truth/`. Audit discovers the check by
+`tests/substantive/<id>.R`.
 
-A missing substantive check fails the table or figure step unless yaml
-sets `substantive_check: skip`. Coppock-style layouts that ship
-`tests/substantive/ground_truth.R` leave a missing figure check
+Missing substantive checks **fail closed** for table and figure steps
+unless yaml sets `substantive_check: skip`. Coppock-style layouts that
+ship `tests/substantive/ground_truth.R` keep missing figure checks
 unchecked rather than failing the step.
 
 #### CSV columns
 
-Required columns are `claim_id`, `value_published`, and `source`. Add
-locator columns as the table needs (`term`, `statistic`, `sample`,
-`variable`, and similar). Add `digits` and/or `tolerance` so printed
-rounding is explicit. Add `value_corrected` only when an erratum exists.
+Required: `claim_id`, `value_published`, `source`. Add locator columns
+as the table needs (`term`, `statistic`, `sample`, `variable`, …). Add
+`digits` and/or `tolerance` so printed rounding is explicit. Add
+`value_corrected` only when an erratum exists.
 
 ``` csv
 claim_id,term,statistic,value_published,digits,tolerance,source
@@ -366,11 +363,17 @@ substantive_check_tab_1 <- function(object) {
 }
 ```
 
-When the package sources the script it injects `load_step_truth()`,
-`compare_truth_claims()`, `claim_matches()`, `model_term_stat()`,
-`truth_expected_column()`, `resolve_step_truth_path()`, and
-`check_glm_table_benchmark()`. Study-specific extraction stays in the
-study repo. Example files are `rep-template/truth/tab_1.csv` and
+When the package sources the script it injects
+`load_step_truth()`,
+`compare_truth_claims()`,
+`claim_matches()`,
+`model_term_stat()`,
+`truth_expected_column()`,
+`resolve_step_truth_path()`,
+and
+`check_glm_table_benchmark()`.
+Study-specific extraction stays in the study repo. Gold files:
+`rep-template/truth/tab_1.csv` and
 `rep-template/tests/substantive/tab_1.R`.
 
 #### Blue tick meaning
@@ -402,23 +405,23 @@ erratum changes a printed number. Default comparison mode is
 audit_everything(dois = "10.1257/aer.91.5.1369", substantive = TRUE)
 ```
 
-1.  The audit runs each exhibit. When `tests/substantive/<id>.R` exists,
-    it compares the result to truth.
-2.  It upserts `registry/audit_jobs.csv` (`substantive_ok` on checked
-    steps).
-3.  It rewrites `registry/exhibit_toc/<folder>.json` from yaml structure
-    and the jobs store (blue, green, and timing). The stem matches
+1.  Runs each exhibit; when `tests/substantive/<id>.R` exists, compares
+    to truth
+2.  Upserts `registry/audit_jobs.csv` (`substantive_ok` on checked
+    steps)
+3.  Rewrites `registry/exhibit_toc/<folder>.json` from yaml structure +
+    jobs store (blue / green / timing). Same stem as
     `studies/<folder>.yml` (`doi_to_registry_folder(doi)`).
-4.  Shiny reads the **registry** TOC. The UI does not run a live
-    re-audit. If the TOC is missing, Shiny builds the exhibit list from
-    yaml.
+4.  Shiny reads the **registry** TOC — no live re-audit in the UI; yaml
+    on-the-fly if the TOC is missing
 
 Studies do **not** commit exhibit TOC under `outputs/`. Rebuilds happen
 on audit (and bake when a registry root is configured).
 
-\[check_and_bake_study()\] with `full_replication = TRUE` runs defined
-checks during the contributor bake. Call the same `substantive_check_*`
-from `tests/testthat/` for local `testthat::test_dir()`.
+Also: \[check_and_bake_study()\] with `full_replication = TRUE` runs
+defined checks during contributor bake. Call the same
+`substantive_check_*` from `tests/testthat/` for local
+`testthat::test_dir()`.
 
 ### Maintainer shortcut
 
@@ -441,9 +444,6 @@ register_study("../rep-10.1177-00491241211036161", audit = TRUE)
 ## Remapped layouts
 
 Keep `replication.yml` at the study root. Point `code:`, `data:`,
-`outputs:`, `helpers:`, and `truth:` at the files the study uses. Then
-run the same checks: `check_and_bake_study(".")`. The template README
-opens with `run_replication("local", "tab_1")`.
-
-A study that keeps analysis files in `R/` and `data/*.rda` names those
-files in `replication.yml`. That study uses this checklist.
+`outputs:`, `helpers:`, and `truth:` at the files the study actually
+uses. Then run the same checks: `check_and_bake_study(".")`. The
+template README leads with `run_replication("local", "tab_1")`.

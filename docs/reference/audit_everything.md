@@ -54,7 +54,8 @@ audit_everything(
 
 - install_deps:
 
-  Logical. Passed to `render_replication()`.
+  Logical. Passed to
+  `render_replication()`.
 
 - verbose:
 

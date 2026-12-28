@@ -25,9 +25,9 @@ run_replication(
 - doi:
 
   Character. DOI, registry handle, or local study path (see
-  `resolve_doi_input()`). Pass `"local"` or `"here"` (or omit / `NULL`)
-  to run against the study in the current working directory – no
-  registry lookup is needed.
+  `resolve_doi_input()`).
+  Pass `"local"` or `"here"` (or omit / `NULL`) to run against the study
+  in the current working directory – no registry lookup is needed.
 
 - what:
 
@@ -52,9 +52,10 @@ run_replication(
 
   Logical. Re-run steps even when declared `outputs/` already exist.
   Defaults to `TRUE`: `run_replication()` is a live Run (unlike Display
-  / `load_artifact()`, which use precomputed files). Set `force = FALSE`
-  to reuse existing upstream outputs when present; the target step still
-  recomputes.
+  /
+  `load_artifact()`,
+  which use precomputed files). Set `force = FALSE` to reuse existing
+  upstream outputs when present; the target step still recomputes.
 
 - install_deps:
 

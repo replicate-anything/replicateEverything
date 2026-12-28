@@ -126,5 +126,66 @@ test_that("force=FALSE reuses upstream outputs but still runs the target", {
     expect_false(any(grepl("Using existing output for step:\\s*tab_1", msgs)))
     # Upstream skip means prep script side effects are absent
     expect_false(file.exists(file.path(tmp, "outputs", "prep_a", "ran.txt")))
+    expect_true(file.exists(file.path(tmp, "outputs", "tab_ran.txt")))
+  })
+})
+
+test_that("R steps write relative outputs into the study root from a foreign cwd", {
+  with_fixture_opts({
+    fixtures_root <- getOption("replicateEverything.study_folders_root")
+    skip_if_not(dir.exists(fixtures_root), "fixture study root missing")
+    tmp <- file.path(fixtures_root, "rep-cwd-tmp")
+    unlink(tmp, recursive = TRUE, force = TRUE)
+    dir.create(file.path(tmp, "code"), recursive = TRUE)
+    dir.create(file.path(tmp, "outputs"), recursive = TRUE)
+    withr::defer(unlink(tmp, recursive = TRUE, force = TRUE))
+
+    writeLines(
+      c(
+        "make_tab_1 <- function(data = NULL) {",
+        "  writeLines('tab-ran', file.path('outputs', 'cwd_ran.txt'))",
+        "  data.frame(ok = TRUE)",
+        "}"
+      ),
+      file.path(tmp, "code", "steps.R")
+    )
+    yaml::write_yaml(
+      list(
+        paper = list(
+          study_handle = "cwd-tmp",
+          title = "Cwd temp",
+          year = 2026,
+          authors = "Test",
+          materials = "folder"
+        ),
+        languages = list("r"),
+        steps = list(
+          list(
+            id = "tab_1",
+            type = "table",
+            label = "Table 1",
+            code = "code/steps.R",
+            outputs = list("outputs/tab_1.html")
+          )
+        )
+      ),
+      file.path(tmp, "replication.yml")
+    )
+
+    foreign <- tempfile("foreign-cwd-")
+    dir.create(foreign)
+    withr::defer(unlink(foreign, recursive = TRUE, force = TRUE))
+    withr::with_dir(foreign, {
+      withr::with_options(
+        list(replicateEverything.quiet_run = TRUE),
+        {
+          invisible(capture.output({
+            run_replication("cwd-tmp", "tab_1", format = FALSE)
+          }))
+        }
+      )
+    })
+    expect_true(file.exists(file.path(tmp, "outputs", "cwd_ran.txt")))
+    expect_false(file.exists(file.path(foreign, "outputs", "cwd_ran.txt")))
   })
 })

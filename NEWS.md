@@ -14,8 +14,9 @@
   `make_table_2` fail with a migration message. There is no silent rewrite
   onto a second runner.
 * Tests that list the public PLOS ONE study use a local checkout when
-  present, and otherwise skip listing until the GitHub `replication.yml`
-  maps file `code:` paths. Package-backed study execution stays removed.
+  present, otherwise the GitHub `replication.yml`. Listing fails if that
+  YAML still uses bare function names in `code:`. Package-backed study
+  execution stays removed.
 * Display and Code are passive. Artifact Display does not source study
   formatters or execute study code. Missing artifacts fail closed.
 * Ordinary `install_dependencies()` / declared `dependencies:` stays.

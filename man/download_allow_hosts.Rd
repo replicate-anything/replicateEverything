@@ -7,13 +7,19 @@
 download_allow_hosts(extra_hosts = NULL)
 }
 \arguments{
-\item{extra_hosts}{Optional extra hostnames (e.g. yaml \code{dataverse.server}).}
+\item{extra_hosts}{Ignored. Kept so existing callers do not break.}
 }
 \value{
 Character vector of lowercase hostnames.
 }
 \description{
-Includes GitHub, the configured registry repo host, declared Dataverse /
-ICPSR hosts, and \code{options(replicateEverything.download_allow_hosts)}.
+Includes GitHub, Harvard Dataverse, ICPSR, and
+\code{options(replicateEverything.download_allow_hosts)}.
+}
+\details{
+Study YAML cannot widen this list. A declared \code{dataverse.server} is
+used only to build the request URL; the host must already be on the
+default allowlist or the administrator option. \code{extra_hosts} is
+retained for call compatibility and is ignored.
 }
 \keyword{internal}

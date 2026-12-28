@@ -9,8 +9,8 @@ Start with the overview:
 [`vignette("why-replicateEverything", package = "replicateEverything")`](https://replicate-anything.github.io/replicateEverything/articles/why-replicateEverything.md).
 
 This vignette walks through the main exported functions on each side.
-For the contributor checklist see the folder replication article. For
-Stata-specific behavior see *Stata replications*.
+For the contributor checklist see the folder replication article; for
+Stata-specific behaviour see *Stata replications*.
 
 ``` r
 
@@ -159,8 +159,9 @@ runs every logical replication group (R by default where both engines
 exist) and executes each shared ancestor once. When `language` is
 omitted,
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
-/ `render_replication()` infer the step engine, so a bilingual R table
-does not require Stata.
+/
+`render_replication()`
+infer the step engine, so a bilingual R table does not require Stata.
 
 ``` r
 
@@ -262,10 +263,9 @@ Build display outputs with \[build_study_outputs()\]. Full details:
 
 ### Study repos (contributor)
 
-Each study has a `replication.yml` at the study root. Default folders
-are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`. If a file
-lives elsewhere, the yaml gives its path. The package reads those paths
-and does not scan the rest of the tree. See
+A study is a repo whose root `replication.yml` is the contract.
+Canonical folders are `code/`, `data/`, `outputs/`, `truth/`, and
+`tests/`. If a file is not at the default, yaml names the path. See
 [`vignette("folder-replication-checklist")`](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md).
 
 \[build_study_outputs()\] runs every replication and writes display
@@ -287,7 +287,8 @@ check_and_bake_study(".", build_artifacts = FALSE, full_replication = FALSE)
 ```
 
 Before running the full checklist, a manual smoke check with `"local"`
-confirms that the study resolves and runs. No registry is required:
+is a fast way to confirm the study resolves and runs — no registry
+required:
 
 ``` r
 
@@ -332,20 +333,20 @@ validate_outputs(doi = "everywhere", what = "everything")
 
 ### Remapped layouts (contributor)
 
-A study may keep code in `R/` or another folder. An example is the
-vaccine-solidarity repository
-[rep-10.1371-journal.pone.0278337](https://github.com/replicate-anything/rep-10.1371-journal.pone.0278337).
-Yaml must name those paths (`code:`, `data:` / `inputs:`, `outputs:`,
-`helpers:`, `truth:`). A remapped layout uses the same checklist.
-Validate with \[check_and_bake_study()\], then a maintainer registers
-with
+A study may keep code in `R/` or another folder (for example the PLOS
+ONE vaccine-solidarity repo). Yaml must name those paths (`code:`,
+`data:` / `inputs:`, `outputs:`, `helpers:`, `truth:`). There is one
+contributor path — remapped layouts are yaml mapping, not a second
+checklist. Validate with \[check_and_bake_study()\], then a maintainer
+registers with
 [`register_study()`](https://replicate-anything.github.io/replicateEverything/reference/register_study.md).
 Do not ship
 [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md),
 [`list_replications()`](https://replicate-anything.github.io/replicateEverything/reference/list_replications.md),
-`load_artifact()`, or
+`load_artifact()`,
+or
 [`get_code()`](https://replicate-anything.github.io/replicateEverything/reference/get_code.md)
-in the study. Those functions live only in **replicateEverything**.
+in the study — those verbs live only in **replicateEverything**.
 
 ``` r
 

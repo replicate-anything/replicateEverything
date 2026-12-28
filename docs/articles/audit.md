@@ -9,7 +9,7 @@ registry](https://github.com/replicate-anything/registry) and attempts
 both exist). It is meant as a health check: some failures are expected
 as studies, data, and dependencies change over time.
 
-The audit has these properties:
+Key behaviour:
 
 - **`patience`** (default `20` seconds; registry reports often use `60`)
   — each table or figure is halted after this audit cap; the audit
@@ -18,11 +18,11 @@ The audit has these properties:
   cap)” message.
 - **Failures do not stop the run** — results are collected in a data
   frame.
-- **Incomplete / unavailable steps are skipped.** Yaml
+- **Incomplete / unavailable steps are skipped** — yaml
   `incomplete: true` (including `requires_engine:` / `data_unavailable:`
   gaps) is **not** attempted. Rows are recorded with status **Skipped**
-  and a reason. Those rows are **not** counted as success or failure.
-  This status is distinct from fail and timeout.
+  and a reason, and are **not** counted as success or failure. Distinct
+  from fail/timeout.
 - **Report fields** — study, object id, engine, success, skipped flag,
   elapsed seconds, timeout_seconds (audit cap), timed-out flag, and a
   short error / skip-reason snippet.
@@ -31,20 +31,19 @@ The audit has these properties:
   estimates to published benchmarks in `truth/<id>.csv` (or the yaml
   `truth:` path). See the [Folder replication
   checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.html#substantive-published-value-checks).
-  A missing check on a table or figure fails unless yaml sets
+  A missing check on a table or figure **fails closed** unless yaml sets
   `substantive_check: skip`. Coppock-style
-  `tests/substantive/ground_truth.R` layouts leave a missing figure
-  check unchecked. Failures appear as `[substantive]` in the printed
-  summary. After upserting `audit_jobs.csv`, the audit **rewrites** each
-  audited study’s `registry/exhibit_toc/<folder>.json` so Shiny blue
-  ticks (`verified` / `substantive_ok`) refresh without a separate bake.
-  Shiny also shows last-checked dates from the jobs store.
+  `tests/substantive/ground_truth.R` layouts keep missing figure checks
+  unchecked. Failures appear as `[substantive]` in the printed summary.
+  After upserting `audit_jobs.csv`, the audit **rewrites** each audited
+  study’s `registry/exhibit_toc/<folder>.json` so Shiny blue ticks
+  (`verified` / `substantive_ok`) refresh without a separate bake. Shiny
+  also shows last-checked dates from the jobs store.
 - **Related studies** are compiled when the registry index is rebuilt
-  (\[refresh_registry()\] or the internal index build). Upstream links
-  come from `paper.related` and `paper.extends`. Downstream links are
-  the reverse of those fields. Use `summary(get_study(doi))` for a quick
-  console view. The audit itself does not re-fetch related links on each
-  run.
+  (\[refresh_registry()\] / internal index build): upstream from
+  `paper.related` / `paper.extends`, downstream by reversing those
+  pointers. Use `summary(get_study(doi))` for a quick console view; the
+  audit itself does not re-fetch related links per run.
 
 ``` r
 
@@ -152,9 +151,9 @@ time.
 
 | Source | What it represents |
 |----|----|
-| `audit_jobs.csv` | Full portfolio job history. Inspect or edit here. |
+| `audit_jobs.csv` | Full portfolio job history (canonical). Inspect or edit here. |
 | `audit_summary.json` | Baked counts + `progress` buckets for the **Shiny health bar**. Prefer this for first paint / lightweight consumers. |
-| `audit_latest.rds` | Full `audit_everything` object derived from the **entire** CSV, not only the last call’s subset. |
+| `audit_latest.rds` | Full `audit_everything` object derived from the **entire** CSV (not just the last call’s subset). |
 | In-memory return of [`audit_everything()`](https://replicate-anything.github.io/replicateEverything/reference/audit_everything.md) | **This run only** — if you passed `dois =` / `collections =`, `$results` and `$summary` cover that subset. Do not treat the return value as the portfolio when writing vignette snapshots or reports. |
 
 For vignette or package snapshots, copy the registry RDS (full

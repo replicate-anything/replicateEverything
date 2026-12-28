@@ -3,12 +3,12 @@
 ## Overview
 
 **replicateEverything is an R package.** It orchestrates replications
-from R. It loads registry metadata, fetches the study repo named by the
-root `replication.yml`, and runs the code. Stata entries are supported
-in the same workflow. The package calls Stata in batch mode, captures
-logs or images, and can format them for display in R or Shiny. Default
-study folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`.
-If a file lives elsewhere, the yaml gives its path.
+from R: loading registry metadata, fetching the study repo named by root
+`replication.yml`, and running code. Stata-backed entries are
+**first-class**: the package calls Stata in batch mode, captures logs or
+images, and can format them for display in R or Shiny. Canonical study
+folders are `code/`, `data/`, `outputs/`, `truth/`, and `tests/`; yaml
+names any remapped path.
 
 You can also register **bilingual** studies with paired R and Stata
 entries (same `group`, different `engine`). The [Acemoglu et
@@ -22,9 +22,10 @@ example: each table has `tab_N` (R) and `tab_N_stata` (Stata).
 2.  **[`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)**
     detects the engine and runs Stata in batch mode when
     `language = "stata"` (or when Stata is the only engine).
-3.  R locates Stata via **`find_stata_executable()`**, writes a small
-    runner, and invokes Stata batch mode (`StataMP-64.exe /e do ...` on
-    Windows).
+3.  R locates Stata via
+    **`find_stata_executable()`**,
+    writes a small runner, and invokes Stata batch mode
+    (`StataMP-64.exe /e do ...` on Windows).
 4.  Output is returned as an R object of class
     **`stata_replication_result`** — a list with (at minimum)
     `output_path` (log or image), `study_root`, and `replication_id`.
@@ -60,7 +61,8 @@ options(replicateEverything.stata_executable = "C:/Program Files/Stata18/StataMP
 # options(replicateEverything.stata_executable = "/Applications/Stata/StataMP.app/Contents/MacOS/stata-mp")
 ```
 
-`find_stata_executable()` checks, in order:
+`find_stata_executable()`
+checks, in order:
 
 1.  `getOption("replicateEverything.stata_executable")`
 2.  `PATH` (`stata-mp`, `stata-se`, …)
@@ -83,7 +85,7 @@ run_replication("10.1257/aer.91.5.1369", "tab_1")
 # Same table in Stata
 run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = TRUE)
 
-# Suffixed ids such as tab_1_stata also work
+# Legacy suffixed ids still work
 run_replication("10.1257/aer.91.5.1369", "tab_1_stata", format = TRUE)
 ```
 
@@ -125,7 +127,8 @@ From the **study repo root** in Stata:
 
 The runner sets `global maindir` to the repo root, `global datadir` to
 `data/`, and writes `outputs/staging/tab_1_stata.log`. That matches what
-R runs via `run_stata_replication()`.
+R runs via
+`run_stata_replication()`.
 
 ### 3. View code from R before opening Stata
 
@@ -193,16 +196,16 @@ run_replication("10.1257/aer.91.5.1369", "tab_1", format = TRUE)
 run_replication("10.1257/aer.91.5.1369", "tab_1_stata", format = TRUE)
 ```
 
-When Stata is unavailable, the R entry still runs. Stata entries fail
-with an install hint. Readiness is scoped to the engine being run.
-`run_replication(doi, "tab_1")` does not require Stata because a sibling
-`tab_1_stata` step exists.
+When Stata is unavailable, the R entry still runs; Stata entries fail
+gracefully with an install hint. Readiness is scoped to the engine being
+run, so `run_replication(doi, "tab_1")` does not require Stata just
+because a sibling `tab_1_stata` step exists.
 
 ## Related reading
 
 - [Folder replication
   checklist](https://replicate-anything.github.io/replicateEverything/articles/folder-replication-checklist.md)
-  — study layout and `engine: stata`
+  — one study path and `engine: stata`
 - [Registry
   audit](https://replicate-anything.github.io/replicateEverything/articles/audit.md)
   —

@@ -24,9 +24,10 @@ list_replications(
   Character. DOI, registry handle, or local study path. Pass `"local"`
   or `"here"` (or omit / `NULL` / `""` / `"."`) to use the study in the
   current working directory when it contains `replication.yml` – no
-  registry lookup is needed; see `resolve_doi_input()`. When omitted and
-  no local yaml is found, errors clearly (does not fall through to the
-  registry).
+  registry lookup is needed; see
+  `resolve_doi_input()`.
+  When omitted and no local yaml is found, errors clearly (does not fall
+  through to the registry).
 
 - repo:
 

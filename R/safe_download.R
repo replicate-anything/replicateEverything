@@ -219,6 +219,101 @@ download_max_bytes <- function() {
   val
 }
 
+#' Optional GitHub token for API fetches
+#' @keywords internal
+github_download_token <- function() {
+  for (nm in c("GITHUB_PAT", "GITHUB_TOKEN", "GH_TOKEN")) {
+    val <- Sys.getenv(nm, unset = "")
+    if (nzchar(val)) {
+      return(val)
+    }
+  }
+  ""
+}
+
+#' Request headers for an allowlisted download
+#' @keywords internal
+download_request_headers <- function(url, accept = NULL) {
+  headers <- list(`User-Agent` = "replicateEverything")
+  if (!is.null(accept) && nzchar(as.character(accept[[1]]))) {
+    headers$Accept <- as.character(accept[[1]])
+  }
+  parsed <- parse_download_url(url)
+  token <- github_download_token()
+  if (!is.null(parsed) && nzchar(token) &&
+      parsed$host %in% c("api.github.com", "github.com")) {
+    headers$Authorization <- paste("Bearer", token)
+  }
+  headers
+}
+
+#' GET a URL with curl size limits enforced during transfer
+#'
+#' Used by the HTTPS allowlisted downloader and by local tests. \code{maxfilesize}
+#' aborts oversized Content-Length and streaming bodies before the full payload
+#' is written.
+#'
+#' @keywords internal
+http_get_bounded <- function(
+  url,
+  dest = NULL,
+  timeout = 20,
+  max_bytes = download_max_bytes(),
+  headers = list(`User-Agent` = "replicateEverything")
+) {
+  timeout <- as.numeric(timeout[[1]] %|na|% 20)
+  if (!is.finite(timeout) || timeout <= 0) {
+    timeout <- 20
+  }
+  max_bytes <- as.numeric(max_bytes[[1]] %|na|% download_max_bytes())
+  args <- list(
+    url = url,
+    httr::timeout(timeout),
+    httr::config(
+      followlocation = 0L,
+      maxfilesize = max_bytes,
+      maxfilesize_large = max_bytes
+    ),
+    do.call(httr::add_headers, headers)
+  )
+  if (!is.null(dest)) {
+    args <- c(args, list(httr::write_disk(dest, overwrite = TRUE)))
+  }
+  resp <- tryCatch(
+    do.call(httr::GET, args),
+    error = function(e) {
+      if (!is.null(dest)) {
+        unlink(dest)
+      }
+      msg <- conditionMessage(e)
+      if (isTRUE(download_error_is_size_limit(msg))) {
+        stop("Download exceeded size limit: ", url, call. = FALSE)
+      }
+      stop(e)
+    }
+  )
+  cl <- response_content_length(resp)
+  if (!is.na(cl) && cl > max_bytes) {
+    if (!is.null(dest)) {
+      unlink(dest)
+    }
+    stop("Download exceeded size limit: ", url, call. = FALSE)
+  }
+  if (!is.null(dest) && file.exists(dest)) {
+    sz <- file.info(dest)$size
+    if (isTRUE(sz > max_bytes)) {
+      unlink(dest)
+      stop("Download exceeded size limit: ", url, call. = FALSE)
+    }
+  } else if (is.null(dest) && httr::status_code(resp) < 300L) {
+    raw <- httr::content(resp, as = "raw")
+    if (length(raw) > max_bytes) {
+      stop("Download exceeded size limit: ", url, call. = FALSE)
+    }
+  }
+  resp
+}
+
 #' Follow HTTPS redirects while re-checking the allowlist
 #' @keywords internal
 safe_http_get <- function(
@@ -235,27 +330,18 @@ safe_http_get <- function(
   if (!is.finite(timeout) || timeout <= 0) {
     timeout <- 20
   }
-  headers <- list(`User-Agent` = "replicateEverything")
-  if (!is.null(accept) && nzchar(as.character(accept[[1]]))) {
-    headers$Accept <- as.character(accept[[1]])
-  }
+  headers <- download_request_headers(current, accept = accept)
   max_bytes <- download_max_bytes()
   for (i in seq_len(as.integer(max_redirects) + 1L)) {
-    args <- list(
-      url = current,
-      httr::timeout(timeout),
-      httr::config(
-        followlocation = 0L,
-        maxfilesize = max_bytes,
-        maxfilesize_large = max_bytes
-      ),
-      do.call(httr::add_headers, headers)
-    )
-    if (!is.null(dest)) {
-      args <- c(args, list(httr::write_disk(dest, overwrite = TRUE)))
-    }
+    headers <- download_request_headers(current, accept = accept)
     resp <- tryCatch(
-      do.call(httr::GET, args),
+      http_get_bounded(
+        current,
+        dest = dest,
+        timeout = timeout,
+        max_bytes = max_bytes,
+        headers = headers
+      ),
       error = function(e) {
         if (!is.null(dest)) {
           unlink(dest)
