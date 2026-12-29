@@ -303,6 +303,11 @@ test_that("install_dependencies everywhere passes engines through", {
   expect_equal(seen, "r")
 })
 
+test_that("stata search paths include Stata 19", {
+  bins <- replicateEverything:::stata_executable_candidates()
+  expect_true(any(grepl("Stata19|stata19", bins)))
+})
+
 test_that("find_stata_executable respects STATA env var", {
   fake <- tempfile(fileext = ".exe")
   on.exit(unlink(fake), add = TRUE)

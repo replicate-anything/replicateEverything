@@ -1167,6 +1167,14 @@ persist_transform_output_atomic <- function(prep_obj, out_path, force = FALSE) {
   if (file.exists(out_path) && !isTRUE(force)) {
     return(invisible(out_path))
   }
+  # A transform may write the declared sink and return that path. The runner
+  # restores the previous working directory before this write, so a relative
+  # return path may not exist from getwd(). Saving the path string would
+  # replace the object the step just wrote.
+  if (is.character(prep_obj) && length(prep_obj) == 1L && nzchar(prep_obj) &&
+      file.exists(out_path)) {
+    return(invisible(out_path))
+  }
   ext <- tolower(tools::file_ext(out_path))
   if (!ext %in% c("rds", "csv")) {
     return(invisible(NULL))

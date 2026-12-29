@@ -216,14 +216,16 @@ test_that("python_nbconvert_args keeps a .ipynb notebook path after sanitize", {
     output_dir = out_dir
   )
   expect_true(length(args) >= 11L)
-  last <- gsub("^['\"]|['\"]$", "", args[[length(args)]])
+  last <- args[[length(args)]]
+  expect_false(grepl("^['\"]|['\"]$", last))
   expect_true(grepl("\\.ipynb$", last, ignore.case = TRUE))
   expect_equal(
     normalizePath(last, winslash = "/", mustWork = FALSE),
     normalizePath(sanitized, winslash = "/", mustWork = FALSE)
   )
-  # Regression: shQuote(NULL) is character(0) and would drop the notebook,
-  # leaving nbconvert with no input (prints --help).
-  dropped <- c(args[-length(args)], shQuote(NULL))
-  expect_lt(length(dropped), length(args))
+  expect_false(any(grepl("^['\"].*['\"]$", args)))
+  # Regression: a missing notebook path leaves nbconvert with no input
+  # and it prints --help.
+  dropped <- args[-length(args)]
+  expect_false(grepl("\\.ipynb$", dropped[[length(dropped)]], ignore.case = TRUE))
 })

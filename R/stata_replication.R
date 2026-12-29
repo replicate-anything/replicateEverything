@@ -75,6 +75,11 @@ stata_executable_candidates <- function() {
   )
 
   windows_bins <- c(
+    "C:/Program Files/Stata19/StataMP-64.exe",
+    "C:/Program Files/Stata19/StataSE-64.exe",
+    "C:/Program Files/Stata19/Stata-64.exe",
+    "C:/Program Files/StataNow19/StataMP-64.exe",
+    "C:/Program Files/StataNow/StataMP-64.exe",
     "C:/Program Files/Stata18/StataMP-64.exe",
     "C:/Program Files/Stata18/StataSE-64.exe",
     "C:/Program Files/Stata18/Stata-64.exe",
@@ -82,6 +87,7 @@ stata_executable_candidates <- function() {
     "C:/Program Files/Stata17/StataSE-64.exe",
     "C:/Program Files/Stata17/Stata-64.exe",
     "C:/Program Files/Stata16/StataMP-64.exe",
+    "C:/Program Files (x86)/Stata19/StataMP-64.exe",
     "C:/Program Files (x86)/Stata18/StataMP-64.exe",
     "C:/Program Files (x86)/Stata17/StataMP-64.exe"
   )
@@ -97,7 +103,7 @@ stata_executable_candidates <- function() {
   linux_roots <- unique(linux_roots[nzchar(linux_roots)])
   linux_bins <- character(0)
   for (root in linux_roots) {
-    for (ver in c("18", "17", "16", "15")) {
+    for (ver in c("19", "18", "17", "16", "15")) {
       base <- file.path(root, paste0("stata", ver))
       linux_bins <- c(
         linux_bins,

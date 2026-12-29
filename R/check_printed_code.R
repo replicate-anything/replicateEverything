@@ -182,9 +182,14 @@ check_printed_code <- function(study_root, meta) {
         next
       }
       log_path <- tempfile(fileext = ".log")
+      notebook <- identical(tolower(tools::file_ext(code_path)), "ipynb")
       ran <- tryCatch(
         {
-          status <- run_python_script(python, code_path, study_root, log_path)
+          status <- if (notebook) {
+            run_python_notebook(python, code_path, study_root, log_path)
+          } else {
+            run_python_script(python, code_path, study_root, log_path)
+          }
           identical(as.integer(status), 0L)
         },
         error = function(e) e
@@ -195,9 +200,15 @@ check_printed_code <- function(study_root, meta) {
           paste0("printed_", rid),
           isTRUE(ran),
           if (isTRUE(ran)) {
-            paste0('python "', code_rel, '"')
+            if (notebook) {
+              paste0('notebook "', code_rel, '"')
+            } else {
+              paste0('python "', code_rel, '"')
+            }
           } else if (inherits(ran, "error")) {
             conditionMessage(ran)
+          } else if (notebook) {
+            paste0('notebook "', code_rel, '" failed')
           } else {
             paste0('python "', code_rel, '" failed')
           }

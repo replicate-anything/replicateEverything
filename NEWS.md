@@ -7,8 +7,13 @@
   child script when yaml points at one.
 * `check_replication()` evaluates that printed R recipe from the study root.
   Stata and Python steps check the printed path and run it when the engine
-  is installed. Dataverse fetches, access downloads, and incomplete steps
-  are skipped.
+  is installed. Notebook steps use the notebook runner. Dataverse fetches,
+  access downloads, and incomplete steps are skipped.
+* Notebook execution passes unquoted `nbconvert` arguments, so Windows
+  `processx` no longer hands `jupyter` a quoted path and receives help text.
+* A transform that writes its declared `.rds` and returns that path keeps
+  the saved object on a forced recompute.
+* Stata discovery includes Stata 19 and StataNow install folders.
 
 ## Author metadata is BibTeX only
 

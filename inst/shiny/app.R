@@ -4029,6 +4029,10 @@ replication_display_label <- function(x) {
       return(lab)
     }
   }
+  desc <- replication_entry_description(x)
+  if (nzchar(desc)) {
+    return(desc)
+  }
   replication_stub_label(x$type, x$id)
 }
 
@@ -4052,8 +4056,12 @@ prep_to_df <- function(prep_steps) {
     if (!is.list(x) || is.null(x$id)) {
       return(NULL)
     }
-    label <- as.character(x$label %|na|% x$id)
     desc <- replication_entry_description(x)
+    label <- as.character(x$label %|na|% "")
+    label <- trimws(label[[1]] %|na|% "")
+    if (!nzchar(label)) {
+      label <- if (nzchar(desc)) desc else as.character(x$id)
+    }
     label_full <- if (nzchar(desc)) desc else label
     shiny_run <- tryCatch(
       isTRUE(replicate_fn("step_shiny_run_enabled", x)),

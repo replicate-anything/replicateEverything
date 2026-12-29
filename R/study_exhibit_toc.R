@@ -444,10 +444,14 @@ compact_step_for_exhibit_toc <- function(step, paper_meta = NULL) {
   group <- trimws(as.character(step$group[[1]] %|na|% step$group %|na|% ""))
   family <- trimws(as.character(step$family[[1]] %|na|% step$family %|na|% ""))
   label <- trimws(as.character(step$label[[1]] %|na|% step$label %|na|% ""))
-  if (!nzchar(label)) {
-    label <- as.character(step$id[[1]] %|na|% step$id %|na|% "")
-  }
   desc <- trimws(as.character(step$description[[1]] %|na|% step$description %|na|% ""))
+  if (!nzchar(label)) {
+    label <- if (nzchar(desc)) {
+      desc
+    } else {
+      as.character(step$id[[1]] %|na|% step$id %|na|% "")
+    }
+  }
   code <- as.character(step$code[[1]] %|na|% step$code %|na|% "")
   make <- as.character(step$make[[1]] %|na|% step$make %|na|% "")
   list(

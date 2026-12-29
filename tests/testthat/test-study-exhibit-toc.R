@@ -356,3 +356,21 @@ test_that("Display loads a fixture TOC artifact without running analysis", {
   expect_equal(out$source, "artifact")
   expect_true(disp_t < 5)
 })
+
+test_that("exhibit toc uses description when label is omitted", {
+  meta <- list(
+    paper = list(doi = "https://doi.org/10.9999/toc-desc"),
+    steps = list(
+      list(
+        id = "tab_1",
+        type = "table",
+        description = "Bivariate correlates of abuse",
+        code = "code/tab_1.R",
+        outputs = list("outputs/tab_1.html")
+      )
+    )
+  )
+  toc <- build_study_exhibit_toc(meta, audit_jobs = empty_audit_jobs_df())
+  entries <- study_exhibit_toc_as_entries(toc)
+  expect_equal(entries[[1]]$label, "Bivariate correlates of abuse")
+})

@@ -542,8 +542,9 @@ sanitize_notebook_for_nbconvert <- function(notebook_path, dest_path = NULL) {
 
 #' Build \code{python -m jupyter nbconvert --execute} argv
 #'
-#' Always appends a non-empty notebook path ending in \code{.ipynb}. Paths are
-#' shell-quoted for [system2()] (which pastes args into a shell command line).
+#' Always appends a non-empty notebook path ending in \code{.ipynb}. Arguments
+#' are left unquoted: [processx::run()] and [system2()] receive argv, and
+#' embedded quotes become part of the path.
 #'
 #' @param notebook_path Absolute path to the \code{.ipynb} to execute.
 #' @param output_basename Output notebook filename (no directory).
@@ -562,19 +563,16 @@ python_nbconvert_args <- function(notebook_path, output_basename, output_dir) {
   output_basename <- basename(as.character(output_basename)[[1]])
   output_dir <- normalizePath(as.character(output_dir)[[1]], winslash = "/", mustWork = FALSE)
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-  quote_type <- if (.Platform$OS.type == "windows") "cmd" else "sh"
   args <- c(
     "-m", "jupyter", "nbconvert",
     "--execute",
     "--to", "notebook",
-    "--output", shQuote(output_basename, type = quote_type),
-    "--output-dir", shQuote(output_dir, type = quote_type),
-    shQuote(notebook_path, type = quote_type)
+    "--output", output_basename,
+    "--output-dir", output_dir,
+    notebook_path
   )
-  # Guard against shQuote(NULL) -> character(0) silently dropping the notebook.
   last <- args[[length(args)]]
-  stripped <- gsub("^['\"]|['\"]$", "", last)
-  if (!grepl("\\.ipynb$", stripped, ignore.case = TRUE)) {
+  if (!grepl("\\.ipynb$", last, ignore.case = TRUE)) {
     stop(
       "python_nbconvert_args(): notebook argument missing from argv (got: ",
       last, ").",

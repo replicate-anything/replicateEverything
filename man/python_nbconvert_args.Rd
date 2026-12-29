@@ -17,7 +17,8 @@ python_nbconvert_args(notebook_path, output_basename, output_dir)
 Character vector of arguments following the Python executable.
 }
 \description{
-Always appends a non-empty notebook path ending in \code{.ipynb}. Paths are
-shell-quoted for \code{\link[=system2]{system2()}} (which pastes args into a shell command line).
+Always appends a non-empty notebook path ending in \code{.ipynb}. Arguments
+are left unquoted: \code{\link[processx:run]{processx::run()}} and \code{\link[=system2]{system2()}} receive argv, and
+embedded quotes become part of the path.
 }
 \keyword{internal}
