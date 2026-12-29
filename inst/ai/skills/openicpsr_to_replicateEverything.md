@@ -9,7 +9,7 @@ description: >-
 
 # OpenICPSR / ICPSR → replicateEverything
 
-Companion to `folder_replication.md` (layout, DAG, yaml) and
+Companion to `folder_replication.md` (layout, DAG, yaml, readable step scripts) and
 `dataverse_to_replicateEverything.md` (Dataverse fetch patterns). OpenICPSR is
 **not** Harvard Dataverse: there is usually **no** public per-file fetch API
 (Cloudflare / JS-gated project page). Workflow differs mainly in **how inputs

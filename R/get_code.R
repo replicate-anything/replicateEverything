@@ -66,6 +66,7 @@ get_code <- function(
   doi <- prepare_doi_for_replication(doi)
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   ctx <- paper_context(doi, repo = repo, folder = folder)
+  reader_root <- ctx$local_root %|na|% NULL
 
   rep <- find_replication_entry(meta, what, language = language)
   code_val <- as.character(rep$code[[1]] %|na|% rep$code %|na|% "")
@@ -140,7 +141,7 @@ get_code <- function(
 
   lines <- read_code_file(rep$code)
 
-  fmt_path <- format_script_path(rep)
+  fmt_path <- format_script_path(rep, meta = meta)
   if (!is.null(fmt_path) && normalizePath(fmt_path, winslash = "/", mustWork = FALSE) !=
       normalizePath(rep$code, winslash = "/", mustWork = FALSE)) {
     fmt_lines <- read_code_file(fmt_path)
@@ -154,6 +155,11 @@ get_code <- function(
     }
   }
 
+  study_root <- reader_root %|na|% ctx$local_root %|na|% NULL
+  if (identical(mode, "run") || !is.null(study_root)) {
+    rep <- rewrite_rep_paths_for_print(rep, study_root, meta)
+  }
+
   emit_get_code_usage_message(
     engine = engine,
     type = rep$type %|na|% NULL,
@@ -164,7 +170,12 @@ get_code <- function(
   )
 
   if (identical(mode, "run")) {
-    lines <- prepare_get_code_for_run(lines, rep)
+    lines <- prepare_get_code_for_run(
+      lines,
+      rep,
+      meta = meta,
+      study_root = study_root
+    )
   }
   as_replication_code(lines)
 }
@@ -514,11 +525,172 @@ suggest_data_load_expr <- function(path) {
     return(paste0("haven::read_sav(", qpath, ")"))
   }
   if (ext %in% c("rda", "rdata")) {
-    return(paste0("load(", qpath, ")"))
+    return(paste0(
+      "local({ env <- new.env(parent = emptyenv()); ",
+      "nms <- load(", qpath, ", envir = env); ",
+      "if (length(nms) == 1L) env[[nms[[1]]]] else as.list(env) })"
+    ))
   }
   paste0(
     "stop(\"Load data from ", path,
     " (study root as working directory), then call the analysis function\")"
+  )
+}
+
+#' Formals of a function defined or aliased in script lines
+#' @keywords internal
+detect_script_fn_formals <- function(lines, fn_name, seen = character(0)) {
+  if (!length(lines) || !nzchar(fn_name) || fn_name %in% seen) {
+    return(NULL)
+  }
+  text <- paste(lines, collapse = "\n")
+  def_pat <- paste0(
+    "(?m)^\\s*", gsub("([.\\\\+*?\\[^\\]$(){}=!<>|:-])", "\\\\\\1", fn_name, perl = TRUE),
+    "\\s*<-\\s*function\\s*\\(([^)]*)\\)"
+  )
+  m <- regexpr(def_pat, text, perl = TRUE)
+  if (m[[1]] > 0L) {
+    args <- sub(def_pat, "\\1", regmatches(text, m), perl = TRUE)
+    args <- trimws(unlist(strsplit(args, ",", fixed = TRUE), use.names = FALSE))
+    args <- args[nzchar(args)]
+    args <- sub("\\s*=.*$", "", args)
+    return(args)
+  }
+  alias_pat <- paste0(
+    "(?m)^\\s*", gsub("([.\\\\+*?\\[^\\]$(){}=!<>|:-])", "\\\\\\1", fn_name, perl = TRUE),
+    "\\s*<-\\s*([A-Za-z.][A-Za-z0-9._]*)\\s*$"
+  )
+  m <- regexpr(alias_pat, text, perl = TRUE)
+  if (m[[1]] > 0L) {
+    target <- sub(alias_pat, "\\1", regmatches(text, m), perl = TRUE)
+    return(detect_script_fn_formals(lines, target, seen = c(seen, fn_name)))
+  }
+  NULL
+}
+
+#' Analysis call matching [call_analysis_function()]
+#' @keywords internal
+yaml_implied_analysis_call <- function(fn_name, data_paths, lines = NULL) {
+  fmls <- detect_script_fn_formals(lines, fn_name)
+  stems <- tools::file_path_sans_ext(basename(data_paths))
+  if (length(data_paths) > 1L && length(fmls)) {
+    matched <- intersect(stems, fmls)
+    if (length(matched)) {
+      args <- paste0(matched, " = data$", matched, collapse = ", ")
+      return(paste0(fn_name, "(", args, ")"))
+    }
+  }
+  if (!length(data_paths)) {
+    if (is.null(fmls) || "data" %in% fmls || "..." %in% fmls) {
+      return(paste0(fn_name, "()"))
+    }
+    return(paste0(fn_name, "()"))
+  }
+  if (is.null(fmls) || "data" %in% fmls || "..." %in% fmls) {
+    return(paste0(fn_name, "(data)"))
+  }
+  if (length(data_paths) > 1L && length(fmls) == length(data_paths)) {
+    args <- paste0("data[[", seq_along(data_paths), "]]", collapse = ", ")
+    return(paste0(fn_name, "(", args, ")"))
+  }
+  paste0(fn_name, "()")
+}
+
+#' Relative path from one directory to a file, using forward slashes
+#' @keywords internal
+relative_path_from_dir <- function(from_dir, to_path) {
+  from_dir <- normalizePath(from_dir, winslash = "/", mustWork = FALSE)
+  to_path <- normalizePath(to_path, winslash = "/", mustWork = FALSE)
+  from_parts <- strsplit(from_dir, "/", fixed = TRUE)[[1]]
+  to_parts <- strsplit(to_path, "/", fixed = TRUE)[[1]]
+  n <- min(length(from_parts), length(to_parts))
+  i <- 1L
+  while (i <= n && identical(tolower(from_parts[[i]]), tolower(to_parts[[i]]))) {
+    i <- i + 1L
+  }
+  up <- if (i <= length(from_parts)) rep("..", length(from_parts) - i + 1L) else character(0)
+  down <- if (i <= length(to_parts)) to_parts[i:length(to_parts)] else character(0)
+  rel <- c(up, down)
+  if (!length(rel)) {
+    return(".")
+  }
+  paste(rel, collapse = "/")
+}
+
+#' Rewrite declared data paths that live only in an inherited base study
+#' @keywords internal
+rewrite_declared_paths_for_print <- function(paths, study_root, meta = NULL) {
+  paths <- as.character(paths %|na|% character(0))
+  if (!length(paths) || is.null(study_root) || !nzchar(study_root)) {
+    return(paths)
+  }
+  base_root <- if (!is.null(meta)) extended_study_base_root(meta) else NULL
+  vapply(paths, function(rel) {
+    if (!nzchar(rel) || grepl("^[A-Za-z]:[/\\\\]|^/", rel)) {
+      return(rel)
+    }
+    local <- file.path(study_root, rel)
+    if (file.exists(local) || is.null(base_root)) {
+      return(rel)
+    }
+    base <- file.path(base_root, rel)
+    if (!file.exists(base)) {
+      return(rel)
+    }
+    relative_path_from_dir(study_root, base)
+  }, character(1), USE.NAMES = FALSE)
+}
+
+#' Copy a replication entry with print-time data paths
+#' @keywords internal
+rewrite_rep_paths_for_print <- function(rep, study_root, meta = NULL) {
+  if (is.null(rep) || is.null(study_root)) {
+    return(rep)
+  }
+  if (!is.null(rep$data)) {
+    rep$data <- rewrite_declared_paths_for_print(
+      coerce_yaml_declared_paths(rep$data),
+      study_root,
+      meta
+    )
+  }
+  if (!is.null(rep$inputs)) {
+    rep$inputs <- rewrite_declared_paths_for_print(
+      coerce_yaml_declared_paths(rep$inputs),
+      study_root,
+      meta
+    )
+  }
+  rep
+}
+
+#' Visible source() lines for yaml helpers not already sourced in the script
+#' @keywords internal
+helper_source_lines_for_run <- function(lines, meta = NULL, study_root = NULL) {
+  if (is.null(meta)) {
+    return(character(0))
+  }
+  declared <- meta$helpers %|na|% meta$paper$helpers %|na|% NULL
+  paths <- character(0)
+  if (!is.null(declared)) {
+    paths <- as.character(unlist(declared, use.names = FALSE))
+    paths <- paths[nzchar(paths)]
+  } else if (!is.null(study_root) && file.exists(file.path(study_root, "code", "helpers.R"))) {
+    paths <- "code/helpers.R"
+  }
+  if (!length(paths)) {
+    return(character(0))
+  }
+  text <- paste(lines, collapse = "\n")
+  missing <- paths[!vapply(paths, function(rel) {
+    grepl(rel, text, fixed = TRUE)
+  }, logical(1))]
+  if (!length(missing)) {
+    return(character(0))
+  }
+  c(
+    "# Helpers declared in replication.yml",
+    paste0("source(", encodeString(missing, quote = "\""), ")")
   )
 }
 
@@ -552,18 +724,19 @@ yaml_implied_call_lines <- function(rep, lines = NULL) {
 
   out <- character(0)
   if (!length(data_paths)) {
-    call_line <- paste0(fn_name, "()")
+    call_line <- yaml_implied_analysis_call(fn_name, character(0), lines)
   } else if (length(data_paths) == 1L) {
     out <- c(out, paste0("data <- ", suggest_data_load_expr(data_paths[[1]])))
-    call_line <- paste0(fn_name, "(data)")
+    call_line <- yaml_implied_analysis_call(fn_name, data_paths, lines)
   } else {
+    stems <- tools::file_path_sans_ext(basename(data_paths))
     loads <- vapply(data_paths, suggest_data_load_expr, character(1))
-    list_lines <- paste0("  ", loads)
+    list_lines <- paste0("  ", stems, " = ", loads)
     if (length(list_lines) > 1L) {
       list_lines[-length(list_lines)] <- paste0(list_lines[-length(list_lines)], ",")
     }
     out <- c(out, "data <- list(", list_lines, ")")
-    call_line <- paste0(fn_name, "(data)")
+    call_line <- yaml_implied_analysis_call(fn_name, data_paths, lines)
   }
 
   fmt_fn <- detect_format_fn_name(rep, lines)
@@ -589,9 +762,10 @@ assemble_get_code_run_from_yaml <- function(rep, lines) {
 #' Always appends the yaml-implied execute recipe. Does not rely on optional
 #' \code{sys.nframe()} footers (left gated if present).
 #' @keywords internal
-prepare_get_code_for_run <- function(lines, rep) {
+prepare_get_code_for_run <- function(lines, rep, meta = NULL, study_root = NULL) {
   lines <- strip_yaml_run_section(lines)
-  c(lines, assemble_get_code_run_from_yaml(rep, lines))
+  helpers <- helper_source_lines_for_run(lines, meta = meta, study_root = study_root)
+  c(helpers, lines, assemble_get_code_run_from_yaml(rep, lines))
 }
 
 #' @keywords internal

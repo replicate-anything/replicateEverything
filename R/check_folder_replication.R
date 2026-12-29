@@ -3,10 +3,10 @@
 #' @describeIn check_replication Folder-backed implementation.
 #'
 #' Runs a transparent checklist: study layout, `replication.yml`, code and data
-#' paths, resolvable code file links (`source()` / Stata `do`), baked display
-#' outputs under `outputs/`, optional `tests/testthat/`, substantive
-#' substantive (published-value) checks under `tests/substantive/`, and
-#' (optionally) live execution of every table and figure.
+#' paths, resolvable code file links (`source()` / Stata `do`), printed-code
+#' runs from the study root, baked display outputs under `outputs/`, optional
+#' `tests/testthat/`, substantive (published-value) checks under
+#' `tests/substantive/`, and (optionally) live execution of every table and figure.
 #'
 #' @param location Local study path or GitHub address (`org/repo` or URL).
 #'   Defaults to the current working directory when it contains
@@ -234,6 +234,7 @@ check_folder_replication <- function(
     checks,
     check_replication_script_entries(study_root, meta)
   )
+  checks <- bind_check_results(checks, check_printed_code(study_root, meta))
 
   artifact_dir <- file.path(study_root, "outputs")
   if (!dir.exists(artifact_dir) && length(display_reps)) {

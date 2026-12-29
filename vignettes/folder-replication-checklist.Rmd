@@ -198,7 +198,12 @@ library(replicateEverything)
 list_replications("local")        # what does this study expose?
 describe_study_dag("local")       # sanity-check the parsed step DAG
 run_replication("local", "tab_1") # one light step end-to-end
+eval(parse(text = get_code("local", "tab_1", mode = "run")))
 ```
+
+The last line is the reader check: printed code must run with the study
+root as the working directory. `source()` paths therefore need to work
+from the study root, for example `source("code/helpers.R")`.
 
 Then run the full contributor checklist:
 

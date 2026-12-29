@@ -1,5 +1,15 @@
 # replicateEverything 0.7.68
 
+## Printed step code runs from the study root
+
+* `get_code(mode = "run")` now loads `.rda` / `.RData` as the stored object,
+  names multi-file inputs, matches analysis formals, and includes a format
+  child script when yaml points at one.
+* `check_replication()` evaluates that printed R recipe from the study root.
+  Stata and Python steps check the printed path and run it when the engine
+  is installed. Dataverse fetches, access downloads, and incomplete steps
+  are skipped.
+
 ## Author metadata is BibTeX only
 
 * `paper.author` is parsed as BibTeX: `Family, Given and Family, Given`,

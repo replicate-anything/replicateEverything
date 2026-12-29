@@ -1,10 +1,10 @@
 #' Validate a study replication repository
 #'
 #' Runs a transparent checklist: study layout, `replication.yml`, code and data
-#' paths, resolvable code file links (`source()` / Stata `do`), baked display
-#' outputs, optional `tests/testthat/`, substantive
-#' (published-value) checks under `tests/substantive/`, and (optionally) live
-#' execution of every table and figure.
+#' paths, resolvable code file links (`source()` / Stata `do`), printed-code
+#' runs from the study root, baked display outputs, optional `tests/testthat/`,
+#' substantive (published-value) checks under `tests/substantive/`, and
+#' (optionally) live execution of every table and figure.
 #'
 #' @param location Local study path, GitHub address, or installed package path.
 #'   Defaults to the current working directory when it contains

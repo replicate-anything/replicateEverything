@@ -26,6 +26,8 @@ Turn delivered analysis materials into a **study repository** wired to the [repl
 | **Minimal step yaml** | Declare `outputs:` (not deprecated `artifact:`). **Omit** empty `parents: []`. Format children: no unused `label:`. Use `description:` for Shiny hover + Display title (`label_full`). |
 | **Sidebar sections (optional)** | Root `sidebar:` is one ordered list for exhibit headings **and** the prep/transform block. Include reserved token `Steps` where the data block should appear (e.g. Figures → Key numbers → SI Figures → SI Tables → Steps). Per display step `family:` assigns exhibits; transforms do not need `family: Steps`. Omit `sidebar:` / `family:` for legacy type-run-length Figures/Tables with **Data steps** on top. Do not reuse `group:` (dual-engine paths). Deprecated: `sidebar_data:`. |
 | **Pure helpers** | `make_<id>()` / `format_<id>()` only — **no required** `sys.nframe()` footers. Prefer replicateEverything / established packages over study-local utilities. |
+| **Readable analysis** | Exhibit scripts are human-readable. Write outcomes, controls, and the estimator in the step script. Prefer no study helper. A helper, if needed, must be findable from the printed script. See Step 6. |
+| **Established packages** | Prefer `estimatr`, `margins`, `broom`, `tidyverse`, and similar packages over hand-rolled equivalents. Use `estimatr::lm_robust()` for linear models with robust or clustered standard errors. Use `sandwich` only when the model is outside what `estimatr` covers. |
 | **Code tips** | [get_code()] defaults to `mode = "definitions"`; `mode = "run"` appends the yaml-implied load → make → format recipe. Tips are engine-aware (R / Stata / Python). |
 | **Registry stub** | Maintainer runs [register_study()] (or [refresh_registry()] after batch) from study root yaml — **no** study-local `registry/` handoff folder. |
 | **Public maintainer API** | [register_study()], [refresh_registry()], [audit_everything()], [audit_report()]. Contribute: [check_and_bake_study()], [build_study_outputs()]. |
@@ -104,8 +106,8 @@ source-repository gaps in the registry.
 - [ ] 4b. **Write `replication.yml`** — languages, deps, **steps:** DAG, **maintainer**, **collections** (Step 4b)
 - [ ] 5. Structure repo: code/, data/, outputs/; **prefer remote data wiring** (Step 5); add Stata install/probe helpers if needed
 - [ ] 5b. **Light-repo pass** — no study-local download R; document fetch URLs; Pattern B commit only when no API (Step 5)
-- [ ] 6. Refactor code into one script per step; make_<id>() + format_<id>() where needed
-- [ ] 6b. **Verify code file links** — relative `source()` / `do` paths resolve from the caller script (Step 6b)
+- [ ] 6. Refactor code into one script per step; make_<id>() + format_<id>() where needed. Analysis stays explicit and readable (Step 6).
+- [ ] 6b. **Verify code file links** — `source()` / `do` paths resolve, and `get_code(mode = "run")` runs from the study root (Step 6b)
 - [ ] 7. Build outputs; write outputs/manifest.json
 - [ ] 8. Add testthat tests (run_replication + output match)
 - [ ] 8b. Add published-value checks: `truth/<step_id>.csv` (`claim_id`, locators, `value_published`, `digits`/`tolerance`, `source`; `value_corrected` only with an erratum) + thin `tests/substantive/<step_id>.R`. Yaml `truth:` only when the CSV is not at the default. Partial coverage OK. See vignette *Folder replication checklist* § Substantive checks. Gold: `rep-template`.
@@ -770,12 +772,55 @@ Full Dataverse patterns (B default / A / C): skill
 
 ## Step 6 — Code scripts (`code/<id>.R` or `.do`)
 
-Each **table/figure** script defines pure analysis helpers. Yaml +
-[run_replication()] are the execute path — no interactive footer required.
+Each **table/figure** script defines `make_<id>()` and, where needed,
+`format_<id>()`. Yaml + [run_replication()] are the execute path — no
+interactive footer required.
+
+The printed script is what a reader runs. Write the analysis so that reader
+can see the outcomes, the controls, and the estimator without opening another
+file. Prefer no study helper. Keep nested functions limited: a short loop over
+an explicit list is fine; a chain of local wrappers that hide the model is not.
+
+```r
+make_tab_4 <- function(data) {
+  outcomes <- c("DELINKED", "EMPLOY", "DEMBELIEF", "ACCEPTED")
+  controls <- c(
+    "DISTRUST", "DISSATISFIED", "age", "gender", "MENDE", "EDUCATE", "POOR",
+    ...
+  )
+  lapply(outcomes, function(y) {
+    fit <- stats::glm(..., family = stats::binomial(link = "probit"))
+    margins::margins(fit, vcov = ...)
+  })
+}
+```
+
+Prefer established packages over hand-rolled calculations:
+
+- `estimatr::lm_robust()` for linear models with robust or clustered standard errors. Use `sandwich` only when the model is not one `estimatr` fits, for example a probit whose cluster covariance `margins` still needs as a `vcov` matrix.
+- `margins` for marginal effects, including effects at means and discrete changes, rather than a local delta-method calculation.
+- `broom` to collect coefficients, standard errors, and fit statistics.
+- `tidyverse` and similar packages for data manipulation and plots, with the model call still visible in the step script.
+
+Declare every such package in `replication.yml`.
+
+A call such as `lapply(jcr_outcomes(), function(y) jcr_dprobit(data, y, jcr_controls()))`
+hides the analysis. Write the lists and the model in the step script.
+
+Helpers, if needed, need to be findable:
+
+- Put a visible `source("code/helpers.R")` (or the actual helper path) in the
+  exhibit script. The printed code is run from the study root, so the path
+  must work from there.
+- A silent package load of `code/helpers.R` does not make the helper findable.
+- Define a short helper at the top of the step script when the same calculation
+  would otherwise be repeated and inlining it would be hard to read.
+- Use a shared helper file only for display formatting or for a calculation
+  that several steps must share, and still source that file from each caller.
 
 1. Header comment with study repo URL
 2. Note upstream prep parents / `inputs:` (Display and Live Run assume prep products under `outputs/` already exist or will be built via the DAG)
-3. `library(...)` / thin `source("../helpers/…")` for **analysis** helpers only — do **not** start table scripts with deposit/download machinery
+3. `library(...)` when the script needs a package. `source("code/helpers.R")` only when a helper is required and the path is visible — do **not** start table scripts with deposit/download machinery
 4. `make_<id>(data)` — analysis; returns model, data.frame, ggplot, etc.
 5. `format_<id>(object)` — in the same file or via yaml `format:` helper
 
@@ -932,16 +977,28 @@ Run: `testthat::test_dir("tests/testthat")` from study repo root.
 Replication scripts often call other files via R `source()` / `sys.source()` or Stata
 `do` / `run` / `include`. Those references must resolve on disk before submission.
 
-**Resolution rules** (same logic as the Shiny code viewer in `R/code_links.R`):
+Printed code is evaluated with the study root as the working directory.
+Write `source()` paths that work from there, for example
+`source("code/helpers/foo.R")`. `./` and `../` are resolved by R from the
+working directory, so `source("../helpers/foo.R")` fails when the reader
+runs the printed script from the study root.
 
-| Path form | Resolved from |
-|-----------|----------------|
-| Study-root relative (`code/helpers/init.do`) | Study root (`maindir`) |
-| Caller-relative (`../helpers/foo.R`, `./local.do`) | Directory of the file containing the call |
-| Stata globals (`${maindir}/code/tables/tab_1.do`) | Parsed `global` assignments in upstream `.do` files |
+The Shiny code viewer can still resolve a caller-relative link for display.
+That display check is not the run check.
+
+| Path form | Printed-code run | Code viewer |
+|-----------|------------------|-------------|
+| Study-root relative (`code/helpers/foo.R`) | Study root | Study root |
+| `./` or `../` | Working directory (study root) | Directory of the file containing the call |
+| Stata `do "code/tables/tab_1.do"` | Study root | Study root |
+| Stata globals (`${maindir}/code/tables/tab_1.do`) | Study do-file globals | Parsed `global` assignments |
 
 When onboarding, trace every `source()` / `do` in declared runner scripts and confirm
 the target file exists at the resolved path — not only that the runner itself exists.
+Then, from the study root, evaluate
+`eval(parse(text = get_code("local", id, mode = "run")))` for each R step.
+For Stata, run `do "code/....do"` from the study root. For Python, run
+`python "path"` from the study root.
 
 [check_and_bake_study()] runs code-link checks automatically and reports errors
 like:
@@ -963,6 +1020,7 @@ Run in order; stop on failure.
 | Yaml parses | `yaml::read_yaml("replication.yml")` |
 | Each `code:` file exists | `file.exists()` |
 | Code file links resolve | [check_and_bake_study()] (code_links check) |
+| Printed code runs from the study root | [check_and_bake_study()] (`printed_<id>` checks) |
 | Each `data:` file exists | if specified |
 | `run_replication` | `replicateEverything::run_replication(doi, id)` |
 | Formatted output | `format = TRUE` when `format:` in yaml |
@@ -1052,7 +1110,7 @@ do not leave these blank. Do not write study-local `registry/` handoff folders.
 - **Orphan Unavailable nodes** — proprietary prep (etc.) not on the path to a claimed output → document in README / popup, do **not** add to `steps:`
 - **Marking unavailable without searching for precomputed gold** — check deposit/repo `outputs/` first
 - **Conflating engine-missing, proprietary-data, and audit fail** — use `requires_engine:` vs `data_unavailable:`; audit **skips** `incomplete:` (not fail)
-- **Broken code links** — `source("../helpers/foo.R")` from `code/tables/tab_1.R` must resolve to `code/helpers/foo.R`; run [check_and_bake_study()] before submit
+- **Broken code links** — printed scripts run from the study root, so write `source("code/helpers/foo.R")`. `source("../helpers/foo.R")` does not run from that working directory. Run [check_and_bake_study()] before submit
 - **Inventing the DAG without reading the author repo** — wrong `parents:` breaks Run and inheritance; always trace README + file I/O first (Step 1b)
 - **Skipping Step 4a** — yaml missing `reghdfe`, `require`, `haven`, or `pandas` because only the main script was read
 - **`reghdfe` without `require`** — probe can pass while table code fails at runtime with `r(9)` on shared servers

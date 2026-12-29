@@ -28,6 +28,48 @@ is_safe_script_constant_rhs <- function(rhs) {
   TRUE
 }
 
+#' Study root for a script, walking up to replication.yml
+#' @keywords internal
+study_root_from_script <- function(path) {
+  dir <- dirname(normalizePath(path, winslash = "/", mustWork = FALSE))
+  repeat {
+    if (file.exists(file.path(dir, "replication.yml"))) {
+      return(dir)
+    }
+    parent <- dirname(dir)
+    if (identical(parent, dir)) {
+      return(dirname(path))
+    }
+    dir <- parent
+  }
+}
+
+#' Resolve a nested source() path for package execution
+#'
+#' Printed code is evaluated from the study root, so ordinary relative paths
+#' resolve from there. `./` and `../` stay caller-relative. If the study-root
+#' file is missing, fall back to the caller directory so existing package runs
+#' keep working during the path migration.
+#' @keywords internal
+resolve_nested_source_path <- function(src, code_dir, study_root) {
+  src <- as.character(src[[1]])
+  if (grepl("^[A-Za-z]:[/\\\\]|^/", src)) {
+    return(src)
+  }
+  if (grepl("^\\./|^\\.\\./", src)) {
+    return(file.path(code_dir, src))
+  }
+  root_path <- file.path(study_root, src)
+  if (file.exists(root_path)) {
+    return(root_path)
+  }
+  caller_path <- file.path(code_dir, src)
+  if (file.exists(caller_path)) {
+    return(caller_path)
+  }
+  root_path
+}
+
 #' Load only function definitions from a replication script
 #'
 #' Skips top-level execution (data load + pipe / legacy interactive footers)
@@ -53,6 +95,7 @@ source_replication_functions <- function(path, env, install_deps = FALSE, visite
 
   exprs <- parse(path, keep.source = FALSE)
   code_dir <- dirname(path)
+  study_root <- study_root_from_script(path)
 
   for (expr in exprs) {
     if (is.call(expr)) {
@@ -76,11 +119,7 @@ source_replication_functions <- function(path, env, install_deps = FALSE, visite
       if (identical(fn, quote(source)) && length(expr) >= 2L) {
         src_arg <- expr[[2]]
         if (is.character(src_arg)) {
-          src_path <- if (!grepl("^[A-Za-z]:[/\\\\]|^/", src_arg)) {
-            file.path(code_dir, src_arg)
-          } else {
-            src_arg
-          }
+          src_path <- resolve_nested_source_path(src_arg, code_dir, study_root)
           if (file.exists(src_path)) {
             source_replication_functions(
               src_path,
@@ -362,6 +401,9 @@ call_analysis_function <- function(fn, data = NULL) {
   }
   if ("data" %in% fmls || "..." %in% fmls) {
     fn(data = data)
+  } else if (is.list(data) && !is.data.frame(data) && length(data) == length(fmls) &&
+      length(fmls) > 0L) {
+    do.call(fn, unname(data))
   } else {
     fn()
   }
