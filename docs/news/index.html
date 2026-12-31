@@ -51,6 +51,50 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.68" id="replicateeverything-0768">replicateEverything 0.7.68<a class="anchor" aria-label="anchor" href="#replicateeverything-0768"></a></h2>
 <div class="section level3">
+<h3 id="display-colors-audited-numbers-0-7-68">Display colors audited numbers<a class="anchor" aria-label="anchor" href="#display-colors-audited-numbers-0-7-68"></a></h3>
+<ul><li>Display paints every located audited number: black if unaudited, green if the claim matches, red if it fails, and orange if it matches a correction rather than the original. Hover text shows the published value. Locators cover model/term tables, sample panels, modelsummary standard-error rows, and multi-key matching tables.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="audit-reports-printed-deviations-and-tolerance-separately-0-7-68">Audit reports printed deviations and tolerance separately<a class="anchor" aria-label="anchor" href="#audit-reports-printed-deviations-and-tolerance-separately-0-7-68"></a></h3>
+<ul><li>Each coefficient-audit row records <code>printed_match</code> and <code>within_tolerance</code>. Default pass remains printed digits or the recorded slack. <code>options(replicateEverything.zero_tolerance = TRUE)</code> requires printed-digit agreement for every claim. The registry audit HTML lists both flags.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="light-refresh-fills-bake-ground-truth-ticks-0-7-68">Light refresh fills bake ground-truth ticks<a class="anchor" aria-label="anchor" href="#light-refresh-fills-bake-ground-truth-ticks-0-7-68"></a></h3>
+<ul><li>
+<code><a href="../reference/refresh_registry.html">refresh_registry()</a></code> without a live audit fills empty bake <code>substantive_ok</code> from baked HTML vs <code>truth/&lt;step&gt;.csv</code> when every claim locates, writes coefficient-audit reports with <code>printed_match</code> and <code>within_tolerance</code>, rewrites exhibit TOC ticks, and recompiles the registry audit HTML from saved jobs. The HTML lists printed-digit deviations and deviations past the recorded tolerance.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="live-run-checks-only-the-engines-that-step-uses-0-7-68">Live Run checks only the engines that step uses<a class="anchor" aria-label="anchor" href="#live-run-checks-only-the-engines-that-step-uses-0-7-68"></a></h3>
+<ul><li>Shiny Live Run and [render_replication()] scope the dependency check to the selected step and its format child. An R table is not blocked because the study also declares Stata or Python. [check_study_compatibility()] with the default <code>engines = NULL</code> still checks every declared language, including the Shiny “Check system compatibility” button.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="printed-recipes-and-live-run-stay-separate-0-7-68">Printed recipes and Live Run stay separate<a class="anchor" aria-label="anchor" href="#printed-recipes-and-live-run-stay-separate-0-7-68"></a></h3>
+<ul><li>Printed-code checks load a source tree with <code>pkgload::load_all()</code> only when <code>DESCRIPTION</code> and <code>R/*.R</code> exist. An installed package uses <code><a href="https://github.com/replicate-anything/replicateEverything" class="external-link">library(replicateEverything)</a></code>. <code>pkgload</code> is in Suggests.</li>
+<li>
+<code><a href="../reference/run_replication.html">run_replication()</a></code> remains the DAG engine. <code>get_code(mode = "run")</code> remains a pasteable reader script. Both share one YAML-derived R step plan (<code>r_step_plan()</code>). Live Run does not eval printed text.</li>
+<li>Both-ways comparison rules: tables and figures compare formatted display fingerprints (<code>get_code(mode = "run")</code> may pipe <code>format_*</code>; do not compare <code>run_replication(format = FALSE)</code> raw objects to formatted printed results). Transforms compare the declared sink after both runs, not the engine preview versus the printed full object. Stata and Python both-ways require the engine; <code>PATH_OK</code> is a bake skip, not a both-ways pass.</li>
+<li>
+<code>check_printed_code()</code> remains the printed-path bake check.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="printed-step-code-runs-from-the-study-root-0-7-68">Printed step code runs from the study root<a class="anchor" aria-label="anchor" href="#printed-step-code-runs-from-the-study-root-0-7-68"></a></h3>
+<ul><li>
+<code>get_code(mode = "run")</code> now loads <code>.rda</code> / <code>.RData</code> as the stored object, names multi-file inputs, matches analysis formals, and includes a format child script when yaml points at one.</li>
+<li>
+<code>check_replication()</code> evaluates that printed R recipe from the study root. Stata and Python steps check the printed path and run it when the engine is installed. Notebook steps use the notebook runner. Dataverse fetches, access downloads, and incomplete steps are skipped.</li>
+<li>Notebook execution passes unquoted <code>nbconvert</code> arguments, so Windows <code>processx</code> no longer hands <code>jupyter</code> a quoted path and receives help text.</li>
+<li>A transform that writes its declared <code>.rds</code> and returns that path keeps the saved object on a forced recompute.</li>
+<li>Stata discovery includes Stata 19 and StataNow install folders.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="author-metadata-is-bibtex-only-0-7-68">Author metadata is BibTeX only<a class="anchor" aria-label="anchor" href="#author-metadata-is-bibtex-only-0-7-68"></a></h3>
+<ul><li>
+<code>paper.author</code> is parsed as BibTeX: <code>Family, Given and Family, Given</code>, <code>{Corporate}</code>, and <code>and others</code>. Display, sort, and short labels use that parse. Legacy comma lists and given-name surname guesses are gone.</li>
+<li>Shiny study details now show given-then-family names. Registry index and audit pages call the same package formatters.</li>
+<li>
+<code><a href="../reference/check_and_bake_study.html">check_and_bake_study()</a></code> requires <code>paper.author</code> in BibTeX form.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="one-yaml-execution-pathway-0-7-68">One YAML execution pathway<a class="anchor" aria-label="anchor" href="#one-yaml-execution-pathway-0-7-68"></a></h3>
 <ul><li>Study execution is YAML-driven. Root <code>replication.yml</code> is the contract. Defaults are <code>code/</code>, <code>data/</code>, <code>outputs/</code>, <code>truth/</code>, and <code>tests/</code>. YAML may remap those paths. Package-shaped repos remain valid layouts when YAML declares file paths (<code>DESCRIPTION</code>, <code>R/</code>, <code>inst/replication.yml</code>).</li>
 <li>Study-as-package execution is gone: no namespace <code>make_*</code> calls, no <code>ensure_replication_package()</code>, no study <code>load_all</code> / <code>install_local</code>, and no <code>inst/report/</code> execution mode. <code>paper.package</code> is ignored for dispatch.</li>

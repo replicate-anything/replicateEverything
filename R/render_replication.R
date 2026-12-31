@@ -340,6 +340,12 @@ render_replication <- function(
     }
   }
   engines_for_ready <- engines
+  if (is.null(engines_for_ready) || !length(engines_for_ready)) {
+    engines_for_ready <- tryCatch(
+      step_live_run_engines(meta, what, language = language),
+      error = function(e) character(0)
+    )
+  }
   if (
     (is.null(engines_for_ready) || !length(engines_for_ready)) &&
       !is.null(language)

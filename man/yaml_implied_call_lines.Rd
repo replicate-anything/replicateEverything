@@ -8,5 +8,6 @@ yaml_implied_call_lines(rep, lines = NULL)
 }
 \description{
 Shared by \code{\link[=emit_get_code_usage_message]{emit_get_code_usage_message()}} and \code{\link[=assemble_get_code_run_from_yaml]{assemble_get_code_run_from_yaml()}}.
+Built from \code{\link[=r_step_plan]{r_step_plan()}}.
 }
 \keyword{internal}

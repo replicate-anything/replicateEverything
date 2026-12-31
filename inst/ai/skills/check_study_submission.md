@@ -129,11 +129,15 @@ git ls-files "data/**" "outputs/**/*.dta" "outputs/**/*.csv" 2>/dev/null | head
 ```
 - [ ] Pure `make_<id>()` / `format_<id>()` — interactive `sys.nframe()` footers optional, not required
 - [ ] Analysis is readable in the step script: explicit outcome and control lists, and the estimator written there. Prefer no study helper. Nested wrappers such as `jcr_outcomes()` / `jcr_dprobit()` are not a substitute for showing the model
-- [ ] Established packages are used where they cover the calculation: `estimatr` for robust or clustered linear models, `margins` for marginal effects, `broom` for tidy model output, `tidyverse` and similar packages for data work. `sandwich` only when `estimatr` does not fit the model
+- [ ] Know your objects: analysis is written against the known post-prep schema (names, classes, keys). In general, `stop()` makes sense if things are not as they should be; for these replications, things ought to be as they should be. Avoid `stop()` schema checks and unnecessarily defensive code (`if (!"x" %in% names(d))`, alias fallbacks, blanket class conversions) on a shipped object. Keep a conversion only when the shipped object actually needs it (for example `haven_labelled`)
+- [ ] If Stata uses aliases, R uses the proper stored variable names. No extra alias copies kept for fidelity to abbreviated Stata names
+- [ ] Established packages are used where they cover the calculation: `estimatr::lm_robust(..., se_type = "stata")` and `estimatr::tidy()` for robust or clustered linear models, `margins` for marginal effects, `tidyverse` and similar packages for data work. Avoid hand-rolled `lm` + `sandwich` extraction. `sandwich` only when `estimatr` does not fit the model.
+- [ ] M studies and R translations follow know-your-objects, stored variable names, and `lm_robust` + `estimatr::tidy()`. Imported other people's code is changed minimally.
 - [ ] Any helper the printed script needs is findable: visible `source("code/helpers.R")` or equivalent study-root path. A silent load of `code/helpers.R` does not count
 - [ ] Analysis vs format split where Display needs it
 - [ ] `source()` / `do` links resolve (`check_and_bake_study()` → code_links)
 - [ ] Each R step runs from `eval(parse(text = get_code("local", id, mode = "run")))` with the study root as the working directory. Stata: `do "code/....do"`. Python: `python "path"`. Bake reports these as `printed_<id>`
+- [ ] Both-ways smoke (optional for a study; required on the package fixture): printed recipe and `run_replication()` both succeed. Tables/figures: compare formatted display. Transforms: compare the declared sink, not preview vs full. Stata/Python: both succeed only when the engine is installed; `PATH_OK` is not a both-ways pass
 - [ ] Dependencies searched (Step 4a) and declared (`paper.dependencies`, `stata_packages`, `python_dependencies`)
 - [ ] Tests call package APIs (`run_replication` / `load_artifact`), not only raw `source()`
 ```

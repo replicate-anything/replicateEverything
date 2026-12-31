@@ -489,13 +489,21 @@ shiny_run_action <- function(
 
   compatibility <- NULL
   if (isTRUE(check_compatibility)) {
+    run_engines <- tryCatch(
+      step_live_run_engines(meta, what, language = language),
+      error = function(e) character(0)
+    )
+    if (!length(run_engines) && nzchar(eng)) {
+      run_engines <- eng
+    }
     compatibility <- tryCatch(
       check_study_compatibility(
         doi,
         folder = folder,
         repo = repo,
         materialize_study = TRUE,
-        include_registry_audit = FALSE
+        include_registry_audit = FALSE,
+        engines = if (length(run_engines)) run_engines else NULL
       ),
       error = function(e) {
         list(

@@ -9,14 +9,14 @@ vignette: >
 
 ```{r, include = FALSE}
 library(replicateEverything)
-knitr::opts_chunk$set(eval = FALSE)
+knitr::opts_chunk$set(eval = FALSE, purl = FALSE)
 ```
 
 See `vignette("why-replicateEverything", package = "replicateEverything")` for motivation, then `vignette("meet-the-functions", package = "replicateEverything")` for a tour of every main function.
 
 ## Quick start
 
-```{r}
+```{r, eval = FALSE}
 # Browse the registry index
 head(load_index()[, c("doi", "title", "year")])
 
@@ -73,9 +73,11 @@ Root `replication.yml` is the contract. If an object is not at the default locat
 
 A [live demo](https://shiny.wzb.eu/replicate/) runs at WZB. The package also bundles the app in `inst/shiny/`:
 
-```{r}
-run_shiny_app()
-save_local_shiny("/path/to/shiny/replicate")  # public default: display-only
+```{r, eval = FALSE}
+if (interactive()) {
+  run_shiny_app()
+}
+# save_local_shiny("/path/to/shiny/replicate")  # public default: display-only
 ```
 
 See `vignette("shiny-app", package = "replicateEverything")` for deployment on Shiny Server.
@@ -95,12 +97,12 @@ digraph {
 
 ## Run a single replication
 
-```{r}
+```{r, eval = FALSE}
 run_replication("10.1177/00491241211036161", "fig_1")
 ```
 
 ## Replicate an entire paper
 
-```{r}
+```{r, eval = FALSE}
 run_replication("10.1177/00491241211036161", "everything")
 ```

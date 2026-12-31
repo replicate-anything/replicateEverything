@@ -18,18 +18,35 @@ printed_code_skip_reason <- function(rep, meta = NULL) {
 }
 
 #' Load the package copy that the current session is using
+#'
+#' Match the live-worker rule: `pkgload::load_all()` only on a real source
+#' tree (`DESCRIPTION` + `R/*.R`). Installed packages also have an `R/`
+#' directory, but only compiled lazy-load data.
+#'
+#' @param pkg_root Optional package root. Defaults to the loaded namespace path.
 #' @keywords internal
-printed_code_loader_expr <- function() {
-  ns_path <- tryCatch(
-    getNamespaceInfo(asNamespace("replicateEverything"), "path"),
-    error = function(e) NULL
-  )
-  if (!is.null(ns_path) && dir.exists(file.path(ns_path, "R")) &&
-      requireNamespace("pkgload", quietly = TRUE)) {
+printed_code_loader_expr <- function(pkg_root = NULL) {
+  if (is.null(pkg_root) || !length(pkg_root) || is.na(pkg_root[[1]])) {
+    pkg_root <- tryCatch(
+      getNamespaceInfo(asNamespace("replicateEverything"), "path"),
+      error = function(e) ""
+    )
+  } else {
+    pkg_root <- as.character(pkg_root[[1]])
+  }
+  r_sources <- if (nzchar(pkg_root)) {
+    list.files(file.path(pkg_root, "R"), pattern = "[.]R$", ignore.case = TRUE)
+  } else {
+    character(0)
+  }
+  is_source_pkg <- nzchar(pkg_root) &&
+    file.exists(file.path(pkg_root, "DESCRIPTION")) &&
+    length(r_sources) > 0L
+  if (is_source_pkg && requireNamespace("pkgload", quietly = TRUE)) {
     return(paste0(
       "pkgload::load_all(",
-      encodeString(normalizePath(ns_path, winslash = "/", mustWork = FALSE), quote = "\""),
-      ", quiet = TRUE)"
+      encodeString(normalizePath(pkg_root, winslash = "/", mustWork = FALSE), quote = "\""),
+      ", quiet = TRUE, export_all = TRUE)"
     ))
   }
   "library(replicateEverything)"
@@ -39,9 +56,27 @@ printed_code_loader_expr <- function() {
 #'
 #' A fresh session matches a reader who opens the study and runs one script.
 #' It also keeps packages loaded by an earlier step from masking the next one.
+#' The printed run section comes from [r_step_plan()] via [get_code()]
+#' `mode = "run"`. This function does not feed that text into
+#' [run_replication()].
 #' @keywords internal
-eval_printed_r_step <- function(study_root, step_id) {
+eval_printed_r_step <- function(study_root, step_id, rep = NULL, meta = NULL) {
   study_root <- normalizePath(study_root, winslash = "/", mustWork = TRUE)
+  if (!is.null(rep)) {
+    code_rel <- as.character(rep$code[[1]] %|na|% rep$code %|na|% "")
+    lines <- NULL
+    if (nzchar(code_rel)) {
+      code_path <- file.path(study_root, code_rel)
+      if (file.exists(code_path)) {
+        lines <- readLines(code_path, warn = FALSE)
+      }
+    }
+    plan_rep <- rewrite_rep_paths_for_print(rep, study_root, meta)
+    plan <- r_step_plan(plan_rep, lines, meta = meta, study_root = study_root)
+    if (!length(plan$recipe_lines)) {
+      stop("Printed R plan is empty for step ", step_id, call. = FALSE)
+    }
+  }
   script <- tempfile(fileext = ".R")
   on.exit(unlink(script), add = TRUE)
   writeLines(
@@ -231,7 +266,7 @@ check_printed_code <- function(study_root, meta) {
 
     ran <- tryCatch(
       {
-        eval_printed_r_step(study_root, rid)
+        eval_printed_r_step(study_root, rid, rep = rep, meta = meta)
         TRUE
       },
       error = function(e) e

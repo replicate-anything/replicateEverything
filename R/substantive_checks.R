@@ -223,11 +223,60 @@ truth_expected_column <- function(truth_df, truth = c("published", "corrected"))
   )
 }
 
+#' Whether two numbers agree at the printed digit count
+#'
+#' When \code{digits} is missing, uses tight numeric equality.
+#'
+#' @keywords internal
+claim_printed_match <- function(got, expected, digits = NA) {
+  got_num <- suppressWarnings(as.numeric(got))
+  exp_num <- suppressWarnings(as.numeric(expected))
+  if (!is.finite(got_num) || !is.finite(exp_num)) {
+    return(FALSE)
+  }
+  dig <- suppressWarnings(as.integer(digits))
+  if (length(dig) == 1L && is.finite(dig) && dig >= 0L) {
+    fmt <- paste0("%.", dig, "f")
+    return(identical(sprintf(fmt, got_num), sprintf(fmt, exp_num)))
+  }
+  isTRUE(all.equal(got_num, exp_num, tolerance = 1e-8))
+}
+
+#' Whether two numbers lie within a recorded absolute tolerance
+#'
+#' Returns \code{NA} when no finite tolerance is recorded.
+#'
+#' @keywords internal
+claim_within_tolerance <- function(got, expected, tolerance = NA) {
+  got_num <- suppressWarnings(as.numeric(got))
+  exp_num <- suppressWarnings(as.numeric(expected))
+  tol <- suppressWarnings(as.numeric(tolerance))
+  if (!is.finite(got_num) || !is.finite(exp_num)) {
+    return(FALSE)
+  }
+  if (length(tol) != 1L || !is.finite(tol) || tol < 0) {
+    return(NA)
+  }
+  gap <- abs(got_num - exp_num)
+  gap <= tol + sqrt(.Machine$double.eps)
+}
+
+#' Whether optional universal zero tolerance is on
+#'
+#' Set \code{options(replicateEverything.zero_tolerance = TRUE)} to require
+#' printed-digit agreement for every claim, ignoring recorded slack.
+#'
+#' @keywords internal
+claim_zero_tolerance_enabled <- function() {
+  isTRUE(getOption("replicateEverything.zero_tolerance", FALSE))
+}
+
 #' Whether a replicated number matches a published claim
 #'
-#' Uses \code{tolerance} when finite; otherwise rounds both sides to
-#' \code{digits} when that is a non-negative integer; otherwise uses a tight
-#' numeric equality.
+#' Default rule: a finite recorded \code{tolerance} match, or printed
+#' \code{digits} agreement. When
+#' \code{options(replicateEverything.zero_tolerance = TRUE)}, only the
+#' printed-digit (or exact) check is used.
 #'
 #' @param got Replicated value.
 #' @param expected Published (or corrected) value.
@@ -236,21 +285,15 @@ truth_expected_column <- function(truth_df, truth = c("published", "corrected"))
 #' @return Logical scalar.
 #' @keywords internal
 claim_matches <- function(got, expected, digits = NA, tolerance = NA) {
-  got_num <- suppressWarnings(as.numeric(got))
-  exp_num <- suppressWarnings(as.numeric(expected))
-  if (!is.finite(got_num) || !is.finite(exp_num)) {
-    return(FALSE)
+  printed <- claim_printed_match(got, expected, digits = digits)
+  if (isTRUE(claim_zero_tolerance_enabled())) {
+    return(isTRUE(printed))
   }
-  tol <- suppressWarnings(as.numeric(tolerance))
-  dig <- suppressWarnings(as.integer(digits))
-  if (length(tol) == 1L && is.finite(tol) && tol >= 0 && abs(got_num - exp_num) <= tol) {
+  within <- claim_within_tolerance(got, expected, tolerance = tolerance)
+  if (isTRUE(within)) {
     return(TRUE)
   }
-  if (length(dig) == 1L && is.finite(dig) && dig >= 0L) {
-    fmt <- paste0("%.", dig, "f")
-    return(identical(sprintf(fmt, got_num), sprintf(fmt, exp_num)))
-  }
-  isTRUE(all.equal(got_num, exp_num, tolerance = 1e-8))
+  isTRUE(printed)
 }
 
 #' Compare extracted estimates to a truth table

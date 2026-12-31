@@ -36,7 +36,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="active nav-item dropdown">
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
@@ -110,9 +110,9 @@ maintainer commands documented here.</p>
 <p>Use <strong>one function</strong> for registry studies (R packages,
 Python pip, Stata <code>install_stata_deps.do</code>):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"10.1017/S0003055426101749"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"10.1371/journal.pone.0278337"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"path/to/study-repo"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"10.1017/S0003055426101749"</span>, engines <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"10.1371/journal.pone.0278337"</span>, engines <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span>
+<span><span class="co"># install_dependencies("path/to/study-repo")</span></span></code></pre></div>
 <p>R dependencies in <code>replication.yml</code> are CRAN names by
 default. Non-CRAN packages must declare an explicit source (no guessing
 from failed CRAN installs):</p>
@@ -131,7 +131,7 @@ packages from GitHub.</p>
 <p>This does <strong>not</strong> rebuild display artifacts — only
 dependencies. After setup, build artifacts with:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/build_study_outputs.html">build_study_outputs</a></span><span class="op">(</span><span class="st">"path/to/study"</span>, install_deps <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># build_study_outputs("path/to/study", install_deps = TRUE)</span></span></code></pre></div>
 <p>Display files go to the default <code>outputs/</code> unless yaml
 <code>outputs:</code> names another path.</p>
 </div>
@@ -140,9 +140,11 @@ dependencies. After setup, build artifacts with:</p>
 </h2>
 <p>On a shared audit or Shiny server, run once:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"everywhere"</span><span class="op">)</span></span></code></pre></div>
-<p>Covers every registry study. Failures are collected per DOI; other
-studies continue.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"everywhere"</span>, engines <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span></code></pre></div>
+<p><code>engines = NULL</code> installs every declared language. This
+vignette uses <code>engines = "r"</code> so the example can run on a
+machine without Stata. Failures are collected per DOI; other studies
+continue.</p>
 <p>On a host with R but not Stata or Python (typical WZB deploy),
 install only R packages:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -242,22 +244,22 @@ repo.</p>
 registry stub / index (<code>paper.author</code> in BibTeX
 <code>Family, Given</code> form), not from the study repo:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/register_study.html">register_study</a></span><span class="op">(</span></span>
-<span>  <span class="st">"../rep-10.1177-00491241211036161"</span>,</span>
-<span>  registry_root <span class="op">=</span> <span class="st">"../registry"</span>,</span>
-<span>  audit <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># register_study(</span></span>
+<span><span class="co">#   "../rep-10.1177-00491241211036161",</span></span>
+<span><span class="co">#   registry_root = "../registry",</span></span>
+<span><span class="co">#   audit = TRUE</span></span>
+<span><span class="co"># )</span></span></code></pre></div>
 <p><strong>Light refresh</strong> after a batch of registrations —
 rebuild <code>index.csv</code> + <code>shiny_studies.json</code>, seed
 audit CSV gaps (no live engines), and rebuild the health-bar
 summary:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/refresh_registry.html">refresh_registry</a></span><span class="op">(</span><span class="st">"../registry"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># refresh_registry("../registry")</span></span></code></pre></div>
 <p><strong>Live audit</strong> when you want engines to run (full
 portfolio or selected DOIs):</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/refresh_registry.html">refresh_registry</a></span><span class="op">(</span><span class="st">"../registry"</span>, audit <span class="op">=</span> <span class="cn">TRUE</span>, patience <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/refresh_registry.html">refresh_registry</a></span><span class="op">(</span><span class="st">"../registry"</span>, audit <span class="op">=</span> <span class="st">"10.1177/00491241211036161"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># refresh_registry("../registry", audit = TRUE, patience = 20)</span></span>
+<span><span class="co"># refresh_registry("../registry", audit = "10.1177/00491241211036161")</span></span></code></pre></div>
 <p>Or call [audit_everything()] directly for Quarto / heavy one-off
 runs. Read-only portfolio view (no writes): [audit_report()].</p>
 <p>Audit disk layout: <code>registry/audit_jobs.csv</code> is the source
@@ -269,8 +271,10 @@ upsert, [audit_everything()] (and live [refresh_registry()]) rewrite
 status lives in the <strong>registry</strong>, not in the study repo.
 Prefer [refresh_registry()] for the light path; commit
 <code>audit_jobs.csv</code>, <code>exhibit_toc/</code>, the derived JSON
-and RDS, and generated <code>docs/audit_everything.html</code>. The HTML
-is recompiled after each audit store write. See
+and RDS, and generated <code>docs/audit_everything.html</code>. A light
+refresh fills bake <code>substantive_ok</code> from baked HTML vs truth
+when every claim locates, rewrites exhibit TOC ticks, and recompiles the
+HTML from saved jobs. A live audit still re-runs the steps. See
 <code><a href="../articles/audit.html">vignette("audit")</a></code> and
 <code>registry/guides/registry-management.md</code>.</p>
 </div>
@@ -281,12 +285,12 @@ is recompiled after each audit store write. See
 exists on disk (Shiny <strong>Display</strong> mode). This does
 <strong>not</strong> run live replications.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/validate_outputs.html">validate_outputs</a></span><span class="op">(</span>location <span class="op">=</span> <span class="st">"../rep-10.1177-00491241211036161"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/validate_outputs.html">validate_outputs</a></span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, what <span class="op">=</span> <span class="st">"everything"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># validate_outputs(location = "../rep-10.1177-00491241211036161")</span></span>
+<span><span class="co"># validate_outputs("10.1177/00491241211036161", what = "everything")</span></span></code></pre></div>
 <p>Registry-wide check from a monorepo checkout:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/validate_outputs.html">validate_outputs</a></span><span class="op">(</span>doi <span class="op">=</span> <span class="st">"everywhere"</span>, what <span class="op">=</span> <span class="st">"everything"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># options(replicateEverything.registry_root = "../registry")</span></span>
+<span><span class="co"># validate_outputs(doi = "everywhere", what = "everything")</span></span></code></pre></div>
 <p>Or from the registry repo:
 <code>Rscript scripts/validate_outputs.R</code>.</p>
 </div>

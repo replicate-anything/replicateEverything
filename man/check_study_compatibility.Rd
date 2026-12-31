@@ -10,7 +10,8 @@ check_study_compatibility(
   folder = NULL,
   registry_root = NULL,
   materialize_study = TRUE,
-  include_registry_audit = FALSE
+  include_registry_audit = FALSE,
+  engines = NULL
 )
 }
 \arguments{
@@ -23,6 +24,9 @@ check_study_compatibility(
 \item{materialize_study}{Materialize folder-backed study repo for Stata probe scripts.}
 
 \item{include_registry_audit}{Include latest registry \code{audit_latest.rds} summary.}
+
+\item{engines}{Optional engine scope (\code{"r"}, \code{"stata"},
+\code{"python"}). \code{NULL} checks every declared language.}
 }
 \value{
 A \code{study_system_compatibility} list with \code{ready},
@@ -36,6 +40,11 @@ Reads \code{languages:}, \code{paper.dependencies},
 \code{stata_deps_probe:} from the study \code{replication.yml} and probes
 the local R, Python, and Stata stack. Alias for
 \code{\link[=study_system_compatibility]{study_system_compatibility()}}.
+}
+\details{
+With \code{engines = NULL}, every language declared by the study is
+checked. Live Run passes the engines of the selected step, so an R
+replication is not blocked by a missing Stata or Python install.
 }
 \examples{
 \dontrun{

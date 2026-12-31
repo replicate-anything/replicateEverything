@@ -73,7 +73,8 @@ the local R, Python, and Stata stack. Alias for
 <span>  folder <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  registry_root <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  materialize_study <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  include_registry_audit <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  include_registry_audit <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  engines <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -100,6 +101,11 @@ the local R, Python, and Stata stack. Alias for
 <dt id="arg-include-registry-audit">include_registry_audit<a class="anchor" aria-label="anchor" href="#arg-include-registry-audit"></a></dt>
 <dd><p>Include latest registry <code>audit_latest.rds</code> summary.</p></dd>
 
+
+<dt id="arg-engines">engines<a class="anchor" aria-label="anchor" href="#arg-engines"></a></dt>
+<dd><p>Optional engine scope (<code>"r"</code>, <code>"stata"</code>,
+<code>"python"</code>). <code>NULL</code> checks every declared language.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -107,6 +113,12 @@ the local R, Python, and Stata stack. Alias for
 <code>install_needed</code>, per-engine <code>dependencies</code>, and when not ready
 stable <code>message</code> / <code>error</code> fields (maintainer hint text) for
 Shiny and verification consumers.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>With <code>engines = NULL</code>, every language declared by the study is
+checked. Live Run passes the engines of the selected step, so an R
+replication is not blocked by a missing Stata or Python install.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

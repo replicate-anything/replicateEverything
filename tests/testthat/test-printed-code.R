@@ -1,3 +1,24 @@
+test_that("installed-layout loader expr is library(), not load_all", {
+  tmp <- withr::local_tempdir()
+  dir.create(file.path(tmp, "R"))
+  writeLines("Package: replicateEverything", file.path(tmp, "DESCRIPTION"))
+  writeLines("lazy-load", file.path(tmp, "R", "replicateEverything.rdb"))
+  expr <- replicateEverything:::printed_code_loader_expr(tmp)
+  expect_equal(expr, "library(replicateEverything)")
+  expect_false(grepl("load_all", expr, fixed = TRUE))
+})
+
+test_that("source-tree loader expr uses load_all when sources exist", {
+  skip_if_not_installed("pkgload")
+  tmp <- withr::local_tempdir()
+  dir.create(file.path(tmp, "R"))
+  writeLines("Package: replicateEverything", file.path(tmp, "DESCRIPTION"))
+  writeLines("dummy <- 1", file.path(tmp, "R", "dummy.R"))
+  expr <- replicateEverything:::printed_code_loader_expr(tmp)
+  expect_match(expr, "pkgload::load_all", fixed = TRUE)
+  expect_false(identical(expr, "library(replicateEverything)"))
+})
+
 test_that("rda recipe returns the stored object", {
   expr <- replicateEverything:::suggest_data_load_expr("data/wave.rda")
   expect_match(expr, "load\\(", fixed = FALSE)

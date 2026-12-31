@@ -2,6 +2,87 @@
 
 ## replicateEverything 0.7.68
 
+### Display colors audited numbers
+
+- Display paints every located audited number: black if unaudited, green
+  if the claim matches, red if it fails, and orange if it matches a
+  correction rather than the original. Hover text shows the published
+  value. Locators cover model/term tables, sample panels, modelsummary
+  standard-error rows, and multi-key matching tables.
+
+### Audit reports printed deviations and tolerance separately
+
+- Each coefficient-audit row records `printed_match` and
+  `within_tolerance`. Default pass remains printed digits or the
+  recorded slack. `options(replicateEverything.zero_tolerance = TRUE)`
+  requires printed-digit agreement for every claim. The registry audit
+  HTML lists both flags.
+
+### Light refresh fills bake ground-truth ticks
+
+- [`refresh_registry()`](https://replicate-anything.github.io/replicateEverything/reference/refresh_registry.md)
+  without a live audit fills empty bake `substantive_ok` from baked HTML
+  vs `truth/<step>.csv` when every claim locates, writes
+  coefficient-audit reports with `printed_match` and `within_tolerance`,
+  rewrites exhibit TOC ticks, and recompiles the registry audit HTML
+  from saved jobs. The HTML lists printed-digit deviations and
+  deviations past the recorded tolerance.
+
+### Live Run checks only the engines that step uses
+
+- Shiny Live Run and \[render_replication()\] scope the dependency check
+  to the selected step and its format child. An R table is not blocked
+  because the study also declares Stata or Python.
+  \[check_study_compatibility()\] with the default `engines = NULL`
+  still checks every declared language, including the Shiny “Check
+  system compatibility” button.
+
+### Printed recipes and Live Run stay separate
+
+- Printed-code checks load a source tree with `pkgload::load_all()` only
+  when `DESCRIPTION` and `R/*.R` exist. An installed package uses
+  [`library(replicateEverything)`](https://github.com/replicate-anything/replicateEverything).
+  `pkgload` is in Suggests.
+- [`run_replication()`](https://replicate-anything.github.io/replicateEverything/reference/run_replication.md)
+  remains the DAG engine. `get_code(mode = "run")` remains a pasteable
+  reader script. Both share one YAML-derived R step plan
+  (`r_step_plan()`). Live Run does not eval printed text.
+- Both-ways comparison rules: tables and figures compare formatted
+  display fingerprints (`get_code(mode = "run")` may pipe `format_*`; do
+  not compare `run_replication(format = FALSE)` raw objects to formatted
+  printed results). Transforms compare the declared sink after both
+  runs, not the engine preview versus the printed full object. Stata and
+  Python both-ways require the engine; `PATH_OK` is a bake skip, not a
+  both-ways pass.
+- `check_printed_code()` remains the printed-path bake check.
+
+### Printed step code runs from the study root
+
+- `get_code(mode = "run")` now loads `.rda` / `.RData` as the stored
+  object, names multi-file inputs, matches analysis formals, and
+  includes a format child script when yaml points at one.
+- `check_replication()` evaluates that printed R recipe from the study
+  root. Stata and Python steps check the printed path and run it when
+  the engine is installed. Notebook steps use the notebook runner.
+  Dataverse fetches, access downloads, and incomplete steps are skipped.
+- Notebook execution passes unquoted `nbconvert` arguments, so Windows
+  `processx` no longer hands `jupyter` a quoted path and receives help
+  text.
+- A transform that writes its declared `.rds` and returns that path
+  keeps the saved object on a forced recompute.
+- Stata discovery includes Stata 19 and StataNow install folders.
+
+### Author metadata is BibTeX only
+
+- `paper.author` is parsed as BibTeX: `Family, Given and Family, Given`,
+  `{Corporate}`, and `and others`. Display, sort, and short labels use
+  that parse. Legacy comma lists and given-name surname guesses are
+  gone.
+- Shiny study details now show given-then-family names. Registry index
+  and audit pages call the same package formatters.
+- [`check_and_bake_study()`](https://replicate-anything.github.io/replicateEverything/reference/check_and_bake_study.md)
+  requires `paper.author` in BibTeX form.
+
 ### One YAML execution pathway
 
 - Study execution is YAML-driven. Root `replication.yml` is the

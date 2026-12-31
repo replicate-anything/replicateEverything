@@ -817,7 +817,8 @@ audit_run_one <- function(
     seconds = seconds,
     timed_out = timed_out,
     timeout_seconds = patience,
-    error = run$error
+    error = run$error,
+    object = run$object
   )
 }
 
@@ -947,6 +948,8 @@ audit_everything <- function(
 
   for (i in seq_len(nrow(index))) {
     row <- index[i, , drop = FALSE]
+    study_objects <- list()
+    study_labels <- list()
     doi_raw <- as.character(row$doi[[1]] %|na|% "")
     doi <- if (nzchar(trimws(doi_raw))) {
       normalize_doi(doi_raw)
@@ -1148,6 +1151,45 @@ audit_everything <- function(
         error_snippet = err_snippet,
         stringsAsFactors = FALSE
       )
+      if (isTRUE(run$run_ok) && !is.null(run$object) &&
+          type %in% c("table", "figure")) {
+        study_objects[[what]] <- run$object
+        study_labels[[what]] <- label
+      }
+    }
+
+    coef_root <- registry_root %|na|% getOption("replicateEverything.registry_root", NULL)
+    if (!is.null(coef_root) && nzchar(coef_root) && length(study_objects)) {
+      study_local <- tryCatch(
+        {
+          ctx_coef <- paper_context(doi, repo = repo, folder = folder)
+          ctx_coef$local_root
+        },
+        error = function(e) NULL
+      )
+      if (!is.null(study_local) && dir.exists(study_local)) {
+        tryCatch(
+          write_study_coef_audit_from_objects(
+            study_objects,
+            study_root = study_local,
+            doi = doi,
+            folder = folder_chr,
+            registry_root = coef_root,
+            labels = study_labels
+          ),
+          error = function(e) {
+            if (isTRUE(verbose)) {
+              warning(
+                "Could not write coefficient audit for ",
+                doi,
+                ": ",
+                conditionMessage(e),
+                call. = FALSE
+              )
+            }
+          }
+        )
+      }
     }
   }
 
@@ -1617,13 +1659,27 @@ render_registry_audit_report <- function(registry_root = NULL, verbose = FALSE) 
     error = function(e) e
   )
   status <- attr(out, "status")
-  if (inherits(out, "error") || (!is.null(status) && !identical(as.integer(status), 0L))) {
+  produced <- file.path(root, "audit_everything.html")
+  rendered <- file.exists(produced)
+  if (inherits(out, "error") || (!is.null(status) && !identical(as.integer(status), 0L) && !rendered)) {
+    detail <- if (inherits(out, "error")) {
+      conditionMessage(out)
+    } else {
+      paste(utils::tail(as.character(out), 8L), collapse = " ")
+    }
     warning(
       "Could not recompile the registry audit report with Quarto. ",
-      "The audit store write still succeeded.",
+      "The audit store write still succeeded. ",
+      detail,
       call. = FALSE
     )
     return(invisible(""))
+  }
+  if (!is.null(status) && !identical(as.integer(status), 0L) && rendered && isTRUE(verbose)) {
+    message(
+      "Quarto wrote the audit HTML, then reported a cleanup error. ",
+      "Keeping the rendered report."
+    )
   }
   place_registry_audit_html(root, docs_dir)
   if (isTRUE(verbose)) {

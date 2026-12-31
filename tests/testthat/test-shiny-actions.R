@@ -341,6 +341,61 @@ test_that("shiny_run_action does not warn for a 1s run with a 1200s audit cap", 
   expect_equal(wzb$estimate_seconds, 1)
 })
 
+test_that("shiny_run_action scopes compatibility to the selected step engines", {
+  seen <- NULL
+  meta <- list(
+    paper = list(doi = "10.0/example"),
+    languages = c("r", "stata"),
+    steps = list(
+      list(id = "tab_1", group = "tab_1", engine = "r", type = "table", code = "code/tab_1.R", shiny_run = TRUE),
+      list(id = "tab_1_stata", group = "tab_1", engine = "stata", type = "table", code = "code/tab_1.do", shiny_run = TRUE),
+      list(id = "tab_1_stata_format", type = "format", parent = "tab_1_stata", code = "code/format_stata.R")
+    )
+  )
+  local_mocked_bindings(
+    get_replication_meta = function(...) meta,
+    shiny_step_display_chrome = function(...) {
+      list(
+        displayable = TRUE,
+        output_exists = TRUE,
+        gap = list(kind = NULL),
+        incomplete = FALSE,
+        entry = list(id = "tab_1"),
+        message = ""
+      )
+    },
+    check_study_compatibility = function(..., engines = NULL) {
+      seen <<- engines
+      list(ready = TRUE, message = "", error = NULL)
+    },
+    lookup_replication_audit_runtime = function(...) {
+      list(available = FALSE, timed_out = FALSE, seconds = 1, timeout_seconds = NA_real_)
+    },
+    .package = "replicateEverything"
+  )
+  out <- shiny_run_action(
+    "10.0/example",
+    "tab_1",
+    language = "r",
+    on_wzb = FALSE,
+    check_compatibility = TRUE,
+    execute = FALSE
+  )
+  expect_true(out$ok_to_execute)
+  expect_equal(seen, "r")
+
+  out_stata <- shiny_run_action(
+    "10.0/example",
+    "tab_1",
+    language = "stata",
+    on_wzb = FALSE,
+    check_compatibility = TRUE,
+    execute = FALSE
+  )
+  expect_true(out_stata$ok_to_execute)
+  expect_equal(sort(seen), c("r", "stata"))
+})
+
 test_that("shiny_run_action uses compatibility message field when not ready", {
   local_mocked_bindings(
     get_replication_meta = function(...) list(paper = list(doi = "10.0/example")),

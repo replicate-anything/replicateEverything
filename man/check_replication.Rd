@@ -41,20 +41,20 @@ and \code{study_path}. Prefer the public \code{\link[=check_and_bake_study]{chec
 }
 \description{
 Runs a transparent checklist: study layout, \code{replication.yml}, code and data
-paths, resolvable code file links (\code{source()} / Stata \code{do}), baked display
-outputs, optional \verb{tests/testthat/}, substantive
-(published-value) checks under \verb{tests/substantive/}, and (optionally) live
-execution of every table and figure.
+paths, resolvable code file links (\code{source()} / Stata \code{do}), printed-code
+runs from the study root, baked display outputs, optional \verb{tests/testthat/},
+substantive (published-value) checks under \verb{tests/substantive/}, and
+(optionally) live execution of every table and figure.
 }
 \section{Functions}{
 \itemize{
 \item \code{check_folder_replication()}: Folder-backed implementation.
 
 Runs a transparent checklist: study layout, \code{replication.yml}, code and data
-paths, resolvable code file links (\code{source()} / Stata \code{do}), baked display
-outputs under \verb{outputs/}, optional \verb{tests/testthat/}, substantive
-substantive (published-value) checks under \verb{tests/substantive/}, and
-(optionally) live execution of every table and figure.
+paths, resolvable code file links (\code{source()} / Stata \code{do}), printed-code
+runs from the study root, baked display outputs under \verb{outputs/}, optional
+\verb{tests/testthat/}, substantive (published-value) checks under
+\verb{tests/substantive/}, and (optionally) live execution of every table and figure.
 
 }}
 \keyword{internal}

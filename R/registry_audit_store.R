@@ -968,6 +968,41 @@ seed_registry_audit_jobs <- function(
     }
   }
 
+  fill_bake_substantive_ok_from_artifacts(
+    registry_root = registry_root,
+    verbose = verbose
+  )
+  tryCatch(
+    write_bake_coef_audits_from_artifacts(
+      registry_root = registry_root,
+      verbose = verbose
+    ),
+    error = function(e) {
+      if (isTRUE(verbose)) {
+        warning(
+          "Could not write bake coefficient audits: ",
+          conditionMessage(e),
+          call. = FALSE
+        )
+      }
+    }
+  )
+  tryCatch(
+    rewrite_registry_exhibit_tocs_from_jobs(
+      registry_root = registry_root,
+      verbose = verbose
+    ),
+    error = function(e) {
+      if (isTRUE(verbose)) {
+        warning(
+          "Could not rewrite exhibit TOCs after bake seed: ",
+          conditionMessage(e),
+          call. = FALSE
+        )
+      }
+    }
+  )
+
   paths <- refresh_registry_audit_summary(registry_root)
   jobs_final <- read_registry_audit_jobs(registry_root)
   if (isTRUE(verbose)) {
@@ -983,6 +1018,243 @@ seed_registry_audit_jobs <- function(
     rows_before = n_before,
     rows_after = nrow(jobs_final)
   ))
+}
+
+#' Read a baked HTML exhibit from a local study root
+#' @keywords internal
+study_baked_display_html <- function(study_root, what) {
+  study_root <- as.character(study_root[[1]] %|na|% "")
+  what <- as.character(what[[1]] %|na|% "")
+  if (!nzchar(study_root) || !nzchar(what) || !dir.exists(study_root)) {
+    return(NULL)
+  }
+  candidates <- c(
+    file.path(study_root, "outputs", paste0(what, ".html")),
+    file.path(study_root, "outputs", paste0(what, ".htm"))
+  )
+  hit <- candidates[file.exists(candidates)]
+  if (!length(hit)) {
+    return(NULL)
+  }
+  paste(readLines(hit[[1]], warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+}
+
+#' Ground-truth verdict from displayed claims
+#'
+#' All claims must locate. Matches and known corrections pass; any fail,
+#' blank, or unlocated claim fails closed.
+#' @keywords internal
+substantive_ok_from_display_claims <- function(claims) {
+  if (is.null(claims) || !is.data.frame(claims) || !nrow(claims)) {
+    return(NA)
+  }
+  status <- tolower(trimws(as.character(claims$status %|na|% "")))
+  status[is.na(status)] <- ""
+  if (any(!nzchar(status) | status %in% c("unlocated"))) {
+    return(FALSE)
+  }
+  if (any(status == "fail")) {
+    return(FALSE)
+  }
+  all(status %in% c("match", "known"))
+}
+
+# Registry folder for an audit job row
+audit_job_registry_folder <- function(folder, doi) {
+  folder_chr <- as.character(folder %|na|% "")
+  if (length(folder_chr) && nzchar(folder_chr[[1]])) {
+    return(folder_chr[[1]])
+  }
+  doi_chr <- as.character(doi %|na|% "")
+  if (!length(doi_chr) || !nzchar(doi_chr[[1]])) {
+    return("")
+  }
+  tryCatch(doi_to_registry_folder(doi_chr[[1]]), error = function(e) "")
+}
+
+#' Fill empty `substantive_ok` from baked HTML vs published truth
+#'
+#' Rows that already recorded a live check stay as written. Empty checks,
+#' including bake rows and live rows that never stored a verdict, can show
+#' Shiny ground-truth ticks once the baked table locates every truth claim.
+#' @keywords internal
+fill_bake_substantive_ok_from_artifacts <- function(
+  registry_root = NULL,
+  verbose = FALSE
+) {
+  if (!is.null(registry_root) && nzchar(registry_root) && dir.exists(registry_root)) {
+    monorepo <- normalizePath(
+      file.path(registry_root, ".."),
+      winslash = "/",
+      mustWork = FALSE
+    )
+    if (file.exists(file.path(monorepo, "registry", "index.csv"))) {
+      tryCatch(configure_local_monorepo(monorepo), error = function(e) NULL)
+    }
+  }
+  jobs <- read_registry_audit_jobs(registry_root)
+  if (is.null(jobs) || !nrow(jobs)) {
+    return(invisible(jobs))
+  }
+  changed <- FALSE
+  n_filled <- 0L
+  for (i in seq_len(nrow(jobs))) {
+    if (isTRUE(jobs$skipped[[i]])) {
+      next
+    }
+    if (!is.na(jobs$substantive_ok[[i]])) {
+      next
+    }
+    doi <- as.character(jobs$doi[[i]] %|na|% "")
+    folder <- audit_job_registry_folder(jobs$folder[[i]], doi)
+    what <- as.character(jobs$object[[i]] %|na|% "")
+    if (!nzchar(what)) {
+      next
+    }
+    study_root <- tryCatch(
+      resolve_local_study_folder(doi),
+      error = function(e) NULL
+    )
+    if (is.null(study_root)) {
+      folders_root <- getOption("replicateEverything.study_folders_root", NULL)
+      if (!is.null(folders_root)) {
+        cands <- c(
+          if (nzchar(folder)) file.path(folders_root, folder) else character(0),
+          if (nzchar(doi)) file.path(folders_root, study_folder_from_doi(doi)) else character(0)
+        )
+        hit <- cands[dir.exists(cands)]
+        if (length(hit)) {
+          study_root <- hit[[1]]
+        }
+      }
+    }
+    if (is.null(study_root) || !dir.exists(study_root)) {
+      next
+    }
+    truth <- tryCatch(
+      load_step_truth(study_root, what),
+      error = function(e) NULL
+    )
+    if (is.null(truth) || !nrow(truth)) {
+      next
+    }
+    html <- study_baked_display_html(study_root, what)
+    if (is.null(html) || !nzchar(html)) {
+      next
+    }
+    claims <- tryCatch(
+      display_coef_claims(
+        html,
+        doi,
+        what,
+        folder = folder,
+        study_root = study_root,
+        prefer_report = FALSE
+      ),
+      error = function(e) NULL
+    )
+    ok <- substantive_ok_from_display_claims(claims)
+    if (is.na(ok)) {
+      next
+    }
+    jobs$substantive_ok[[i]] <- isTRUE(ok)
+    if (!nzchar(as.character(jobs$folder[[i]] %|na|% "")) && nzchar(folder)) {
+      jobs$folder[[i]] <- folder
+    }
+    changed <- TRUE
+    n_filled <- n_filled + 1L
+  }
+  if (isTRUE(changed)) {
+    write_registry_audit_jobs(jobs, registry_root)
+    if (isTRUE(verbose)) {
+      message("Filled empty substantive_ok on ", n_filled, " job row(s) from baked HTML vs truth")
+    }
+  }
+  invisible(jobs)
+}
+
+#' Write missing coefficient audits from baked HTML vs truth
+#'
+#' Live audit reports stay in place when the CSV already exists. Studies
+#' whose jobs never wrote a coefficient report get the same printed-digit
+#' and tolerance flags from the baked display tables.
+#' @keywords internal
+write_bake_coef_audits_from_artifacts <- function(
+  registry_root = NULL,
+  verbose = FALSE
+) {
+  jobs <- read_registry_audit_jobs(registry_root)
+  if (is.null(jobs) || !nrow(jobs)) {
+    return(invisible(character(0)))
+  }
+  dois <- unique(as.character(jobs$doi %|na|% ""))
+  dois <- dois[nzchar(dois)]
+  written <- character(0)
+  for (doi in dois) {
+    sub <- jobs[as.character(jobs$doi) == doi, , drop = FALSE]
+    folder <- audit_job_registry_folder(sub$folder[[1]], doi)
+    if (!nzchar(folder)) {
+      next
+    }
+    existing <- registry_audit_coef_paths(folder, registry_root)
+    if (nzchar(existing$csv) && file.exists(existing$csv)) {
+      next
+    }
+    study_root <- tryCatch(
+      resolve_local_study_folder(doi),
+      error = function(e) NULL
+    )
+    if (is.null(study_root)) {
+      folders_root <- getOption("replicateEverything.study_folders_root", NULL)
+      if (!is.null(folders_root)) {
+        cands <- c(
+          if (nzchar(folder)) file.path(folders_root, folder) else character(0),
+          if (nzchar(doi)) file.path(folders_root, study_folder_from_doi(doi)) else character(0)
+        )
+        hit <- cands[dir.exists(cands)]
+        if (length(hit)) {
+          study_root <- hit[[1]]
+        }
+      }
+    }
+    if (is.null(study_root) || !dir.exists(study_root)) {
+      next
+    }
+    objects <- unique(as.character(sub$object %|na|% ""))
+    objects <- objects[nzchar(objects)]
+    parts <- lapply(objects, function(what) {
+      truth <- tryCatch(load_step_truth(study_root, what), error = function(e) NULL)
+      html <- study_baked_display_html(study_root, what)
+      if (is.null(truth) || !nrow(truth) || is.null(html) || !nzchar(html)) {
+        return(NULL)
+      }
+      claims <- tryCatch(
+        display_coef_claims(
+          html,
+          doi,
+          what,
+          folder = folder,
+          study_root = study_root,
+          prefer_report = FALSE
+        ),
+        error = function(e) NULL
+      )
+      coef_audit_from_display_claims(claims, doi = doi, folder = folder)
+    })
+    parts <- Filter(function(x) is.data.frame(x) && nrow(x) > 0L, parts)
+    if (!length(parts)) {
+      next
+    }
+    df <- do.call(rbind, parts)
+    wrote <- write_study_coef_audit(df, folder = folder, doi = doi, registry_root = registry_root)
+    if (!is.null(wrote$paths$csv) && nzchar(wrote$paths$csv)) {
+      written <- c(written, wrote$paths$csv)
+      if (isTRUE(verbose)) {
+        message("Wrote bake coefficient audit: ", wrote$paths$csv)
+      }
+    }
+  }
+  invisible(written)
 }
 
 #' Read-only portfolio view of registry audit health

@@ -80,8 +80,10 @@ also bundles the app in `inst/shiny/`:
 
 ``` r
 
-run_shiny_app()
-save_local_shiny("/path/to/shiny/replicate")  # public default: display-only
+if (interactive()) {
+  run_shiny_app()
+}
+# save_local_shiny("/path/to/shiny/replicate")  # public default: display-only
 ```
 
 See

@@ -814,6 +814,27 @@ rewrite_audited_study_exhibit_tocs <- function(
   invisible(written)
 }
 
+#' Rewrite exhibit TOCs from the current audit jobs CSV
+#'
+#' Used after a light registry refresh fills bake `substantive_ok` so Shiny
+#' ground-truth ticks can update without a live re-audit.
+#'
+#' @keywords internal
+rewrite_registry_exhibit_tocs_from_jobs <- function(
+  registry_root = NULL,
+  verbose = FALSE
+) {
+  jobs <- read_registry_audit_jobs(registry_root)
+  if (is.null(jobs) || !nrow(jobs)) {
+    return(invisible(character(0)))
+  }
+  rewrite_audited_study_exhibit_tocs(
+    list(results = jobs),
+    registry_root = registry_root,
+    verbose = verbose
+  )
+}
+
 #' Whether a parsed object looks like a study exhibit TOC
 #' @keywords internal
 is_study_exhibit_toc <- function(x) {

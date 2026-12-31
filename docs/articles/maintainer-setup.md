@@ -32,9 +32,9 @@ Use **one function** for registry studies (R packages, Python pip, Stata
 
 ``` r
 
-install_dependencies("10.1017/S0003055426101749")
-install_dependencies("10.1371/journal.pone.0278337")
-install_dependencies("path/to/study-repo")
+install_dependencies("10.1017/S0003055426101749", engines = "r")
+install_dependencies("10.1371/journal.pone.0278337", engines = "r")
+# install_dependencies("path/to/study-repo")
 ```
 
 R dependencies in `replication.yml` are CRAN names by default. Non-CRAN
@@ -64,7 +64,7 @@ setup, build artifacts with:
 
 ``` r
 
-build_study_outputs("path/to/study", install_deps = TRUE)
+# build_study_outputs("path/to/study", install_deps = TRUE)
 ```
 
 Display files go to the default `outputs/` unless yaml `outputs:` names
@@ -76,11 +76,12 @@ On a shared audit or Shiny server, run once:
 
 ``` r
 
-install_dependencies("everywhere")
+install_dependencies("everywhere", engines = "r")
 ```
 
-Covers every registry study. Failures are collected per DOI; other
-studies continue.
+`engines = NULL` installs every declared language. This vignette uses
+`engines = "r"` so the example can run on a machine without Stata.
+Failures are collected per DOI; other studies continue.
 
 On a host with R but not Stata or Python (typical WZB deploy), install
 only R packages:
@@ -169,11 +170,11 @@ not from the study repo:
 
 ``` r
 
-register_study(
-  "../rep-10.1177-00491241211036161",
-  registry_root = "../registry",
-  audit = TRUE
-)
+# register_study(
+#   "../rep-10.1177-00491241211036161",
+#   registry_root = "../registry",
+#   audit = TRUE
+# )
 ```
 
 **Light refresh** after a batch of registrations — rebuild `index.csv` +
@@ -182,7 +183,7 @@ the health-bar summary:
 
 ``` r
 
-refresh_registry("../registry")
+# refresh_registry("../registry")
 ```
 
 **Live audit** when you want engines to run (full portfolio or selected
@@ -190,8 +191,8 @@ DOIs):
 
 ``` r
 
-refresh_registry("../registry", audit = TRUE, patience = 20)
-refresh_registry("../registry", audit = "10.1177/00491241211036161")
+# refresh_registry("../registry", audit = TRUE, patience = 20)
+# refresh_registry("../registry", audit = "10.1177/00491241211036161")
 ```
 
 Or call \[audit_everything()\] directly for Quarto / heavy one-off runs.
@@ -205,8 +206,10 @@ rewrite `registry/exhibit_toc/<folder>.json` — exhibit audit status
 lives in the **registry**, not in the study repo. Prefer
 \[refresh_registry()\] for the light path; commit `audit_jobs.csv`,
 `exhibit_toc/`, the derived JSON and RDS, and generated
-`docs/audit_everything.html`. The HTML is recompiled after each audit
-store write. See
+`docs/audit_everything.html`. A light refresh fills bake
+`substantive_ok` from baked HTML vs truth when every claim locates,
+rewrites exhibit TOC ticks, and recompiles the HTML from saved jobs. A
+live audit still re-runs the steps. See
 [`vignette("audit")`](https://replicate-anything.github.io/replicateEverything/articles/audit.md)
 and `registry/guides/registry-management.md`.
 
@@ -218,16 +221,16 @@ replications.
 
 ``` r
 
-validate_outputs(location = "../rep-10.1177-00491241211036161")
-validate_outputs("10.1177/00491241211036161", what = "everything")
+# validate_outputs(location = "../rep-10.1177-00491241211036161")
+# validate_outputs("10.1177/00491241211036161", what = "everything")
 ```
 
 Registry-wide check from a monorepo checkout:
 
 ``` r
 
-options(replicateEverything.registry_root = "../registry")
-validate_outputs(doi = "everywhere", what = "everything")
+# options(replicateEverything.registry_root = "../registry")
+# validate_outputs(doi = "everywhere", what = "everything")
 ```
 
 Or from the registry repo: `Rscript scripts/validate_outputs.R`.

@@ -11,7 +11,8 @@ study_system_compatibility(
   folder = NULL,
   registry_root = NULL,
   materialize_study = TRUE,
-  include_registry_audit = FALSE
+  include_registry_audit = FALSE,
+  engines = NULL
 )
 
 study_readiness_audit(...)
@@ -26,6 +27,10 @@ study_readiness_audit(...)
 \item{materialize_study}{Materialize folder-backed study repo for Stata probe scripts.}
 
 \item{include_registry_audit}{Include latest registry \code{audit_latest.rds} summary.}
+
+\item{engines}{Optional engine scope. \code{NULL} checks every language
+declared by the study. Pass the engines a Live Run will execute to
+ignore sibling engines.}
 }
 \value{
 A \code{study_system_compatibility} list. When \code{ready} is

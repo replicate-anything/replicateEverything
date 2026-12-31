@@ -26,7 +26,9 @@ install.packages(c("shiny", "bslib", "shinyWidgets"))
 ``` r
 
 library(replicateEverything)
-run_shiny_app()
+if (interactive()) {
+  run_shiny_app()
+}
 ```
 
 This launches `inst/shiny` inside the installed package. Local

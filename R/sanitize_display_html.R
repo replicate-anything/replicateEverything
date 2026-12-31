@@ -33,7 +33,12 @@ display_html_allowed_attrs <- function() {
 #' Void elements that do not have a closing tag
 #' @keywords internal
 display_html_void_tags <- function() {
-  c("br", "hr", "col")
+  # HTML void elements. Tinytable / kableExtra pages emit <meta> and <link>
+  # without a slash; treating them as containers swallows the rest of the page.
+  c(
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+    "meta", "param", "source", "track", "wbr"
+  )
 }
 
 #' Decode a few entities used in URL smuggling checks

@@ -239,8 +239,9 @@ eval(parse(text = get_code("local", "tab_1", mode = "run")))
 ```
 
 The last line is the reader check: printed code must run with the study
-root as the working directory. `source()` paths therefore need to work
-from the study root, for example `source("code/helpers.R")`.
+root as the working directory.
+[`source()`](https://rdrr.io/r/base/source.html) paths therefore need to
+work from the study root, for example `source("code/helpers.R")`.
 
 Then run the full contributor checklist:
 
@@ -344,9 +345,16 @@ unchecked rather than failing the step.
 #### CSV columns
 
 Required: `claim_id`, `value_published`, `source`. Add locator columns
-as the table needs (`term`, `statistic`, `sample`, `variable`, …). Add
-`digits` and/or `tolerance` so printed rounding is explicit. Add
-`value_corrected` only when an erratum exists.
+as the table needs (`term`, `statistic`, `sample`, `variable`,
+`html_row`, `html_col`, …). Add `digits` as printed in the paper. Counts
+use `digits = 0` and `tolerance = 0`. Recorded `tolerance` is optional
+slack in that statistic’s units. A typical last-digit convention is
+`0.001` for three printed decimals, `0.005` for two, and `0.02` for
+two-digit t-statistics. The audit report flags both a printed-digit
+deviation and a deviation past the recorded tolerance.
+`options(replicateEverything.zero_tolerance = TRUE)` requires
+printed-digit agreement for every claim. Add `value_corrected` only when
+an erratum exists.
 
 ``` csv
 claim_id,term,statistic,value_published,digits,tolerance,source

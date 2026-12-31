@@ -280,6 +280,9 @@ Practical tips without an agent:
     before opening a registry PR.
 4.  **Add substantive checks** (`truth/<step_id>.csv` + thin
     `tests/substantive/<step_id>.R`) — see the folder checklist guide.
+    Display colors each audited number: black if unaudited, green if it
+    matches, red if it fails, orange if it matches a correction. Hover
+    shows the published value.
 
 Skill files live at
 `system.file("ai/skills", package = "replicateEverything")` after

@@ -41,6 +41,7 @@ Suggests:
     bslib,
     shinyWidgets,
     processx,
+    pkgload,
     estimatr,
     tibble,
     plyr,

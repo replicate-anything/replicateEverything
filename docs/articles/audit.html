@@ -36,7 +36,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="active nav-item dropdown">
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
@@ -129,7 +129,15 @@ in the printed summary. After upserting <code>audit_jobs.csv</code>, the
 audit <strong>rewrites</strong> each audited study’s
 <code>registry/exhibit_toc/&lt;folder&gt;.json</code> so Shiny blue
 ticks (<code>verified</code> / <code>substantive_ok</code>) refresh
-without a separate bake. Shiny also shows last-checked dates from the
+without a separate bake. A light registry refresh fills bake
+<code>substantive_ok</code> from baked HTML vs the truth table when
+every claim locates, writes coefficient-audit reports, so Shiny ticks
+and the audit HTML can update without a live re-audit. A live audit
+still re-runs the steps and writes coefficient-audit reports from the
+estimated objects. The coefficient audit records
+<code>printed_match</code> and <code>within_tolerance</code> for each
+claim. The audit HTML lists printed-digit deviations and deviations past
+the recorded tolerance. Shiny also shows last-checked dates from the
 jobs store.</li>
 <li>
 <strong>Related studies</strong> are compiled when the registry

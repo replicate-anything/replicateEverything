@@ -27,8 +27,11 @@ Turn delivered analysis materials into a **study repository** wired to the [repl
 | **Sidebar sections (optional)** | Root `sidebar:` is one ordered list for exhibit headings **and** the prep/transform block. Include reserved token `Steps` where the data block should appear (e.g. Figures → Key numbers → SI Figures → SI Tables → Steps). Per display step `family:` assigns exhibits; transforms do not need `family: Steps`. Omit `sidebar:` / `family:` for legacy type-run-length Figures/Tables with **Data steps** on top. Do not reuse `group:` (dual-engine paths). Deprecated: `sidebar_data:`. |
 | **Pure helpers** | `make_<id>()` / `format_<id>()` only — **no required** `sys.nframe()` footers. Prefer replicateEverything / established packages over study-local utilities. |
 | **Readable analysis** | Exhibit scripts are human-readable. Write outcomes, controls, and the estimator in the step script. Prefer no study helper. A helper, if needed, must be findable from the printed script. See Step 6. |
-| **Established packages** | Prefer `estimatr`, `margins`, `broom`, `tidyverse`, and similar packages over hand-rolled equivalents. Use `estimatr::lm_robust()` for linear models with robust or clustered standard errors. Use `sandwich` only when the model is outside what `estimatr` covers. |
-| **Code tips** | [get_code()] defaults to `mode = "definitions"`; `mode = "run"` appends the yaml-implied load → make → format recipe. Tips are engine-aware (R / Stata / Python). |
+| **Know your objects** | After prep, names, classes, and keys are known. Write the analysis against that known schema. In general, `stop()` makes sense if things are not as they should be; for these replications, things ought to be as they should be. If Stata uses aliases, replace them with the proper variable names. See Step 6. |
+| **Established packages** | Prefer `estimatr`, `margins`, `broom`, `tidyverse`, and similar packages over hand-rolled equivalents. Use `estimatr::lm_robust(..., se_type = "stata")` and `estimatr::tidy()` for linear models with robust or clustered standard errors. Use `sandwich` only when the model is outside what `estimatr` covers. |
+| **M studies and R translations** | Apply the know-your-objects, alias, and `lm_robust` + `estimatr::tidy()` rules to M studies (Macartan / Humphreys) and to R translations in general. If importing other people's code, change it minimally. |
+| **Code tips** | [get_code()] defaults to `mode = "definitions"`; `mode = "run"` appends the yaml-implied load → make → format recipe from the shared R step plan. Tips are engine-aware (R / Stata / Python). |
+| **Two execute paths** | [run_replication()] is the DAG engine. Printed `mode = "run"` is a reader script. Do not make Live Run eval `get_code()`. Both-ways checks compare display fingerprints under the rules in Step 10. |
 | **Registry stub** | Maintainer runs [register_study()] (or [refresh_registry()] after batch) from study root yaml — **no** study-local `registry/` handoff folder. |
 | **Public maintainer API** | [register_study()], [refresh_registry()], [audit_everything()], [audit_report()]. Contribute: [check_and_bake_study()], [build_study_outputs()]. |
 
@@ -110,7 +113,7 @@ source-repository gaps in the registry.
 - [ ] 6b. **Verify code file links** — `source()` / `do` paths resolve, and `get_code(mode = "run")` runs from the study root (Step 6b)
 - [ ] 7. Build outputs; write outputs/manifest.json
 - [ ] 8. Add testthat tests (run_replication + output match)
-- [ ] 8b. Add published-value checks: `truth/<step_id>.csv` (`claim_id`, locators, `value_published`, `digits`/`tolerance`, `source`; `value_corrected` only with an erratum) + thin `tests/substantive/<step_id>.R`. Yaml `truth:` only when the CSV is not at the default. Partial coverage OK. See vignette *Folder replication checklist* § Substantive checks. Gold: `rep-template`.
+- [ ] 8b. Add published-value checks: `truth/<step_id>.csv` (`claim_id`, locators, `value_published`, `digits`/`tolerance`, `source`; `value_corrected` only with an erratum) + thin `tests/substantive/<step_id>.R`. Yaml `truth:` only when the CSV is not at the default. Partial coverage OK. Record `digits` as printed in the paper. Counts use `digits = 0` and `tolerance = 0`. Recorded `tolerance` is optional slack in that statistic’s units. See **Published-value tolerances** below and vignette *Folder replication checklist* § Substantive checks. Gold: `rep-template`.
 - [ ] 9. Maintainer: **`register_study()`** (no study-local `registry/`); **`refresh_registry()`** so `index.csv` has repo, **collections**, **maintainer**, **languages**
 - [ ] 10. Remove code/data from registry study folder (if migrating)
 - [ ] 11. Verify replicateEverything + Shiny (Display + Run + system compatibility check)
@@ -781,6 +784,24 @@ can see the outcomes, the controls, and the estimator without opening another
 file. Prefer no study helper. Keep nested functions limited: a short loop over
 an explicit list is fine; a chain of local wrappers that hide the model is not.
 
+**Know your objects. Avoid unnecessarily defensive code.** After prep, names,
+classes, and keys are known. Write `make_<id>()` and `format_<id>()` against
+that known schema. Use the stored names directly. In general, `stop()` makes
+sense if things are not as they should be. For these replications, things
+ought to be as they should be, so analysis and prep should not add `stop()`
+schema checks, missing-column guards, alias fallbacks, or blanket class
+conversions. Keep a conversion only when the shipped object actually needs it
+(for example `haven_labelled` still present).
+
+**If Stata uses aliases, replace them with the proper variable names.** Stata
+may abbreviate a stored name (`Faction_R` for `Faction_Rand`, `FCHemb` for
+`FCHembedded`). Write the R analysis against the stored names. Keep extra
+alias copies and fallbacks out of the code.
+
+**M studies and R translations.** Apply these coding rules to M studies
+(Macartan / Humphreys) and to R translations in general. If importing other
+people's code, change it minimally.
+
 ```r
 make_tab_4 <- function(data) {
   outcomes <- c("DELINKED", "EMPLOY", "DEMBELIEF", "ACCEPTED")
@@ -797,9 +818,9 @@ make_tab_4 <- function(data) {
 
 Prefer established packages over hand-rolled calculations:
 
-- `estimatr::lm_robust()` for linear models with robust or clustered standard errors. Use `sandwich` only when the model is not one `estimatr` fits, for example a probit whose cluster covariance `margins` still needs as a `vcov` matrix.
+- `estimatr::lm_robust(..., se_type = "stata")` and `estimatr::tidy()` for linear models with robust or clustered standard errors. Avoid hand-rolled `lm` + `sandwich` extraction. Use `sandwich` only when the model is not one `estimatr` fits, for example a probit whose cluster covariance `margins` still needs as a `vcov` matrix.
 - `margins` for marginal effects, including effects at means and discrete changes, rather than a local delta-method calculation.
-- `broom` to collect coefficients, standard errors, and fit statistics.
+- `estimatr::tidy()` to collect coefficients, standard errors, and t statistics from `lm_robust` fits.
 - `tidyverse` and similar packages for data manipulation and plots, with the model call still visible in the step script.
 
 Declare every such package in `replication.yml`.
@@ -918,6 +939,18 @@ Commit under `outputs/`:
 
 `registry/scripts/build_artifacts.R` **skips** folder-backed papers.
 
+## Published-value tolerances
+
+Write the principle into every onboarding truth table:
+
+1. **Printed digits first.** `digits` is the number of decimal places printed in the paper. A claim has a printed deviation when the replicated value, rounded to those digits, is not the published number.
+2. **Counts are exact.** Observation counts and other integers use `digits = 0` and `tolerance = 0`.
+3. **Recorded tolerance is slack in that statistic’s units.** Use it only when a reconstruction can differ from the printed value by a documented amount (for example a z-statistic that can move by about 0.03). Typical onboarding values, when the printed rounding itself is the intended check, are half a unit in the last printed place: three-digit coefficients `0.001`, two-digit coefficients or means `0.005`, two-digit t-statistics `0.02`. These conventions are starting points, not computed by the package.
+4. **The report flags both checks.** Each claim records `printed_match` (agreement after printed rounding) and `within_tolerance` (absolute gap within the recorded slack). Default pass remains the current rule: printed digits **or** recorded tolerance.
+5. **Optional universal zero tolerance.** `options(replicateEverything.zero_tolerance = TRUE)` ignores recorded slack and requires printed-digit agreement for every claim.
+
+After a registry refresh, rewrite `exhibit_toc` from `substantive_ok` so Shiny can show ground-truth ticks, and recompile `docs/audit_everything.html`. A light refresh fills bake `substantive_ok` from baked HTML vs the truth table when every claim locates, and writes coefficient-audit reports with `printed_match` and `within_tolerance`. A live audit still re-runs the steps.
+
 ## Step 8 — Registry stub (maintainer)
 
 Do **not** commit a study-local `registry/` handoff. The stub lives only in the
@@ -1021,6 +1054,7 @@ Run in order; stop on failure.
 | Each `code:` file exists | `file.exists()` |
 | Code file links resolve | [check_and_bake_study()] (code_links check) |
 | Printed code runs from the study root | [check_and_bake_study()] (`printed_<id>` checks) |
+| Both-ways (package fixture / optional study smoke) | Printed R recipe and `run_replication()` both succeed. Compare formatted display fingerprints for tables/figures. Compare the declared transform sink after both runs. Stata/Python both-ways only when the engine is installed; `PATH_OK` is a bake skip. |
 | Each `data:` file exists | if specified |
 | `run_replication` | `replicateEverything::run_replication(doi, id)` |
 | Formatted output | `format = TRUE` when `format:` in yaml |
@@ -1112,6 +1146,10 @@ do not leave these blank. Do not write study-local `registry/` handoff folders.
 - **Conflating engine-missing, proprietary-data, and audit fail** — use `requires_engine:` vs `data_unavailable:`; audit **skips** `incomplete:` (not fail)
 - **Broken code links** — printed scripts run from the study root, so write `source("code/helpers/foo.R")`. `source("../helpers/foo.R")` does not run from that working directory. Run [check_and_bake_study()] before submit
 - **Inventing the DAG without reading the author repo** — wrong `parents:` breaks Run and inheritance; always trace README + file I/O first (Step 1b)
+- **Unnecessarily defensive analysis code** — `stop()` schema checks, `if (!"x" %in% names(d))`, alias fallbacks, or blanket class conversions on a known shipped object. In general, `stop()` makes sense if things are not as they should be; for these replications, things ought to be as they should be
+- **Stata aliases kept in R** — `Faction_R` / `FCHemb` copies of stored `Faction_Rand` / `FCHembedded`; replace aliases with the proper variable names
+- **Hand-rolled OLS extraction in R translations** — use `estimatr::lm_robust(..., se_type = "stata")` and `estimatr::tidy()` for linear models; keep `sandwich` only when `estimatr` does not fit the model
+- **Rewriting imported author code for style** — if importing other people's code, change it minimally
 - **Skipping Step 4a** — yaml missing `reghdfe`, `require`, `haven`, or `pandas` because only the main script was read
 - **`reghdfe` without `require`** — probe can pass while table code fails at runtime with `r(9)` on shared servers
 - **No maintainer** — every study repo needs `maintainer:` (name + email)

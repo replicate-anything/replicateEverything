@@ -4,10 +4,19 @@
 \alias{prepare_get_code_for_run}
 \title{Make R get_code lines runnable under eval(parse()) via yaml recipe}
 \usage{
-prepare_get_code_for_run(lines, rep)
+prepare_get_code_for_run(lines, rep, meta = NULL, study_root = NULL)
+}
+\arguments{
+\item{lines}{Character. Script lines from the step file.}
+
+\item{rep}{List. Replication / step entry from yaml.}
+
+\item{meta}{Optional study metadata used to source declared helpers.}
+
+\item{study_root}{Optional study repository root for helper discovery.}
 }
 \description{
-Always appends the yaml-implied execute recipe. Does not rely on optional
-\code{sys.nframe()} footers (left gated if present).
+Always appends the yaml-implied execute recipe from \code{\link[=r_step_plan]{r_step_plan()}}.
+Does not rely on optional \code{sys.nframe()} footers (left gated if present).
 }
 \keyword{internal}

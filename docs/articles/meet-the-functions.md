@@ -149,9 +149,10 @@ run_replication("10.1177/00491241211036161", "fig_1")
 
 run_replication("10.1017/S0003055403000534", "tab_1", format = TRUE)
 
-# Blair et al. / Acemoglu et al. when both engines or Dataverse wiring matter:
-run_replication("10.1017/S0003055422000284", "tab_1")
-run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = TRUE)
+# Blair et al. is Stata-only; run it when Stata is installed.
+# run_replication("10.1017/S0003055422000284", "tab_1")
+# Acemoglu et al. Stata table, when Stata is installed:
+# run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = TRUE)
 ```
 
 To reproduce an entire paper, set `what = "everything"`. The function
@@ -177,7 +178,8 @@ the output. The bundled Shiny app shows the same text on its Code tab.
 ``` r
 
 cat(get_code("10.1177/00491241211036161", "fig_1"), sep = "\n")
-cat(get_code("10.1017/S0003055403000534", "tab_1", language = "stata"), sep = "\n")
+# Stata code display, when a Stata engine is registered:
+# cat(get_code("10.1017/S0003055403000534", "tab_1", language = "stata"), sep = "\n")
 ```
 
 [`describe_study_dag()`](https://replicate-anything.github.io/replicateEverything/reference/describe_study_dag.md)
@@ -186,7 +188,8 @@ prints pipeline paths for a study (useful smoke check before Run):
 ``` r
 
 describe_study_dag("10.1017/S0003055403000534")
-describe_study_dag("10.1017/S0003055422000284")
+# Stata-only study:
+# describe_study_dag("10.1017/S0003055422000284")
 ```
 
 ### Browse interactively in Shiny
@@ -201,7 +204,9 @@ launches the bundled app from the installed package.
 
 ``` r
 
-run_shiny_app()
+if (interactive()) {
+  run_shiny_app()
+}
 ```
 
 [`save_local_shiny()`](https://replicate-anything.github.io/replicateEverything/reference/save_local_shiny.md)
@@ -211,7 +216,7 @@ display-only (`live_run = FALSE`).
 
 ``` r
 
-save_local_shiny("/srv/shiny/replicate")
+# save_local_shiny("/srv/shiny/replicate")
 ```
 
 See
@@ -252,8 +257,8 @@ once with:
 ``` r
 
 check_study_compatibility("10.1017/S0003055426101749")
-install_dependencies("10.1017/S0003055426101749")
-install_dependencies("everywhere")                  # every study in the registry
+install_dependencies("10.1017/S0003055426101749", engines = "r")
+# install_dependencies("everywhere")                  # every study in the registry
 install_dependencies("everywhere", engines = "r")   # R packages only
 ```
 
@@ -272,7 +277,7 @@ files under `outputs/` plus `outputs/manifest.json`.
 
 ``` r
 
-build_study_outputs(".", install_deps = TRUE)
+# build_study_outputs(".", install_deps = TRUE)
 ```
 
 \[check_and_bake_study()\] is the contributor entrypoint: optional bake
@@ -281,8 +286,8 @@ tests, and optional live runs). It writes nothing into a registry.
 
 ``` r
 
-check_and_bake_study(".", build_artifacts = TRUE)
-check_and_bake_study(".", build_artifacts = FALSE, full_replication = FALSE)
+# check_and_bake_study(".", build_artifacts = TRUE)
+# check_and_bake_study(".", build_artifacts = FALSE, full_replication = FALSE)
 ```
 
 Before running the full checklist, a manual smoke check with `"local"`
@@ -306,11 +311,11 @@ refreshes derived files:
 
 ``` r
 
-options(replicateEverything.registry_root = "../registry")
-register_study("../rep-10.1177-00491241211036161", registry_root = "../registry")
-refresh_registry("../registry")                 # light: index + seed + summary
-refresh_registry("../registry", audit = TRUE)   # also run live audit
-audit_report("../registry")                     # read-only health view
+# options(replicateEverything.registry_root = "../registry")
+# register_study("../rep-10.1177-00491241211036161", registry_root = "../registry")
+# refresh_registry("../registry")                 # light: index + seed + summary
+# refresh_registry("../registry", audit = TRUE)   # also run live audit
+# audit_report("../registry")                     # read-only health view
 ```
 
 See
@@ -324,10 +329,10 @@ on disk (for Shiny **Display**). It does not run live replications.
 
 ``` r
 
-validate_outputs(location = "../rep-10.1177-00491241211036161")
-validate_outputs("10.1177/00491241211036161", what = "everything")
-options(replicateEverything.registry_root = "../registry")
-validate_outputs(doi = "everywhere", what = "everything")
+# validate_outputs(location = "../rep-10.1177-00491241211036161")
+# validate_outputs("10.1177/00491241211036161", what = "everything")
+# options(replicateEverything.registry_root = "../registry")
+# validate_outputs(doi = "everywhere", what = "everything")
 ```
 
 ### Remapped layouts (contributor)
@@ -348,8 +353,8 @@ in the study — those verbs live only in **replicateEverything**.
 
 ``` r
 
-check_and_bake_study("../rep-10.1371-journal.pone.0278337")
-check_and_bake_study("../rep-10.1371-journal.pone.0278337", full_replication = TRUE)
+# check_and_bake_study("../rep-10.1371-journal.pone.0278337")
+# check_and_bake_study("../rep-10.1371-journal.pone.0278337", full_replication = TRUE)
 ```
 
 ### Registry audit
@@ -365,9 +370,9 @@ ticks refresh.
 
 ``` r
 
-audit <- audit_everything(patience = 20, dois = "10.1177/00491241211036161")
+# audit <- audit_everything(patience = 20, dois = "10.1177/00491241211036161")
 # audit <- audit_everything(patience = 20, collections = "APSR")
-print(audit)
+# print(audit)
 ```
 
 Example summary line:

@@ -42,7 +42,7 @@ The full contract stays at repo root: `replication.yml`. Yaml must use a unified
 - [ ] 3. Build outputs: `build_study_outputs()`
 - [ ] 3b. Manual smoke check: `list_replications("local")`, `describe_study_dag("local")`, `run_replication("local", "<id>")`
 - [ ] 4. Validate: `check_and_bake_study(".")` (includes substantive-check coverage)
-- [ ] 4b. Add `truth/<step_id>.csv` + thin `tests/substantive/<step_id>.R` for published benchmarks where possible (yaml `truth:` only if the CSV is not at the default)
+- [ ] 4b. Add `truth/<step_id>.csv` + thin `tests/substantive/<step_id>.R` for published benchmarks where possible (yaml `truth:` only if the CSV is not at the default). Record printed `digits`; use exact zeros for counts; record tolerance only as slack in that statistic’s units. See folder-replication **Published-value tolerances**.
 - [ ] 5. Prepare / validate: `check_and_bake_study(".")`
 - [ ] 5b. Light-repo / surgical pulls: no full DVN zip unless Pattern C justified; prefer Pattern B access → `outputs/`; OpenICPSR = needed inputs only
 - [ ] 5c. Incomplete steps (`requires_engine:` / `data_unavailable:`) declared; audit will skip them — OK to sync
@@ -80,8 +80,8 @@ check_and_bake_study("../rep-10.1371-journal.pone.0278337")
 - [ ] 1. Study PR merged; root `replication.yml` complete
 - [ ] 2. Re-validate if needed: `check_and_bake_study()`
 - [ ] 3. Register: `register_study(study_path, registry_root = "../registry")`
-- [ ] 4. Light refresh: `refresh_registry("../registry")` (index + seed + summary)
-- [ ] 4b. Optional live audit: `refresh_registry("../registry", audit = TRUE)` or `audit = <dois>`
+- [ ] 4. Light refresh: `refresh_registry("../registry")` (index + seed + summary). Seed fills bake `substantive_ok` from baked HTML vs `truth/<step>.csv` when every claim locates, writes coefficient-audit reports with `printed_match` and `within_tolerance`, rewrites exhibit TOC ticks, and recompiles `docs/audit_everything.html` from saved jobs.
+- [ ] 4b. Live audit the study: `refresh_registry("../registry", audit = "<doi>")`. Live audit re-runs the steps and writes coefficient-audit reports from the estimated objects. Use it when baked HTML cannot locate the truth claims, or when a full re-estimation is required.
 - [ ] 4c. Check display outputs: `validate_outputs(doi = "everywhere", what = "everything")`
 - [ ] 5. Commit registry: `studies/<folder>.yml`, `index.csv`, audit outputs
 - [ ] 6. Deploy Shiny / clear study cache if needed

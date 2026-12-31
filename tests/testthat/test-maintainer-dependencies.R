@@ -149,6 +149,63 @@ test_that("assert_study_ready_for_replication stops with hint when R deps missin
   )
 })
 
+test_that("step_live_run_engines covers the selected step and its format child", {
+  meta <- list(
+    languages = c("r", "stata"),
+    steps = list(
+      list(id = "tab_1", group = "tab_1", engine = "r", type = "table", code = "code/tab_1.R"),
+      list(id = "tab_1_format", type = "format", parent = "tab_1", code = "code/tab_1.R"),
+      list(id = "tab_1_stata", group = "tab_1", engine = "stata", type = "table", code = "code/tab_1.do"),
+      list(id = "tab_1_stata_format", type = "format", parent = "tab_1_stata", code = "code/format_stata.R")
+    )
+  )
+  expect_equal(
+    replicateEverything:::step_live_run_engines(meta, "tab_1", language = "r"),
+    "r"
+  )
+  expect_equal(
+    sort(replicateEverything:::step_live_run_engines(meta, "tab_1", language = "stata")),
+    c("r", "stata")
+  )
+})
+
+test_that("evaluate_study_compatibility scopes a missing Stata install to Stata runs", {
+  meta <- list(
+    paper = list(dependencies = list("stats")),
+    languages = c("r", "stata"),
+    steps = list(
+      list(id = "tab_1", engine = "r", type = "table", code = "code/tab_1.R"),
+      list(id = "tab_1_stata", engine = "stata", type = "table", code = "code/tab_1.do")
+    )
+  )
+  local_mocked_bindings(
+    find_stata_executable = function(...) NULL,
+    .package = "replicateEverything"
+  )
+  full <- replicateEverything:::evaluate_study_compatibility(
+    meta,
+    ctx = list(),
+    do_materialize = FALSE
+  )
+  expect_false(isTRUE(full$ready))
+  r_only <- replicateEverything:::evaluate_study_compatibility(
+    meta,
+    ctx = list(),
+    do_materialize = FALSE,
+    engines = "r"
+  )
+  expect_true(isTRUE(r_only$ready))
+  expect_null(r_only$dependencies$stata)
+  stata_only <- replicateEverything:::evaluate_study_compatibility(
+    meta,
+    ctx = list(),
+    do_materialize = FALSE,
+    engines = "stata"
+  )
+  expect_false(isTRUE(stata_only$ready))
+  expect_equal(stata_only$dependencies$stata$missing, "Stata executable")
+})
+
 test_that("assert_study_ready scopes engines so missing Stata does not block R", {
   meta <- list(
     paper = list(dependencies = list("stats")),

@@ -338,6 +338,19 @@ refresh_registry <- function(
     refresh_registry_audit_summary(registry_root = registry_root)
   }
 
+  tryCatch(
+    render_registry_audit_report(registry_root = registry_root, verbose = verbose),
+    error = function(e) {
+      if (isTRUE(verbose)) {
+        warning(
+          "Could not recompile registry audit HTML after refresh: ",
+          conditionMessage(e),
+          call. = FALSE
+        )
+      }
+    }
+  )
+
   audit_out <- NULL
   audit_dois <- NULL
   run_live <- FALSE

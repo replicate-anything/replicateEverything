@@ -12,6 +12,25 @@ test_that("sanitize_display_html strips scripts and event handlers", {
   expect_false(grepl("alert", out, ignore.case = TRUE))
 })
 
+test_that("full HTML documents keep the table after sanitize", {
+  raw <- paste0(
+    "<!DOCTYPE html><html><head>",
+    "<meta charset=\"UTF-8\">",
+    "<link rel=\"stylesheet\" href=\"tinytable.css\">",
+    "<style>td{color:black}</style>",
+    "<script>void 0</script></head><body>",
+    "<table><tr><td>1.23</td></tr></table>",
+    "</body></html>"
+  )
+  out <- sanitize_display_html(raw)
+  expect_match(out, "<table>")
+  expect_match(out, "1.23")
+  expect_false(grepl("<script", out, ignore.case = TRUE))
+  expect_false(grepl("<style", out, ignore.case = TRUE))
+  expect_false(grepl("<meta", out, ignore.case = TRUE))
+  expect_false(grepl("<link", out, ignore.case = TRUE))
+})
+
 test_that("sanitize_display_html keeps esttab table normalization", {
   raw <- "<table><tr><td>$\\checkmark$</td></tr></table>"
   out <- sanitize_display_html(raw)

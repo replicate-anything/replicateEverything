@@ -519,11 +519,50 @@ probe_study_engine_dependencies <- function(meta, study_root = NULL, engines = N
   )
 }
 
+#' Engines a Live Run of one step actually executes
+#'
+#' Live Run is leaf-only: parent sinks are already on disk. The check covers
+#' the selected step and its format child, so an R table does not require
+#' Stata merely because the study also declares Stata steps.
+#'
+#' @param meta Parsed replication metadata.
+#' @param what Replication identifier.
+#' @param language Optional engine selector.
+#' @return Character vector of \code{r}, \code{stata}, and/or \code{python}.
+#' @keywords internal
+step_live_run_engines <- function(meta, what, language = NULL) {
+  entry <- tryCatch(
+    find_replication_entry(meta, what, language = language),
+    error = function(e) NULL
+  )
+  engines <- character(0)
+  lang <- tolower(trimws(as.character(language[[1]] %|na|% language %|na|% "")))
+  if (nzchar(lang)) {
+    engines <- c(engines, lang)
+  }
+  if (!is.null(entry)) {
+    engines <- c(engines, replication_engine(entry, meta$paper))
+    fmt <- tryCatch(
+      format_child_step(meta, as.character(entry$id[[1]] %|na|% entry$id)),
+      error = function(e) NULL
+    )
+    if (!is.null(fmt)) {
+      engines <- c(engines, replication_engine(fmt, meta$paper))
+    }
+  }
+  engines <- unique(tolower(as.character(engines)))
+  engines <- engines[engines %in% c("r", "stata", "python", "py")]
+  engines[engines %in% "py"] <- "python"
+  unique(engines)
+}
+
 #' Evaluate yaml-declared compatibility from parsed metadata
 #'
 #' @param meta Parsed replication metadata.
 #' @param ctx Paper context.
 #' @param do_materialize Materialize folder or package materials when \code{TRUE}.
+#' @param engines Optional engine scope. \code{NULL} checks every declared
+#'   language. A Live Run passes the engines that step executes.
 #' @return List with \code{kind}, \code{languages}, \code{dependencies},
 #'   \code{ready}, \code{install_needed}.
 #' @keywords internal
@@ -599,6 +638,9 @@ evaluate_study_compatibility <- function(
 #' @param registry_root Optional local registry checkout.
 #' @param materialize_study Materialize folder-backed study repo for Stata probe scripts.
 #' @param include_registry_audit Include latest registry \code{audit_latest.rds} summary.
+#' @param engines Optional engine scope. \code{NULL} checks every language
+#'   declared by the study. Pass the engines a Live Run will execute to
+#'   ignore sibling engines.
 #' @return A \code{study_system_compatibility} list. When \code{ready} is
 #'   \code{FALSE}, includes stable \code{message} and \code{error} fields with
 #'   [maintainer_dependency_hint()] text for Shiny / verification consumers.
@@ -609,12 +651,18 @@ study_system_compatibility <- function(
   folder = NULL,
   registry_root = NULL,
   materialize_study = TRUE,
-  include_registry_audit = FALSE
+  include_registry_audit = FALSE,
+  engines = NULL
 ) {
   doi <- prepare_doi_for_replication(doi)
   meta <- get_replication_meta(doi, repo = repo, folder = folder)
   ctx <- paper_context(doi, repo = repo, folder = folder)
-  eval <- evaluate_study_compatibility(meta, ctx, do_materialize = materialize_study)
+  eval <- evaluate_study_compatibility(
+    meta,
+    ctx,
+    do_materialize = materialize_study,
+    engines = engines
+  )
 
   compat <- structure(
     c(

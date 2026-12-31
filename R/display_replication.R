@@ -41,6 +41,9 @@ resolve_display_value <- function(
   if (is.list(result) && !is.data.frame(result) && !is.null(result$display)) {
     disp <- result$display
     if (is.character(disp) && length(disp) == 1L && grepl("<", disp, fixed = TRUE)) {
+      disp <- highlight_display_coef_deviations(
+        disp, doi, what, repo = repo, folder = folder
+      )
       return(sanitize_display_html(disp))
     }
     return(disp)
@@ -59,6 +62,9 @@ resolve_display_value <- function(
       length(result) == 1L &&
       grepl("<table|<html|<!DOCTYPE|<pre", result, ignore.case = TRUE)
   ) {
+    result <- highlight_display_coef_deviations(
+      result, doi, what, repo = repo, folder = folder
+    )
     return(sanitize_display_html(result))
   }
 
@@ -75,7 +81,7 @@ resolve_display_value <- function(
     return(NULL)
   }
 
-  tryCatch(
+  formatted <- tryCatch(
     format_for_display(
       analysis,
       doi,
@@ -87,6 +93,16 @@ resolve_display_value <- function(
     ),
     error = function(e) e
   )
+  if (
+    is.character(formatted) &&
+      length(formatted) == 1L &&
+      grepl("<table|<html|<!DOCTYPE|<pre", formatted, ignore.case = TRUE)
+  ) {
+    formatted <- highlight_display_coef_deviations(
+      formatted, doi, what, repo = repo, folder = folder
+    )
+  }
+  formatted
 }
 
 #' Load or run a replication for display

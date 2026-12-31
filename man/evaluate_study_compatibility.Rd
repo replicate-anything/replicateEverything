@@ -12,6 +12,9 @@ evaluate_study_compatibility(meta, ctx, do_materialize = TRUE, engines = NULL)
 \item{ctx}{Paper context.}
 
 \item{do_materialize}{Materialize folder or package materials when \code{TRUE}.}
+
+\item{engines}{Optional engine scope. \code{NULL} checks every declared
+language. A Live Run passes the engines that step executes.}
 }
 \value{
 List with \code{kind}, \code{languages}, \code{dependencies},

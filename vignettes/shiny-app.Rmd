@@ -9,7 +9,7 @@ vignette: >
 
 ```{r, include = FALSE}
 library(replicateEverything)
-knitr::opts_chunk$set(eval = FALSE)
+knitr::opts_chunk$set(eval = FALSE, purl = FALSE)
 ```
 
 The **replicateEverything** package includes a Shiny demo in `inst/shiny/`
@@ -19,22 +19,24 @@ installed package, or copy it into a Shiny Server directory.
 
 ## Install
 
-```{r}
+```{r, eval = FALSE}
 # install.packages("remotes")
 remotes::install_github("replicate-anything/replicateEverything")
 ```
 
 Suggested packages for the app: `shiny`, `bslib`, and optionally `shinyWidgets`.
 
-```{r}
+```{r, eval = FALSE}
 install.packages(c("shiny", "bslib", "shinyWidgets"))
 ```
 
 ## Option 1: Run from the package
 
-```{r}
+```{r, eval = FALSE}
 library(replicateEverything)
-run_shiny_app()
+if (interactive()) {
+  run_shiny_app()
+}
 ```
 
 This launches `inst/shiny` inside the installed package. Local
@@ -58,7 +60,7 @@ For local monorepo development (sibling `registry/` and study packages), copy
 `inst/shiny/local.R.example` to `local.R` in your working directory before
 calling `run_shiny_app()`, or set options manually:
 
-```{r}
+```{r, eval = FALSE}
 options(
   replicateEverything.registry_root = "/path/to/registry",
   replicate_shiny.auto_update_replicate_everything = FALSE
@@ -84,7 +86,7 @@ search is unaffected.
 Many servers expect a directory with `app.R` (for example `shiny/replicate/`).
 After installing or updating the package, materialize the bundled app:
 
-```{r}
+```{r, eval = FALSE}
 library(replicateEverything)
 save_local_shiny("/srv/shiny/replicate")
 ```
@@ -106,7 +108,7 @@ Public `save_local_shiny()` defaults to **display-only**
 is off. Display of baked artifacts still works. Local `run_shiny_app()`
 still enables Live Run unless the caller sets otherwise.
 
-```{r}
+```{r, eval = FALSE}
 save_local_shiny("/srv/shiny/replicate")
 # same as:
 save_local_shiny("/srv/shiny/replicate", live_run = FALSE)
@@ -119,14 +121,14 @@ engines (`Live Run on this server is deactivated for R, Stata, Python, and Mathe
 Keep public Live Run off until hosted isolation is in place. If a host
 later opts into Live Run, pass `live_run = TRUE` explicitly:
 
-```{r}
+```{r, eval = FALSE}
 save_local_shiny("/srv/shiny/replicate", live_run = TRUE)
 ```
 
 On a host with R but not Stata or Python, Live Run can stay on for R
 and disable the other engines:
 
-```{r}
+```{r, eval = FALSE}
 save_local_shiny(
   "/srv/shiny/replicate",
   live_run = TRUE,
@@ -169,7 +171,7 @@ after `install_github()`:
 
 **Checklist** (run on the Shiny server as the Shiny service user when possible):
 
-```{r}
+```{r, eval = FALSE}
 # 1. Install into the library Shiny actually uses
 .libPaths()
 remotes::install_github(
@@ -204,7 +206,7 @@ A yellow banner appears when `app` and `pkg` SHAs differ.
 
 ### Diagnose from R
 
-```{r}
+```{r, eval = FALSE}
 replicateEverything::package_deploy_diagnostics("/srv/shiny/replicate")
 ```
 
@@ -220,7 +222,7 @@ Shiny **Display** mode serves precomputed files from each study's default `outpu
 
 On a shared server, create `local.R` once (from `local.R.example`):
 
-```{r}
+```{r, eval = FALSE}
 options(
   replicateEverything.registry_root = "/path/to/registry",
   replicate_shiny.auto_update_replicate_everything = FALSE,

@@ -9,7 +9,7 @@ vignette: >
 
 ```{r, include = FALSE}
 library(replicateEverything)
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE, purl = FALSE)
 ```
 
 **replicateEverything** separates **readers** (browse, Run) from **maintainers** (onboard a study or server). Display, `get_code()`, `list_replications()`, Live Run, and Shiny **probe** dependencies only — they never install R, Python, or Stata packages on the host. Maintainers install once during setup. Study-package GitHub installs use `upgrade = "never"`.
@@ -18,7 +18,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 Before running tables or figures, confirm the machine matches what `replication.yml` declares:
 
-```{r}
+```{r, eval = FALSE}
 check_study_compatibility("10.1017/S0003055426101749")
 ```
 
@@ -30,10 +30,10 @@ In Shiny, use **Check system compatibility** above the tables list. When somethi
 
 Use **one function** for registry studies (R packages, Python pip, Stata `install_stata_deps.do`):
 
-```{r}
-install_dependencies("10.1017/S0003055426101749")
-install_dependencies("10.1371/journal.pone.0278337")
-install_dependencies("path/to/study-repo")
+```{r, eval = FALSE}
+install_dependencies("10.1017/S0003055426101749", engines = "r")
+install_dependencies("10.1371/journal.pone.0278337", engines = "r")
+# install_dependencies("path/to/study-repo")
 ```
 
 R dependencies in `replication.yml` are CRAN names by default. Non-CRAN packages must declare an explicit source (no guessing from failed CRAN installs):
@@ -51,8 +51,8 @@ paper:
 
 This does **not** rebuild display artifacts — only dependencies. After setup, build artifacts with:
 
-```{r}
-build_study_outputs("path/to/study", install_deps = TRUE)
+```{r, eval = FALSE}
+# build_study_outputs("path/to/study", install_deps = TRUE)
 ```
 
 Display files go to the default `outputs/` unless yaml `outputs:` names another path.
@@ -61,15 +61,15 @@ Display files go to the default `outputs/` unless yaml `outputs:` names another 
 
 On a shared audit or Shiny server, run once:
 
-```{r}
-install_dependencies("everywhere")
+```{r, eval = FALSE}
+install_dependencies("everywhere", engines = "r")
 ```
 
-Covers every registry study. Failures are collected per DOI; other studies continue.
+`engines = NULL` installs every declared language. This vignette uses `engines = "r"` so the example can run on a machine without Stata. Failures are collected per DOI; other studies continue.
 
 On a host with R but not Stata or Python (typical WZB deploy), install only R packages:
 
-```{r}
+```{r, eval = FALSE}
 install_dependencies("everywhere", engines = "r")
 ```
 
@@ -105,7 +105,7 @@ When a reader calls `run_replication()` or Shiny **Run**, the package:
 
 Maintainers see the same hint text in the console, in Shiny modals, and via `maintainer_dependency_hint()`:
 
-```{r}
+```{r, eval = FALSE}
 maintainer_dependency_hint("10.1017/S0003055426101749")
 ```
 
@@ -121,7 +121,7 @@ own `replication.yml`** — nothing is copied from the study repo.
 
 Point R at your monorepo checkout:
 
-```{r}
+```{r, eval = FALSE}
 options(replicateEverything.registry_root = "../registry")
 ```
 
@@ -130,48 +130,48 @@ then writes `registry/studies/<folder>.yml` and rebuilds `index.csv`.
 After onboarding, author names come from the registry stub / index
 (`paper.author` in BibTeX `Family, Given` form), not from the study repo:
 
-```{r}
-register_study(
-  "../rep-10.1177-00491241211036161",
-  registry_root = "../registry",
-  audit = TRUE
-)
+```{r, eval = FALSE}
+# register_study(
+#   "../rep-10.1177-00491241211036161",
+#   registry_root = "../registry",
+#   audit = TRUE
+# )
 ```
 
 **Light refresh** after a batch of registrations — rebuild `index.csv` +
 `shiny_studies.json`, seed audit CSV gaps (no live engines), and rebuild the
 health-bar summary:
 
-```{r}
-refresh_registry("../registry")
+```{r, eval = FALSE}
+# refresh_registry("../registry")
 ```
 
 **Live audit** when you want engines to run (full portfolio or selected DOIs):
 
-```{r}
-refresh_registry("../registry", audit = TRUE, patience = 20)
-refresh_registry("../registry", audit = "10.1177/00491241211036161")
+```{r, eval = FALSE}
+# refresh_registry("../registry", audit = TRUE, patience = 20)
+# refresh_registry("../registry", audit = "10.1177/00491241211036161")
 ```
 
 Or call [audit_everything()] directly for Quarto / heavy one-off runs.
 Read-only portfolio view (no writes): [audit_report()].
 
-Audit disk layout: `registry/audit_jobs.csv` is the source of truth (upsert by doi × object × engine). Derived `audit_summary.json` / `audit_latest.rds` are rebuilt from the **full** CSV after each write. After upsert, [audit_everything()] (and live [refresh_registry()]) rewrite `registry/exhibit_toc/<folder>.json` — exhibit audit status lives in the **registry**, not in the study repo. Prefer [refresh_registry()] for the light path; commit `audit_jobs.csv`, `exhibit_toc/`, the derived JSON and RDS, and generated `docs/audit_everything.html`. The HTML is recompiled after each audit store write. See `vignette("audit")` and `registry/guides/registry-management.md`.
+Audit disk layout: `registry/audit_jobs.csv` is the source of truth (upsert by doi × object × engine). Derived `audit_summary.json` / `audit_latest.rds` are rebuilt from the **full** CSV after each write. After upsert, [audit_everything()] (and live [refresh_registry()]) rewrite `registry/exhibit_toc/<folder>.json` — exhibit audit status lives in the **registry**, not in the study repo. Prefer [refresh_registry()] for the light path; commit `audit_jobs.csv`, `exhibit_toc/`, the derived JSON and RDS, and generated `docs/audit_everything.html`. A light refresh fills bake `substantive_ok` from baked HTML vs truth when every claim locates, rewrites exhibit TOC ticks, and recompiles the HTML from saved jobs. A live audit still re-runs the steps. See `vignette("audit")` and `registry/guides/registry-management.md`.
 
 ## Check precomputed outputs
 
 After building display files, confirm every declared table and figure exists on disk (Shiny **Display** mode). This does **not** run live replications.
 
-```{r}
-validate_outputs(location = "../rep-10.1177-00491241211036161")
-validate_outputs("10.1177/00491241211036161", what = "everything")
+```{r, eval = FALSE}
+# validate_outputs(location = "../rep-10.1177-00491241211036161")
+# validate_outputs("10.1177/00491241211036161", what = "everything")
 ```
 
 Registry-wide check from a monorepo checkout:
 
-```{r}
-options(replicateEverything.registry_root = "../registry")
-validate_outputs(doi = "everywhere", what = "everything")
+```{r, eval = FALSE}
+# options(replicateEverything.registry_root = "../registry")
+# validate_outputs(doi = "everywhere", what = "everything")
 ```
 
 Or from the registry repo: `Rscript scripts/validate_outputs.R`.

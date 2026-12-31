@@ -19,8 +19,9 @@ claim_matches(got, expected, digits = NA, tolerance = NA)
 Logical scalar.
 }
 \description{
-Uses \code{tolerance} when finite; otherwise rounds both sides to
-\code{digits} when that is a non-negative integer; otherwise uses a tight
-numeric equality.
+Default rule: a finite recorded \code{tolerance} match, or printed
+\code{digits} agreement. When
+\code{options(replicateEverything.zero_tolerance = TRUE)}, only the
+printed-digit (or exact) check is used.
 }
 \keyword{internal}

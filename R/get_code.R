@@ -329,7 +329,7 @@ get_code_run_advice <- function(
     )
   } else {
     items <- list()
-    recipe <- yaml_implied_call_lines(rep, lines)
+    recipe <- r_step_plan(rep, lines)$recipe_lines
     if (length(recipe)) {
       items <- c(
         items,
@@ -694,17 +694,34 @@ helper_source_lines_for_run <- function(lines, meta = NULL, study_root = NULL) {
   )
 }
 
-#' Compact yaml-implied call lines (no section banner) for tips / recipes
+#' YAML-derived R step plan shared by printed recipes, tips, and the printed check
 #'
-#' Shared by [emit_get_code_usage_message()] and [assemble_get_code_run_from_yaml()].
+#' Returns the load / make / format recipe implied by `replication.yml`.
+#' [run_replication()] executes the same YAML through the engine; it does not
+#' eval this printed plan.
+#'
+#' @param rep Replication / step entry from yaml.
+#' @param lines Optional script lines (analysis and format function names).
+#' @param meta Optional study metadata (helpers).
+#' @param study_root Optional study root for helper discovery.
+#' @return A list with `id`, `data_paths`, `analysis_fn`, `format_fn`,
+#'   `helper_source_lines`, and `recipe_lines`.
 #' @keywords internal
-yaml_implied_call_lines <- function(rep, lines = NULL) {
+r_step_plan <- function(rep, lines = NULL, meta = NULL, study_root = NULL) {
+  empty <- list(
+    id = "",
+    data_paths = character(0),
+    analysis_fn = NULL,
+    format_fn = NULL,
+    helper_source_lines = character(0),
+    recipe_lines = character(0)
+  )
   if (is.null(rep)) {
-    return(character(0))
+    return(empty)
   }
   what <- as.character(rep$id[[1]] %|na|% rep$id %|na|% "")
   if (!nzchar(what)) {
-    return(character(0))
+    return(empty)
   }
   fn_name <- detect_analysis_fn_name(lines, what)
   data_paths <- character(0)
@@ -722,11 +739,11 @@ yaml_implied_call_lines <- function(rep, lines = NULL) {
     data_paths <- data_paths[nzchar(data_paths)]
   }
 
-  out <- character(0)
+  load_lines <- character(0)
   if (!length(data_paths)) {
     call_line <- yaml_implied_analysis_call(fn_name, character(0), lines)
   } else if (length(data_paths) == 1L) {
-    out <- c(out, paste0("data <- ", suggest_data_load_expr(data_paths[[1]])))
+    load_lines <- paste0("data <- ", suggest_data_load_expr(data_paths[[1]]))
     call_line <- yaml_implied_analysis_call(fn_name, data_paths, lines)
   } else {
     stems <- tools::file_path_sans_ext(basename(data_paths))
@@ -735,7 +752,7 @@ yaml_implied_call_lines <- function(rep, lines = NULL) {
     if (length(list_lines) > 1L) {
       list_lines[-length(list_lines)] <- paste0(list_lines[-length(list_lines)], ",")
     }
-    out <- c(out, "data <- list(", list_lines, ")")
+    load_lines <- c("data <- list(", list_lines, ")")
     call_line <- yaml_implied_analysis_call(fn_name, data_paths, lines)
   }
 
@@ -743,7 +760,27 @@ yaml_implied_call_lines <- function(rep, lines = NULL) {
   if (!is.null(fmt_fn) && nzchar(fmt_fn)) {
     call_line <- paste0(call_line, " |> ", fmt_fn, "()")
   }
-  c(out, call_line)
+  list(
+    id = what,
+    data_paths = data_paths,
+    analysis_fn = fn_name,
+    format_fn = fmt_fn,
+    helper_source_lines = helper_source_lines_for_run(
+      lines,
+      meta = meta,
+      study_root = study_root
+    ),
+    recipe_lines = c(load_lines, call_line)
+  )
+}
+
+#' Compact yaml-implied call lines (no section banner) for tips / recipes
+#'
+#' Shared by [emit_get_code_usage_message()] and [assemble_get_code_run_from_yaml()].
+#' Built from [r_step_plan()].
+#' @keywords internal
+yaml_implied_call_lines <- function(rep, lines = NULL) {
+  r_step_plan(rep, lines)$recipe_lines
 }
 
 #' Append a yaml-implied run expression (replication.yml is the execute recipe)
@@ -759,13 +796,23 @@ assemble_get_code_run_from_yaml <- function(rep, lines) {
 
 #' Make R get_code lines runnable under eval(parse()) via yaml recipe
 #'
-#' Always appends the yaml-implied execute recipe. Does not rely on optional
-#' \code{sys.nframe()} footers (left gated if present).
+#' Always appends the yaml-implied execute recipe from [r_step_plan()].
+#' Does not rely on optional \code{sys.nframe()} footers (left gated if present).
+#'
+#' @param lines Character. Script lines from the step file.
+#' @param rep List. Replication / step entry from yaml.
+#' @param meta Optional study metadata used to source declared helpers.
+#' @param study_root Optional study repository root for helper discovery.
 #' @keywords internal
 prepare_get_code_for_run <- function(lines, rep, meta = NULL, study_root = NULL) {
   lines <- strip_yaml_run_section(lines)
-  helpers <- helper_source_lines_for_run(lines, meta = meta, study_root = study_root)
-  c(helpers, lines, assemble_get_code_run_from_yaml(rep, lines))
+  plan <- r_step_plan(rep, lines, meta = meta, study_root = study_root)
+  recipe_block <- c(
+    "",
+    "# --- run (from replication.yml; working directory = study root) ---",
+    plan$recipe_lines
+  )
+  c(plan$helper_source_lines, lines, recipe_block)
 }
 
 #' @keywords internal

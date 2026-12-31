@@ -14,7 +14,8 @@ check_study_compatibility(
   folder = NULL,
   registry_root = NULL,
   materialize_study = TRUE,
-  include_registry_audit = FALSE
+  include_registry_audit = FALSE,
+  engines = NULL
 )
 ```
 
@@ -40,11 +41,22 @@ check_study_compatibility(
 
   Include latest registry `audit_latest.rds` summary.
 
+- engines:
+
+  Optional engine scope (`"r"`, `"stata"`, `"python"`). `NULL` checks
+  every declared language.
+
 ## Value
 
 A `study_system_compatibility` list with `ready`, `install_needed`,
 per-engine `dependencies`, and when not ready stable `message` / `error`
 fields (maintainer hint text) for Shiny and verification consumers.
+
+## Details
+
+With `engines = NULL`, every language declared by the study is checked.
+Live Run passes the engines of the selected step, so an R replication is
+not blocked by a missing Stata or Python install.
 
 ## See also
 

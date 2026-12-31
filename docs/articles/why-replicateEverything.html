@@ -36,7 +36,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="active nav-item dropdown">
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
@@ -367,7 +367,9 @@ opening a registry PR.</li>
 <strong>Add substantive checks</strong>
 (<code>truth/&lt;step_id&gt;.csv</code> + thin
 <code>tests/substantive/&lt;step_id&gt;.R</code>) — see the folder
-checklist guide.</li>
+checklist guide. Display colors each audited number: black if unaudited,
+green if it matches, red if it fails, orange if it matches a correction.
+Hover shows the published value.</li>
 </ol>
 <p>Skill files live at
 <code>system.file("ai/skills", package = "replicateEverything")</code>

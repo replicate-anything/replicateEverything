@@ -10412,7 +10412,8 @@ server <- function(input, output, session) {
           folder = state$registry_folder,
           repo = state$registry_repo,
           materialize_study = TRUE,
-          include_registry_audit = FALSE
+          include_registry_audit = FALSE,
+          engines = language
         ),
         error = function(e) list(error = conditionMessage(e), ready = FALSE)
       )

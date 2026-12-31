@@ -182,3 +182,17 @@ test_that("yaml_implied_call_lines builds load -> make -> format", {
     )
   )
 })
+
+test_that("shared R step plan feeds printed recipes and tips", {
+  rep <- list(
+    id = "tab_1",
+    data = "data/a.csv",
+    format = "format_tab_1"
+  )
+  plan <- r_step_plan(rep)
+  expect_equal(plan$recipe_lines, yaml_implied_call_lines(rep))
+  expect_equal(plan$analysis_fn, "make_tab_1")
+  expect_equal(plan$format_fn, "format_tab_1")
+  prepared <- prepare_get_code_for_run("make_tab_1 <- function(data) data", rep)
+  expect_true(all(plan$recipe_lines %in% prepared))
+})

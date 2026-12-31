@@ -492,7 +492,13 @@ install_dependencies <- function(
 #' the local R, Python, and Stata stack. Alias for
 #' [study_system_compatibility()].
 #'
+#' With \code{engines = NULL}, every language declared by the study is
+#' checked. Live Run passes the engines of the selected step, so an R
+#' replication is not blocked by a missing Stata or Python install.
+#'
 #' @inheritParams study_system_compatibility
+#' @param engines Optional engine scope (\code{"r"}, \code{"stata"},
+#'   \code{"python"}). \code{NULL} checks every declared language.
 #' @return A \code{study_system_compatibility} list with \code{ready},
 #'   \code{install_needed}, per-engine \code{dependencies}, and when not ready
 #'   stable \code{message} / \code{error} fields (maintainer hint text) for
@@ -514,7 +520,8 @@ check_study_compatibility <- function(
   folder = NULL,
   registry_root = NULL,
   materialize_study = TRUE,
-  include_registry_audit = FALSE
+  include_registry_audit = FALSE,
+  engines = NULL
 ) {
   study_system_compatibility(
     doi = doi,
@@ -522,7 +529,8 @@ check_study_compatibility <- function(
     folder = folder,
     registry_root = registry_root,
     materialize_study = materialize_study,
-    include_registry_audit = include_registry_audit
+    include_registry_audit = include_registry_audit,
+    engines = engines
   )
 }
 

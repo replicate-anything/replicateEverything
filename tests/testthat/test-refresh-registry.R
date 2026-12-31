@@ -152,3 +152,87 @@ test_that("audit_report is read-only and summarizes health buckets", {
   expect_equal(nrow(rep$by_study), 2L)
   expect_equal(mtime_before, mtime_after)
 })
+
+test_that("bake substantive_ok fills from baked HTML vs truth", {
+  tmp <- withr::local_tempdir()
+  study <- file.path(tmp, "study")
+  dir.create(file.path(study, "truth"), recursive = TRUE)
+  dir.create(file.path(study, "outputs"), recursive = TRUE)
+  writeLines(
+    c(
+      "claim_id,html_row,html_col,statistic,value_published,digits,tolerance,source",
+      "c1,Oil,I,coef,1.23,2,0.005,Table 1"
+    ),
+    file.path(study, "truth", "tab_1.csv")
+  )
+  writeLines(
+    paste0(
+      "<table><thead><tr><th>Independent Variable</th><th>I</th></tr></thead>",
+      "<tbody><tr><td>Oil</td><td>1.23</td></tr></tbody></table>"
+    ),
+    file.path(study, "outputs", "tab_1.html")
+  )
+
+  reg <- file.path(tmp, "registry")
+  dir.create(reg)
+  jobs <- data.frame(
+    doi = "10.9999/demo",
+    folder = "study",
+    title = "Demo",
+    object = "tab_1",
+    object_label = "Table 1",
+    type = "table",
+    engine = "r",
+    success = TRUE,
+    run_ok = TRUE,
+    substantive_ok = NA,
+    seconds = 0.2,
+    runtime_category = "short",
+    timed_out = FALSE,
+    skipped = FALSE,
+    timeout_seconds = NA_real_,
+    error_snippet = "",
+    progress_category = "replicating",
+    last_checked_at = "2026-12-30T00:00:00Z",
+    last_success_at = "2026-12-30T00:00:00Z",
+    source = "bake",
+    stringsAsFactors = FALSE
+  )
+  replicateEverything:::write_registry_audit_jobs(jobs, registry_root = reg)
+  withr::local_options(replicateEverything.study_folders_root = tmp)
+  filled <- replicateEverything:::fill_bake_substantive_ok_from_artifacts(
+    registry_root = reg,
+    verbose = FALSE
+  )
+  expect_true(isTRUE(filled$substantive_ok[[1]]))
+  wrote <- replicateEverything:::write_bake_coef_audits_from_artifacts(
+    registry_root = reg,
+    verbose = FALSE
+  )
+  expect_true(length(wrote) == 1L)
+  coef_df <- replicateEverything:::read_study_coef_audit("study", registry_root = reg)
+  expect_true(is.data.frame(coef_df) && nrow(coef_df) == 1L)
+  expect_true("printed_match" %in% names(coef_df))
+  expect_true("within_tolerance" %in% names(coef_df))
+  jobs_audit <- jobs
+  jobs_audit$source <- "audit"
+  jobs_audit$substantive_ok <- NA
+  replicateEverything:::write_registry_audit_jobs(jobs_audit, registry_root = reg)
+  unlink(file.path(reg, "audit_coef"), recursive = TRUE)
+  filled_audit <- replicateEverything:::fill_bake_substantive_ok_from_artifacts(
+    registry_root = reg,
+    verbose = FALSE
+  )
+  expect_true(isTRUE(filled_audit$substantive_ok[[1]]))
+  wrote_audit <- replicateEverything:::write_bake_coef_audits_from_artifacts(
+    registry_root = reg,
+    verbose = FALSE
+  )
+  expect_true(length(wrote_audit) == 1L)
+  expect_true(replicateEverything:::substantive_ok_from_display_claims(
+    data.frame(status = c("match", "known"), stringsAsFactors = FALSE)
+  ))
+  expect_false(replicateEverything:::substantive_ok_from_display_claims(
+    data.frame(status = c("match", "fail"), stringsAsFactors = FALSE)
+  ))
+})

@@ -158,6 +158,17 @@ test_that("resolve_step_truth_path finds truth CSV and yaml pointer", {
   expect_identical(truth_expected_column(truth, "corrected"), "value_published")
 })
 
+test_that("claim_matches reports printed digits and optional zero tolerance", {
+  expect_true(claim_printed_match(1.204, 1.20, digits = 2))
+  expect_false(claim_printed_match(1.206, 1.20, digits = 2))
+  expect_true(claim_within_tolerance(1.206, 1.20, tolerance = 0.01))
+  expect_true(claim_within_tolerance(3.54, 3.50, tolerance = 0.04))
+  expect_true(claim_matches(3.53, 3.50, digits = 2, tolerance = 0.04))
+  withr::local_options(replicateEverything.zero_tolerance = TRUE)
+  expect_false(claim_matches(3.53, 3.50, digits = 2, tolerance = 0.04))
+  expect_true(claim_matches(3.504, 3.50, digits = 2, tolerance = 0.04))
+})
+
 test_that("compare_truth_claims uses published values and per-claim tolerance", {
   truth <- data.frame(
     claim_id = c("a", "b"),

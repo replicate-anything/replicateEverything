@@ -37,8 +37,16 @@ Key behaviour:
   unchecked. Failures appear as `[substantive]` in the printed summary.
   After upserting `audit_jobs.csv`, the audit **rewrites** each audited
   study’s `registry/exhibit_toc/<folder>.json` so Shiny blue ticks
-  (`verified` / `substantive_ok`) refresh without a separate bake. Shiny
-  also shows last-checked dates from the jobs store.
+  (`verified` / `substantive_ok`) refresh without a separate bake. A
+  light registry refresh fills bake `substantive_ok` from baked HTML vs
+  the truth table when every claim locates, writes coefficient-audit
+  reports, so Shiny ticks and the audit HTML can update without a live
+  re-audit. A live audit still re-runs the steps and writes
+  coefficient-audit reports from the estimated objects. The coefficient
+  audit records `printed_match` and `within_tolerance` for each claim.
+  The audit HTML lists printed-digit deviations and deviations past the
+  recorded tolerance. Shiny also shows last-checked dates from the jobs
+  store.
 - **Related studies** are compiled when the registry index is rebuilt
   (\[refresh_registry()\] / internal index build): upstream from
   `paper.related` / `paper.extends`, downstream by reversing those

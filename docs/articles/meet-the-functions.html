@@ -36,7 +36,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="active nav-item dropdown">
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
@@ -187,9 +187,10 @@ display-ready HTML or a formatted plot.</p>
 <span></span>
 <span><span class="fu"><a href="../reference/run_replication.html">run_replication</a></span><span class="op">(</span><span class="st">"10.1017/S0003055403000534"</span>, <span class="st">"tab_1"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Blair et al. / Acemoglu et al. when both engines or Dataverse wiring matter:</span></span>
-<span><span class="fu"><a href="../reference/run_replication.html">run_replication</a></span><span class="op">(</span><span class="st">"10.1017/S0003055422000284"</span>, <span class="st">"tab_1"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/run_replication.html">run_replication</a></span><span class="op">(</span><span class="st">"10.1257/aer.91.5.1369"</span>, <span class="st">"tab_1"</span>, language <span class="op">=</span> <span class="st">"stata"</span>, format <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># Blair et al. is Stata-only; run it when Stata is installed.</span></span>
+<span><span class="co"># run_replication("10.1017/S0003055422000284", "tab_1")</span></span>
+<span><span class="co"># Acemoglu et al. Stata table, when Stata is installed:</span></span>
+<span><span class="co"># run_replication("10.1257/aer.91.5.1369", "tab_1", language = "stata", format = TRUE)</span></span></code></pre></div>
 <p>To reproduce an entire paper, set <code>what = "everything"</code>.
 The function runs every logical replication group (R by default where
 both engines exist) and executes each shared ancestor once. When
@@ -208,12 +209,14 @@ see <em>how</em> a result was produced, not only the output. The bundled
 Shiny app shows the same text on its Code tab.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="../reference/get_code.html">get_code</a></span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, <span class="st">"fig_1"</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="../reference/get_code.html">get_code</a></span><span class="op">(</span><span class="st">"10.1017/S0003055403000534"</span>, <span class="st">"tab_1"</span>, language <span class="op">=</span> <span class="st">"stata"</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># Stata code display, when a Stata engine is registered:</span></span>
+<span><span class="co"># cat(get_code("10.1017/S0003055403000534", "tab_1", language = "stata"), sep = "\n")</span></span></code></pre></div>
 <p><code><a href="../reference/describe_study_dag.html">describe_study_dag()</a></code> prints pipeline paths for a study
 (useful smoke check before Run):</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/describe_study_dag.html">describe_study_dag</a></span><span class="op">(</span><span class="st">"10.1017/S0003055403000534"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/describe_study_dag.html">describe_study_dag</a></span><span class="op">(</span><span class="st">"10.1017/S0003055422000284"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># Stata-only study:</span></span>
+<span><span class="co"># describe_study_dag("10.1017/S0003055422000284")</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="browse-interactively-in-shiny">Browse interactively in Shiny<a class="anchor" aria-label="anchor" href="#browse-interactively-in-shiny"></a>
@@ -224,13 +227,15 @@ switch between tables and figures, run replications, and copy the
 <p><code><a href="../reference/run_shiny_app.html">run_shiny_app()</a></code> launches the bundled app from the
 installed package.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/run_shiny_app.html">run_shiny_app</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/run_shiny_app.html">run_shiny_app</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
 <p><code><a href="../reference/save_local_shiny.html">save_local_shiny()</a></code> copies <code>app.R</code> and assets
 into a directory for Shiny Server (it never overwrites an existing
 <code>local.R</code>). Public deploys default to display-only
 (<code>live_run = FALSE</code>).</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/save_local_shiny.html">save_local_shiny</a></span><span class="op">(</span><span class="st">"/srv/shiny/replicate"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># save_local_shiny("/srv/shiny/replicate")</span></span></code></pre></div>
 <p>See
 <code><a href="../articles/shiny-app.html">vignette("shiny-app", package = "replicateEverything")</a></code> for
 deployment details. A live demo runs at <a href="https://shiny.wzb.eu/replicate/" class="external-link">shiny.wzb.eu/replicate/</a>.</p>
@@ -261,8 +266,8 @@ Live Run, and Shiny <strong>probe</strong> dependencies only.
 Maintainers install once with:</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check_study_compatibility.html">check_study_compatibility</a></span><span class="op">(</span><span class="st">"10.1017/S0003055426101749"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"10.1017/S0003055426101749"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"everywhere"</span><span class="op">)</span>                  <span class="co"># every study in the registry</span></span>
+<span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"10.1017/S0003055426101749"</span>, engines <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span>
+<span><span class="co"># install_dependencies("everywhere")                  # every study in the registry</span></span>
 <span><span class="fu"><a href="../reference/install_dependencies.html">install_dependencies</a></span><span class="op">(</span><span class="st">"everywhere"</span>, engines <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span>   <span class="co"># R packages only</span></span></code></pre></div>
 <p>Build display outputs with [build_study_outputs()]. Full details:
 <code><a href="../articles/maintainer-setup.html">vignette("maintainer-setup")</a></code>.</p>
@@ -279,14 +284,14 @@ a file is not at the default, yaml names the path. See
 files under <code>outputs/</code> plus
 <code>outputs/manifest.json</code>.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/build_study_outputs.html">build_study_outputs</a></span><span class="op">(</span><span class="st">"."</span>, install_deps <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># build_study_outputs(".", install_deps = TRUE)</span></span></code></pre></div>
 <p>[check_and_bake_study()] is the contributor entrypoint: optional bake
 of <code>outputs/</code>, then a transparent checklist (layout, yaml,
 outputs, tests, and optional live runs). It writes nothing into a
 registry.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"."</span>, build_artifacts <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"."</span>, build_artifacts <span class="op">=</span> <span class="cn">FALSE</span>, full_replication <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># check_and_bake_study(".", build_artifacts = TRUE)</span></span>
+<span><span class="co"># check_and_bake_study(".", build_artifacts = FALSE, full_replication = FALSE)</span></span></code></pre></div>
 <p>Before running the full checklist, a manual smoke check with
 <code>"local"</code> is a fast way to confirm the study resolves and
 runs — no registry required:</p>
@@ -304,11 +309,11 @@ runs — no registry required:</p>
 maintainer with a local registry checkout registers from the study’s
 <code>replication.yml</code>, then refreshes derived files:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/register_study.html">register_study</a></span><span class="op">(</span><span class="st">"../rep-10.1177-00491241211036161"</span>, registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/refresh_registry.html">refresh_registry</a></span><span class="op">(</span><span class="st">"../registry"</span><span class="op">)</span>                 <span class="co"># light: index + seed + summary</span></span>
-<span><span class="fu"><a href="../reference/refresh_registry.html">refresh_registry</a></span><span class="op">(</span><span class="st">"../registry"</span>, audit <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># also run live audit</span></span>
-<span><span class="fu"><a href="../reference/audit_report.html">audit_report</a></span><span class="op">(</span><span class="st">"../registry"</span><span class="op">)</span>                     <span class="co"># read-only health view</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># options(replicateEverything.registry_root = "../registry")</span></span>
+<span><span class="co"># register_study("../rep-10.1177-00491241211036161", registry_root = "../registry")</span></span>
+<span><span class="co"># refresh_registry("../registry")                 # light: index + seed + summary</span></span>
+<span><span class="co"># refresh_registry("../registry", audit = TRUE)   # also run live audit</span></span>
+<span><span class="co"># audit_report("../registry")                     # read-only health view</span></span></code></pre></div>
 <p>See <code><a href="../articles/maintainer-setup.html">vignette("maintainer-setup")</a></code> for the full maintainer
 workflow.</p>
 </div>
@@ -319,10 +324,10 @@ workflow.</p>
 exist on disk (for Shiny <strong>Display</strong>). It does not run live
 replications.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/validate_outputs.html">validate_outputs</a></span><span class="op">(</span>location <span class="op">=</span> <span class="st">"../rep-10.1177-00491241211036161"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/validate_outputs.html">validate_outputs</a></span><span class="op">(</span><span class="st">"10.1177/00491241211036161"</span>, what <span class="op">=</span> <span class="st">"everything"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>replicateEverything.registry_root <span class="op">=</span> <span class="st">"../registry"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/validate_outputs.html">validate_outputs</a></span><span class="op">(</span>doi <span class="op">=</span> <span class="st">"everywhere"</span>, what <span class="op">=</span> <span class="st">"everything"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># validate_outputs(location = "../rep-10.1177-00491241211036161")</span></span>
+<span><span class="co"># validate_outputs("10.1177/00491241211036161", what = "everything")</span></span>
+<span><span class="co"># options(replicateEverything.registry_root = "../registry")</span></span>
+<span><span class="co"># validate_outputs(doi = "everywhere", what = "everything")</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="remapped-layouts-contributor">Remapped layouts (contributor)<a class="anchor" aria-label="anchor" href="#remapped-layouts-contributor"></a>
@@ -338,8 +343,8 @@ maintainer registers with <code><a href="../reference/register_study.html">regis
 <code>load_artifact()</code>, or <code><a href="../reference/get_code.html">get_code()</a></code> in the study —
 those verbs live only in <strong>replicateEverything</strong>.</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"../rep-10.1371-journal.pone.0278337"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/check_and_bake_study.html">check_and_bake_study</a></span><span class="op">(</span><span class="st">"../rep-10.1371-journal.pone.0278337"</span>, full_replication <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># check_and_bake_study("../rep-10.1371-journal.pone.0278337")</span></span>
+<span><span class="co"># check_and_bake_study("../rep-10.1371-journal.pone.0278337", full_replication = TRUE)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="registry-audit">Registry audit<a class="anchor" aria-label="anchor" href="#registry-audit"></a>
@@ -354,9 +359,9 @@ health-bar summary (they do not wipe other studies). With
 <code>registry/exhibit_toc/&lt;folder&gt;.json</code> so Shiny ticks
 refresh.</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">audit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/audit_everything.html">audit_everything</a></span><span class="op">(</span>patience <span class="op">=</span> <span class="fl">20</span>, dois <span class="op">=</span> <span class="st">"10.1177/00491241211036161"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># audit &lt;- audit_everything(patience = 20, dois = "10.1177/00491241211036161")</span></span>
 <span><span class="co"># audit &lt;- audit_everything(patience = 20, collections = "APSR")</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">audit</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># print(audit)</span></span></code></pre></div>
 <p>Example summary line:</p>
 <pre><code><span><span class="co">#&gt; Studies: 1 | Runs: 4 | OK: 4 | Failed: 0 | Timed out: 0</span></span></code></pre>
 <p>See <code><a href="../articles/audit.html">vignette("audit")</a></code> for the latest snapshot table
