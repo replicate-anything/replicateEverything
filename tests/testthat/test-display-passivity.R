@@ -73,6 +73,57 @@ test_that("Display, Code, and list do not source study formatters or execute stu
   expect_false(file.exists(sentinels$format))
 })
 
+test_that("passive Display shows a prep preview and still does not format tables", {
+  study <- withr::local_tempdir("display-prep-passive-")
+  dir.create(file.path(study, "code"), showWarnings = FALSE)
+  dir.create(file.path(study, "outputs"), showWarnings = FALSE)
+  writeLines(
+    c(
+      "paper:",
+      "  study_handle: display-prep-passive",
+      "  title: Display prep passivity",
+      "  year: '2026'",
+      "  author: Test",
+      "  source_repository: unpublished local files",
+      "steps:",
+      "  - id: analysis_data",
+      "    type: transform",
+      "    engine: r",
+      "    code: code/analysis_data.R",
+      "    outputs:",
+      "      - outputs/analysis_data.rds"
+    ),
+    file.path(study, "replication.yml")
+  )
+  writeLines("analysis_data <- function() data.frame(x = 1)", file.path(study, "code", "analysis_data.R"))
+  saveRDS(data.frame(x = 1:3), file.path(study, "outputs", "analysis_data.rds"))
+
+  withr::with_dir(study, {
+    preview <- data.frame(x = 1:3)
+    shown <- replicateEverything:::resolve_replication_display(
+      "local",
+      "analysis_data",
+      preview,
+      source = "artifact"
+    )
+    expect_true(isTRUE(shown$ok))
+    expect_s3_class(shown$value, "data.frame")
+    expect_equal(nrow(shown$value), 3L)
+
+    note <- structure(
+      list(path = "outputs/analysis_data.rds", note = "Prep preview"),
+      class = "prep_output_preview"
+    )
+    noted <- replicateEverything:::resolve_display_value(
+      "local",
+      "analysis_data",
+      note,
+      passive = TRUE
+    )
+    expect_s3_class(noted, "prep_output_preview")
+  })
+})
+
 test_that("passive Display fails closed when the artifact is missing", {
   study <- withr::local_tempdir("display-missing-")
   sentinels <- write_sentinel_study(study)

@@ -19,8 +19,9 @@ claim_matches(got, expected, digits = NA, tolerance = NA)
 Logical scalar.
 }
 \description{
-Default rule: a finite recorded \code{tolerance} match, or printed
-\code{digits} agreement. When
+Default rule: printed \code{digits} agreement, or a gap within the
+effective tolerance. That slack is one unit in the last printed place,
+or a larger recorded tolerance. Counts stay exact. When
 \code{options(replicateEverything.zero_tolerance = TRUE)}, only the
 printed-digit (or exact) check is used.
 }

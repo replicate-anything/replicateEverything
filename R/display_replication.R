@@ -78,6 +78,20 @@ resolve_display_value <- function(
   }
 
   if (isTRUE(passive)) {
+    # Tables and figures fail closed here: a raw analysis object is not the
+    # saved display. Prep steps are different. Their saved Display is the
+    # already-loaded preview (data-frame head, or a prep note).
+    prep_preview <- passive_prep_display_value(
+      doi,
+      what,
+      analysis,
+      language = language,
+      repo = repo,
+      folder = folder
+    )
+    if (!is.null(prep_preview)) {
+      return(prep_preview)
+    }
     return(NULL)
   }
 
@@ -304,6 +318,46 @@ render_live_replication_for_display <- function(
   result$display <- display
   result$display_format <- infer_result_format(display, result$type)
   result
+}
+
+#' Saved Display value for a prep step, without calling study formatters
+#'
+#' Artifact Display is passive for tables and figures. Prep steps store a
+#' data preview or a short note, and that preview is the Display.
+#'
+#' @keywords internal
+passive_prep_display_value <- function(
+  doi,
+  what,
+  analysis,
+  language = NULL,
+  repo = NULL,
+  folder = NULL
+) {
+  meta <- tryCatch(
+    get_replication_meta(doi, repo = repo, folder = folder),
+    error = function(e) NULL
+  )
+  if (is.null(meta)) {
+    return(NULL)
+  }
+  rep <- tryCatch(
+    find_replication_entry(meta, what, language = language),
+    error = function(e) NULL
+  )
+  if (is.null(rep) && !is.null(language)) {
+    rep <- tryCatch(
+      find_replication_entry(meta, what, language = NULL),
+      error = function(e) NULL
+    )
+  }
+  if (is.null(rep) || !isTRUE(is_prep_entry(rep))) {
+    return(NULL)
+  }
+  if (is.data.frame(analysis) || inherits(analysis, "prep_output_preview")) {
+    return(analysis)
+  }
+  NULL
 }
 
 #' Resolve display output for an already-selected result

@@ -164,6 +164,8 @@ test_that("claim_matches reports printed digits and optional zero tolerance", {
   expect_true(claim_within_tolerance(1.206, 1.20, tolerance = 0.01))
   expect_true(claim_within_tolerance(3.54, 3.50, tolerance = 0.04))
   expect_true(claim_matches(3.53, 3.50, digits = 2, tolerance = 0.04))
+  expect_true(claim_matches(1.206, 1.20, digits = 2, tolerance = 0.005))
+  expect_false(claim_matches(101, 100, digits = 0, tolerance = 0))
   withr::local_options(replicateEverything.zero_tolerance = TRUE)
   expect_false(claim_matches(3.53, 3.50, digits = 2, tolerance = 0.04))
   expect_true(claim_matches(3.504, 3.50, digits = 2, tolerance = 0.04))

@@ -24,7 +24,7 @@ A study is a repository whose root `replication.yml` is the contract. The regist
 rep-<doi-slug>/
   replication.yml
   README.md
-  code/                 # one script per step; optional code/helpers.R
+  code/                 # one script per step; optional named helpers
   data/                 # optional raw inputs
   truth/                # optional published-value tables (CSV)
     <step_id>.csv

@@ -91,6 +91,19 @@ test_that("exhibit TOC merges per-step build_ok / verified / runtime", {
   ok <- exhibit_step_audit_status(jobs[1, , drop = FALSE])
   expect_true(isTRUE(ok$build_ok))
   expect_true(isTRUE(ok$verified))
+
+  run_ok_ground_truth_fail <- data.frame(
+    success = FALSE,
+    run_ok = TRUE,
+    substantive_ok = FALSE,
+    seconds = 2,
+    timed_out = FALSE,
+    skipped = FALSE,
+    stringsAsFactors = FALSE
+  )
+  split <- exhibit_step_audit_status(run_ok_ground_truth_fail)
+  expect_true(isTRUE(split$build_ok))
+  expect_false(isTRUE(split$verified))
   expect_equal(ok$runtime_seconds, 1.2)
   expect_match(ok$runtime_label, "1\\.2s")
 

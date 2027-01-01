@@ -2,9 +2,9 @@
 #'
 #' After a study audit, write a capped per-study coefficient report under
 #' `registry/audit_coef/`. Display reads that report (or truth vs displayed
-#' cells). Unaudited cells stay black; audited matches are green; audited
-#' failures are red; audited matches to a correction (not the original) are
-#' orange.
+#' cells). Cell colors follow the display grades: exact, within tolerance,
+#' past tolerance, or a significance change. A table takes the most severe
+#' grade among its audited numbers.
 #'
 #' Size cap (documented): at most `AUDIT_COEF_MAX_ROWS` rows and
 #' `AUDIT_COEF_MAX_BYTES` bytes per study CSV. Failures and known deviations
@@ -126,12 +126,12 @@ truth_known_flag <- function(x) {
   val %in% c("true", "t", "1", "yes", "y", "known")
 }
 
-#' Classify one claim against published (and optional corrected) values
+#' Classify one claim against the published value
 #'
-#' Match published -> `match` (green). Else a match to `value_corrected`
-#' (erratum / accepted recomputation) but not the original -> `known`
-#' (orange). Else `fail` (red). Unlisted cells stay unaudited (black).
-#' Uses [claim_matches()] and the truth-table tolerance / digits.
+#' `match` when printed digits agree or the gap is within the effective
+#' tolerance. Otherwise `fail`. Known deviations and corrected values stay
+#' in the deviation memo; they do not change this pass rule. Display colors
+#' are assigned separately by [grade_display_claims()].
 #'
 #' @keywords internal
 classify_coef_claim <- function(
@@ -144,14 +144,6 @@ classify_coef_claim <- function(
 ) {
   if (isTRUE(claim_matches(replicated, published, digits = digits, tolerance = tolerance))) {
     return("match")
-  }
-  corrected_num <- suppressWarnings(as.numeric(corrected))
-  if (is.finite(corrected_num) &&
-      isTRUE(claim_matches(replicated, corrected_num, digits = digits, tolerance = tolerance))) {
-    return("known")
-  }
-  if (isTRUE(known_flag)) {
-    return("known")
   }
   "fail"
 }
@@ -384,7 +376,11 @@ build_exhibit_coef_audit <- function(
       NA_real_
     }
     printed_match <- claim_printed_match(replicated, published, digits = digits)
-    within_tolerance <- claim_within_tolerance(replicated, published, tolerance = tolerance)
+    within_tolerance <- claim_within_tolerance(
+      replicated,
+      published,
+      tolerance = claim_effective_tolerance(digits, tolerance)
+    )
     data.frame(
       doi = as.character(doi %|na|% ""),
       folder = as.character(folder %|na|% ""),
@@ -516,6 +512,17 @@ write_study_coef_audit <- function(
   )
   jsonlite::write_json(summary, paths$json, auto_unbox = TRUE, pretty = TRUE)
   invisible(list(paths = paths, summary = summary, report = capped$report))
+}
+
+#' Whether a saved coefficient audit dropped claims to fit the size cap
+#' @keywords internal
+study_coef_audit_truncated <- function(folder, registry_root = NULL) {
+  paths <- registry_audit_coef_paths(folder, registry_root)
+  if (!nzchar(paths$json) || !file.exists(paths$json)) {
+    return(FALSE)
+  }
+  meta <- tryCatch(jsonlite::fromJSON(paths$json), error = function(e) NULL)
+  isTRUE(meta$truncated)
 }
 
 #' Read a study coefficient audit CSV when present
@@ -692,7 +699,17 @@ display_coef_claims <- function(
     if (!is.null(report) && nrow(report) && "exhibit" %in% names(report)) {
       sub <- report[as.character(report$exhibit) == as.character(what), , drop = FALSE]
       if (nrow(sub)) {
-        return(sub)
+        use_report <- !study_coef_audit_truncated(info$folder)
+        if (!use_report && !is.null(info$study_root)) {
+          truth <- load_step_truth(info$study_root, what)
+          use_report <- is.null(truth) || !nrow(truth) ||
+            all(as.character(truth$claim_id) %in% as.character(sub$claim_id))
+        } else if (!use_report) {
+          use_report <- TRUE
+        }
+        if (isTRUE(use_report)) {
+          return(sub)
+        }
       }
     }
   }
@@ -713,17 +730,17 @@ display_coef_claims <- function(
     html_row <- truth_chr_field(truth, "html_row", i, "")
     html_col <- truth_chr_field(truth, "html_col", i, "")
     located <- FALSE
-    for (block in blocks) {
-      tab_stub <- claims_for_html_table(claim_stub, block$context)
-      if (!nrow(tab_stub)) {
-        next
+    hit <- locate_claim_block(blocks, claim_stub)
+    if (!is.null(hit)) {
+      parsed <- hit$parsed
+      loc <- hit$loc
+      if (loc$row <= length(parsed$rows) &&
+          loc$col <= length(parsed$rows[[loc$row]]$cells)) {
+        displayed <- extract_html_part_number(
+          parsed$rows[[loc$row]]$cells[[loc$col]],
+          html_part
+        )
       }
-      parsed <- parse_html_table_cells(block$html)
-      loc <- locate_parsed_claim(parsed, claim_stub)
-      if (is.null(loc)) {
-        next
-      }
-      displayed <- extract_html_part_number(parsed$rows[[loc$row]]$cells[[loc$col]], html_part)
       located_label <- parsed$rows[[loc$row]]$label
       if (nzchar(located_label)) {
         html_row <- located_label
@@ -732,7 +749,6 @@ display_coef_claims <- function(
       }
       html_col <- parsed$headers[[loc$col]]
       located <- TRUE
-      break
     }
     published <- if (!is.na(published_col)) {
       suppressWarnings(as.numeric(truth[[published_col]][[i]]))
@@ -783,7 +799,15 @@ display_coef_claims <- function(
       digits = suppressWarnings(as.integer(digits)),
       tolerance = tolerance,
       printed_match = if (isTRUE(located)) claim_printed_match(displayed, published, digits) else NA,
-      within_tolerance = if (isTRUE(located)) claim_within_tolerance(displayed, published, tolerance) else NA,
+      within_tolerance = if (isTRUE(located)) {
+        claim_within_tolerance(
+          displayed,
+          published,
+          tolerance = claim_effective_tolerance(digits, tolerance)
+        )
+      } else {
+        NA
+      },
       stringsAsFactors = FALSE
     )
     out

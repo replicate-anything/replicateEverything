@@ -133,7 +133,8 @@ git ls-files "data/**" "outputs/**/*.dta" "outputs/**/*.csv" 2>/dev/null | head
 - [ ] If Stata uses aliases, R uses the proper stored variable names. No extra alias copies kept for fidelity to abbreviated Stata names
 - [ ] Established packages are used where they cover the calculation: `estimatr::lm_robust(..., se_type = "stata")` and `estimatr::tidy()` for robust or clustered linear models, `margins` for marginal effects, `tidyverse` and similar packages for data work. Avoid hand-rolled `lm` + `sandwich` extraction. `sandwich` only when `estimatr` does not fit the model.
 - [ ] M studies and R translations follow know-your-objects, stored variable names, and `lm_robust` + `estimatr::tidy()`. Imported other people's code is changed minimally.
-- [ ] Any helper the printed script needs is findable: visible `source("code/helpers.R")` or equivalent study-root path. A silent load of `code/helpers.R` does not count
+- [ ] Object-specific helpers stay with their objects: a helper used by only one step is defined in that step script
+- [ ] Repeated primary helpers live in named files such as `code/helper_relogit.R`, listed under yaml `helpers:`, and sourced visibly from each caller. A silent load does not count. A grab-bag `helpers.R` is not enough when a reader needs one estimator
 - [ ] Analysis vs format split where Display needs it
 - [ ] `source()` / `do` links resolve (`check_and_bake_study()` → code_links)
 - [ ] Each R step runs from `eval(parse(text = get_code("local", id, mode = "run")))` with the study root as the working directory. Stata: `do "code/....do"`. Python: `python "path"`. Bake reports these as `printed_<id>`

@@ -26,7 +26,7 @@ Turn delivered analysis materials into a **study repository** wired to the [repl
 | **Minimal step yaml** | Declare `outputs:` (not deprecated `artifact:`). **Omit** empty `parents: []`. Format children: no unused `label:`. Use `description:` for Shiny hover + Display title (`label_full`). If `label:` is omitted, the left menu uses the start of `description:`. |
 | **Sidebar sections (optional)** | Root `sidebar:` is one ordered list for exhibit headings **and** the prep/transform block. Include reserved token `Steps` where the data block should appear (e.g. Figures → Key numbers → SI Figures → SI Tables → Steps). Per display step `family:` assigns exhibits; transforms do not need `family: Steps`. Omit `sidebar:` / `family:` for legacy type-run-length Figures/Tables with **Data steps** on top. Do not reuse `group:` (dual-engine paths). Deprecated: `sidebar_data:`. |
 | **Pure helpers** | `make_<id>()` / `format_<id>()` only — **no required** `sys.nframe()` footers. Prefer replicateEverything / established packages over study-local utilities. |
-| **Readable analysis** | Exhibit scripts are human-readable. Write outcomes, controls, and the estimator in the step script. Prefer no study helper. A helper, if needed, must be findable from the printed script. See Step 6. |
+| **Readable analysis** | Exhibit scripts are human-readable. Write outcomes, controls, and the estimator in the step script. Prefer no study helper. A helper used by only one step stays in that step. A repeated primary helper lives in a named file such as `code/helper_relogit.R`. See Step 6. |
 | **Know your objects** | After prep, names, classes, and keys are known. Write the analysis against that known schema. In general, `stop()` makes sense if things are not as they should be; for these replications, things ought to be as they should be. If Stata uses aliases, replace them with the proper variable names. See Step 6. |
 | **Established packages** | Prefer `estimatr`, `margins`, `broom`, `tidyverse`, and similar packages over hand-rolled equivalents. Use `estimatr::lm_robust(..., se_type = "stata")` and `estimatr::tidy()` for linear models with robust or clustered standard errors. Use `sandwich` only when the model is outside what `estimatr` covers. |
 | **M studies and R translations** | Apply the know-your-objects, alias, and `lm_robust` + `estimatr::tidy()` rules to M studies (Macartan / Humphreys) and to R translations in general. If importing other people's code, change it minimally. |
@@ -42,10 +42,12 @@ rep-<doi-with-hyphens>/
   replication.yml      # full metadata + unified steps: DAG
   README.md
   code/                # one script per step (transform / table / figure / format)
-                       # optional code/helpers.R
+                       # optional named helpers: code/helper_<name>.R
   data/                # raw inputs only; paths relative to repo root
   outputs/             # flat step products: analysis_data.rds, tab_1.html, …
   truth/               # optional published-value CSVs
+  notes/
+    mismatches.md      # optional memo: explained and unexplained deviations
   tests/
     testthat.R
     testthat/
@@ -113,7 +115,7 @@ source-repository gaps in the registry.
 - [ ] 6b. **Verify code file links** — `source()` / `do` paths resolve, and `get_code(mode = "run")` runs from the study root (Step 6b)
 - [ ] 7. Build outputs; write outputs/manifest.json
 - [ ] 8. Add testthat tests (run_replication + output match)
-- [ ] 8b. Add published-value checks: `truth/<step_id>.csv` (`claim_id`, locators, `value_published`, `digits`/`tolerance`, `source`; `value_corrected` only with an erratum) + thin `tests/substantive/<step_id>.R`. Yaml `truth:` only when the CSV is not at the default. Partial coverage OK. Record `digits` as printed in the paper. Counts use `digits = 0` and `tolerance = 0`. Recorded `tolerance` is optional slack in that statistic’s units. See **Published-value tolerances** below and vignette *Folder replication checklist* § Substantive checks. Gold: `rep-template`.
+- [ ] 8b. Add published-value checks: `truth/<step_id>.csv` (`claim_id`, locators, `value_published`, `digits`/`tolerance`, `source`; `value_corrected` only with an erratum) + thin `tests/substantive/<step_id>.R`. Yaml `truth:` only when the CSV is not at the default. Partial coverage OK. Record `digits` as printed in the paper. Counts use `digits = 0` and `tolerance = 0`. Tolerance is one unit in the last printed place, or a larger recorded slack. See **Published-value tolerances** and **Display colors** below and vignette *Folder replication checklist* § Substantive checks. Gold: `rep-template`.
 - [ ] 9. Maintainer: **`register_study()`** (no study-local `registry/`); **`refresh_registry()`** so `index.csv` has repo, **collections**, **maintainer**, **languages**
 - [ ] 10. Remove code/data from registry study folder (if migrating)
 - [ ] 11. Verify replicateEverything + Shiny (Display + Run + system compatibility check)
@@ -830,18 +832,28 @@ hides the analysis. Write the lists and the model in the step script.
 
 Helpers, if needed, need to be findable:
 
-- Put a visible `source("code/helpers.R")` (or the actual helper path) in the
-  exhibit script. The printed code is run from the study root, so the path
-  must work from there.
-- A silent package load of `code/helpers.R` does not make the helper findable.
+- **Object-specific helpers stay with their objects.** If a key helper is used
+  by only one step, define it in that step script. Do not park a one-table
+  estimator, recode, or plot helper in a shared file.
+- **Repeated primary helpers get a named file.** When several steps share an
+  estimator or other primary calculation, put that calculation in a named
+  helper such as `code/helper_relogit.R` or `code/helper_mprobit.R`. The
+  printed script sources that file directly, so a reader can open the
+  estimator without searching a grab-bag `helpers.R`. Shared display
+  formatting may live in `code/helper_format.R` when several exhibits use it.
+- Put a visible `source("code/helper_relogit.R")` (or the actual helper path)
+  in the exhibit script. The printed code is run from the study root, so the
+  path must work from there.
+- A silent package load of a helper file does not make the helper findable.
+- List every shared helper under yaml `helpers:`. The package does not search
+  the tree.
 - Define a short helper at the top of the step script when the same calculation
-  would otherwise be repeated and inlining it would be hard to read.
-- Use a shared helper file only for display formatting or for a calculation
-  that several steps must share, and still source that file from each caller.
+  would otherwise be repeated inside that one object and inlining it would be
+  hard to read.
 
 1. Header comment with study repo URL
 2. Note upstream prep parents / `inputs:` (Display and Live Run assume prep products under `outputs/` already exist or will be built via the DAG)
-3. `library(...)` when the script needs a package. `source("code/helpers.R")` only when a helper is required and the path is visible — do **not** start table scripts with deposit/download machinery
+3. `library(...)` when the script needs a package. `source("code/helper_relogit.R")` only when a repeated helper is required and the path is visible — do **not** start table scripts with deposit/download machinery
 4. `make_<id>(data)` — analysis; returns model, data.frame, ggplot, etc.
 5. `format_<id>(object)` — in the same file or via yaml `format:` helper
 
@@ -941,15 +953,61 @@ Commit under `outputs/`:
 
 ## Published-value tolerances
 
+These rules apply to every study and every audited number.
+
 Write the principle into every onboarding truth table:
 
 1. **Printed digits first.** `digits` is the number of decimal places printed in the paper. A claim has a printed deviation when the replicated value, rounded to those digits, is not the published number.
 2. **Counts are exact.** Observation counts and other integers use `digits = 0` and `tolerance = 0`.
-3. **Recorded tolerance is slack in that statistic’s units.** Use it only when a reconstruction can differ from the printed value by a documented amount (for example a z-statistic that can move by about 0.03). Typical onboarding values, when the printed rounding itself is the intended check, are half a unit in the last printed place: three-digit coefficients `0.001`, two-digit coefficients or means `0.005`, two-digit t-statistics `0.02`. These conventions are starting points, not computed by the package.
-4. **The report flags both checks.** Each claim records `printed_match` (agreement after printed rounding) and `within_tolerance` (absolute gap within the recorded slack). Default pass remains the current rule: printed digits **or** recorded tolerance.
+3. **Tolerance is one unit in the last printed place.** Digits 3 give `0.001`, digits 2 give `0.01`, and digits 1 give `0.1`. A larger recorded tolerance is kept when a reconstruction can differ by a documented amount. A smaller recorded tolerance is raised to one last-place unit.
+4. **The report flags both checks.** Each claim records `printed_match` (agreement after printed rounding) and `within_tolerance` (absolute gap within the effective slack). Default pass is printed digits **or** that slack.
 5. **Optional universal zero tolerance.** `options(replicateEverything.zero_tolerance = TRUE)` ignores recorded slack and requires printed-digit agreement for every claim.
 
+## Display colors
+
+Display uses the same rules for every audited table:
+
+* **Black:** not audited.
+* **Green:** the printed digits match the paper.
+* **Yellow-green:** the printed digits differ, and the gap is within tolerance.
+* **Orange:** the gap is past tolerance, and the change is not a red significance change.
+* **Red:** significance changes. Stars change at `.10`, `.05`, or `.01` and the sign stays the same, or a significantly positive estimate becomes significantly negative, or the reverse.
+* **Grey:** an added analysis that is not in the published table.
+
+Significance is judged from the coefficient and standard error together. A sign change is orange when either side is insignificant. If the coefficient and the standard error both differ and the stars change, both take the same color. An exact printed match stays green. A standard error with no paired coefficient, and other statistics that are not significance tests, use the magnitude colors only.
+
+The exhibit label in Shiny uses the most severe color among the audited numbers in that table. Known deviations keep these colors; the deviation memo is the explanation. Tables that use these colors show a Color key link. The tables themselves are not outlined. The first exhibit mark is the run audit tick; the second mark is the ground-truth check.
+
 After a registry refresh, rewrite `exhibit_toc` from `substantive_ok` so Shiny can show ground-truth ticks, and recompile `docs/audit_everything.html`. A light refresh fills bake `substantive_ok` from baked HTML vs the truth table when every claim locates, and writes coefficient-audit reports with `printed_match` and `within_tolerance`. A live audit still re-runs the steps.
+
+## Deviation memos
+
+When published numbers and the replication disagree, write the explanation in `notes/mismatches.md` in the study repo. Use explained and unexplained sections, each nested into major and minor deviations. Keep every header even when the only content is `None.`:
+
+```
+# Explained deviations
+
+## Major deviations
+
+None.
+
+## Minor deviations
+
+Table 5 deviations appear due to ...
+- Published GDP max 66.74 matches ...
+
+# Unexplained deviations
+
+## Major deviations
+
+None.
+
+## Minor deviations
+
+- ...
+```
+
+Major deviations alter substantive conclusions. Minor deviations do not. Keep the memo at exhibit or sample level. Do not add cell-by-cell notes to the truth table. A refresh copies the memo into `registry/notes/` and `registry/docs/notes/`. The Shiny study header and the registry audit report link to that memo. A memo explains a fail; it does not turn the fail into a pass.
 
 ## Step 8 — Registry stub (maintainer)
 

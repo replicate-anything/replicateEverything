@@ -1,9 +1,13 @@
 #' Highlight audited numbers on baked display HTML
 #'
 #' Applies to any audited displayed number: coefficients, z/t, SE, p, N, R2,
-#' and summary statistics. Unaudited numbers stay black. Audited matches are
-#' green; audited failures are red; audited matches to a correction (not the
-#' original) are orange. Hover text shows the published number.
+#' and summary statistics. Unaudited numbers stay black. Printed matches are
+#' green. A printed difference within tolerance is yellow-green. A larger
+#' difference is orange, unless it changes significance, in which case it is
+#' red. The exhibit in the Shiny list takes the most severe color among
+#' its audited numbers.
+#' Hover text shows the published number. The color rules are listed by
+#' [display_color_legend_html()].
 #'
 #' @name highlight_coef_deviations
 #' @keywords internal
@@ -68,13 +72,19 @@ parse_html_table_cells <- function(html) {
     regexpr("<thead[\\s\\S]*?</thead>", html, perl = TRUE, ignore.case = TRUE)
   )
   headers <- character(0)
+  header_rows <- list()
   if (length(header_block) && nzchar(header_block[[1]])) {
-    header_rows <- gregexpr("<tr[\\s\\S]*?</tr>", header_block[[1]], perl = TRUE, ignore.case = TRUE)
-    header_tr <- regmatches(header_block[[1]], header_rows)[[1]]
-    header_src <- if (length(header_tr)) header_tr[[length(header_tr)]] else header_block[[1]]
-    ths <- gregexpr("<th[^>]*>[\\s\\S]*?</th>", header_src, perl = TRUE, ignore.case = TRUE)
-    headers <- regmatches(header_src, ths)[[1]]
-    headers <- vapply(headers, normalize_html_label, character(1))
+    header_tr_pos <- gregexpr("<tr[\\s\\S]*?</tr>", header_block[[1]], perl = TRUE, ignore.case = TRUE)
+    header_tr <- regmatches(header_block[[1]], header_tr_pos)[[1]]
+    if (!length(header_tr)) {
+      header_tr <- header_block[[1]]
+    }
+    header_rows <- lapply(header_tr, function(header_src) {
+      ths <- gregexpr("<th[^>]*>[\\s\\S]*?</th>", header_src, perl = TRUE, ignore.case = TRUE)
+      labs <- regmatches(header_src, ths)[[1]]
+      unname(vapply(labs, normalize_html_label, character(1)))
+    })
+    headers <- header_rows[[length(header_rows)]]
   }
   body <- regmatches(
     html,
@@ -96,7 +106,18 @@ parse_html_table_cells <- function(html) {
       cells = inner
     )
   })
-  list(headers = headers, rows = rows)
+  body_width <- if (length(rows) && length(rows[[1]]$cells)) {
+    length(rows[[1]]$cells)
+  } else {
+    0L
+  }
+  if (body_width > 0L && length(header_rows)) {
+    matching <- Filter(function(labs) length(labs) == body_width, header_rows)
+    if (length(matching)) {
+      headers <- matching[[1]]
+    }
+  }
+  list(headers = headers, header_rows = header_rows, rows = rows)
 }
 
 #' Read one claim field as character
@@ -243,6 +264,19 @@ statistic_header_aliases <- function(stat) {
   )
 }
 
+#' Header rows that can identify a table column
+#' @keywords internal
+parsed_header_candidates <- function(parsed) {
+  if (is.null(parsed)) {
+    return(list())
+  }
+  rows <- parsed$header_rows
+  if (is.null(rows)) {
+    rows <- list()
+  }
+  c(list(parsed$headers), rows)
+}
+
 #' Find the parsed column index for a claim
 #' @keywords internal
 find_parsed_col_index <- function(parsed, claim) {
@@ -251,9 +285,15 @@ find_parsed_col_index <- function(parsed, claim) {
   }
   html_col <- claim_chr_field(claim, "html_col", "")
   if (nzchar(html_col)) {
-    idx <- match(normalize_html_label(html_col), parsed$headers)
-    if (!is.na(idx)) {
-      return(idx)
+    col_key <- normalize_html_label(html_col)
+    for (headers in parsed_header_candidates(parsed)) {
+      if (!length(headers)) {
+        next
+      }
+      idx <- match(col_key, headers)
+      if (!is.na(idx)) {
+        return(idx)
+      }
     }
   }
   col_chr <- claim_chr_field(claim, "column", claim_chr_field(claim, "col", ""))
@@ -461,18 +501,47 @@ highlight_html_cell_number <- function(cell, html_part, color, title) {
   )
 }
 
-#' Color for an audit status; unaudited stays black/unmarked
+#' Display grade rank; higher is more severe
+#' @keywords internal
+display_grade_rank <- function(grade) {
+  grade <- as.character(grade[[1]] %|na|% "")
+  switch(
+    grade,
+    exact = 1L,
+    within = 2L,
+    minor = 3L,
+    major = 4L,
+    0L
+  )
+}
+
+#' Most severe display grade in a set
+#' @keywords internal
+worst_display_grade <- function(grades) {
+  grades <- as.character(grades %|na|% "")
+  grades <- grades[nzchar(grades)]
+  if (!length(grades)) {
+    return("")
+  }
+  ranks <- vapply(grades, display_grade_rank, integer(1))
+  grades[[which.max(ranks)]]
+}
+
+#' Color for a display grade or legacy audit status
 #' @keywords internal
 audit_status_color <- function(status) {
   status <- as.character(status[[1]] %|na|% "")
-  if (identical(status, "match")) {
+  if (status %in% c("exact", "match")) {
     return("#1b7f3a")
   }
-  if (identical(status, "known")) {
+  if (identical(status, "within")) {
+    return("#7cb342")
+  }
+  if (status %in% c("minor", "known")) {
     return("#e67e22")
   }
-  if (identical(status, "fail")) {
-    return("red")
+  if (status %in% c("major", "fail")) {
+    return("#c0392b")
   }
   NA_character_
 }
@@ -481,21 +550,303 @@ audit_status_color <- function(status) {
 #' @keywords internal
 audit_status_title <- function(claim) {
   published <- claim$published[[1]]
-  title <- paste0("Published: ", format(published, scientific = FALSE, trim = TRUE))
-  status <- as.character(claim$status[[1]] %|na|% "")
-  note <- as.character(claim$note[[1]] %|na|% "")
-  if (identical(status, "known")) {
-    corrected <- if ("corrected" %in% names(claim)) claim$corrected[[1]] else NA
-    if (is.finite(suppressWarnings(as.numeric(corrected)))) {
-      title <- paste0(
-        title,
-        "; correction: ",
-        format(as.numeric(corrected), scientific = FALSE, trim = TRUE)
-      )
-    }
-    title <- paste0(title, if (nzchar(note)) paste0(". Known deviation: ", note) else ". Known deviation")
+  paste0("Published: ", format(published, scientific = FALSE, trim = TRUE))
+}
+
+#' Star level from a coefficient and standard error
+#' @keywords internal
+claim_star_level <- function(coef, se) {
+  coef <- suppressWarnings(as.numeric(coef[[1]] %|na|% NA))
+  se <- suppressWarnings(as.numeric(se[[1]] %|na|% NA))
+  if (!is.finite(coef) || !is.finite(se) || se <= 0) {
+    return(NA_integer_)
   }
-  title
+  z <- abs(coef / se)
+  if (z >= stats::qnorm(0.995)) {
+    return(3L)
+  }
+  if (z >= stats::qnorm(0.975)) {
+    return(2L)
+  }
+  if (z >= stats::qnorm(0.95)) {
+    return(1L)
+  }
+  0L
+}
+
+#' Star level from a z or t statistic
+#' @keywords internal
+claim_star_level_from_z <- function(z) {
+  z <- suppressWarnings(as.numeric(z[[1]] %|na|% NA))
+  if (!is.finite(z)) {
+    return(NA_integer_)
+  }
+  claim_star_level(z, 1)
+}
+
+#' Star level from a p-value
+#' @keywords internal
+claim_star_level_from_p <- function(p) {
+  p <- suppressWarnings(as.numeric(p[[1]] %|na|% NA))
+  if (!is.finite(p) || p < 0) {
+    return(NA_integer_)
+  }
+  if (p <= 0.01) {
+    return(3L)
+  }
+  if (p <= 0.05) {
+    return(2L)
+  }
+  if (p <= 0.10) {
+    return(1L)
+  }
+  0L
+}
+
+#' Significance change between two estimates
+#'
+#' Returns `major` for a same-sign star change, or for a move from
+#' significantly positive to significantly negative (or the reverse).
+#' A sign change while either side is insignificant is `minor`.
+#' Otherwise `""`.
+#'
+#' @keywords internal
+claim_significance_grade <- function(
+  published_value,
+  replicated_value,
+  published_stars,
+  replicated_stars
+) {
+  published_value <- suppressWarnings(as.numeric(published_value[[1]] %|na|% NA))
+  replicated_value <- suppressWarnings(as.numeric(replicated_value[[1]] %|na|% NA))
+  published_stars <- suppressWarnings(as.integer(published_stars[[1]] %|na|% NA))
+  replicated_stars <- suppressWarnings(as.integer(replicated_stars[[1]] %|na|% NA))
+  if (!is.finite(published_value) || !is.finite(replicated_value) ||
+      !is.finite(published_stars) || !is.finite(replicated_stars)) {
+    return("")
+  }
+  pub_sig <- published_stars >= 1L
+  rep_sig <- replicated_stars >= 1L
+  sign_changed <- sign(published_value) != sign(replicated_value) &&
+    published_value != 0 && replicated_value != 0
+  if (isTRUE(sign_changed) && isTRUE(pub_sig) && isTRUE(rep_sig)) {
+    return("major")
+  }
+  if (isTRUE(sign_changed) && (!isTRUE(pub_sig) || !isTRUE(rep_sig))) {
+    return("minor")
+  }
+  if (published_stars != replicated_stars) {
+    return("major")
+  }
+  ""
+}
+
+#' Magnitude grade for one audited number
+#' @keywords internal
+claim_magnitude_grade <- function(replicated, published, digits = NA, tolerance = NA) {
+  replicated <- suppressWarnings(as.numeric(replicated[[1]] %|na|% NA))
+  published <- suppressWarnings(as.numeric(published[[1]] %|na|% NA))
+  if (!is.finite(published)) {
+    return("")
+  }
+  if (!is.finite(replicated)) {
+    return("major")
+  }
+  if (isTRUE(claim_printed_match(replicated, published, digits = digits))) {
+    return("exact")
+  }
+  within <- claim_within_tolerance(
+    replicated,
+    published,
+    tolerance = claim_effective_tolerance(digits, tolerance)
+  )
+  if (isTRUE(within)) {
+    return("within")
+  }
+  "minor"
+}
+
+#' Pairing key for a coefficient and its standard error
+#' @keywords internal
+display_claim_pair_key <- function(claim) {
+  paste(
+    claim_chr_field(claim, "exhibit", ""),
+    claim_chr_field(claim, "model", ""),
+    claim_chr_field(claim, "term", claim_chr_field(claim, "variable", "")),
+    claim_chr_field(claim, "html_row", ""),
+    claim_chr_field(claim, "html_col", ""),
+    claim_chr_field(claim, "sample", ""),
+    claim_chr_field(claim, "column", ""),
+    claim_chr_field(claim, "treat", ""),
+    claim_chr_field(claim, "outcome", ""),
+    claim_chr_field(claim, "method", ""),
+    sep = "\n"
+  )
+}
+
+#' Statistic name used for display grading
+#' @keywords internal
+display_claim_statistic <- function(claim) {
+  stat <- tolower(claim_chr_field(claim, "statistic", ""))
+  if (!nzchar(stat)) {
+    stat <- tolower(claim_chr_field(claim, "html_part", ""))
+  }
+  stat
+}
+
+#' Assign a display grade to each claim
+#'
+#' Grades use printed digits, the effective tolerance, and, for
+#' coefficients paired with standard errors, significance at .10, .05,
+#' and .01. An exact printed match stays green.
+#'
+#' @keywords internal
+grade_display_claims <- function(claims) {
+  if (is.null(claims) || !is.data.frame(claims) || !nrow(claims)) {
+    return(claims)
+  }
+  n <- nrow(claims)
+  grades <- vapply(seq_len(n), function(i) {
+    claim <- claims[i, , drop = FALSE]
+    replicated <- if ("replicated" %in% names(claim)) claim$replicated[[1]] else NA
+    published <- if ("published" %in% names(claim)) claim$published[[1]] else NA
+    digits <- if ("digits" %in% names(claim)) claim$digits[[1]] else NA
+    tolerance <- if ("tolerance" %in% names(claim)) claim$tolerance[[1]] else NA
+    if (!is.finite(suppressWarnings(as.numeric(published)))) {
+      return("")
+    }
+    if (!("replicated" %in% names(claim)) ||
+        (!is.finite(suppressWarnings(as.numeric(replicated))) &&
+           !identical(as.character(replicated), "NA") &&
+           !is.na(replicated))) {
+      status <- claim_chr_field(claim, "status", "")
+      return(switch(status, match = "exact", known = "minor", fail = "major", ""))
+    }
+    claim_magnitude_grade(replicated, published, digits = digits, tolerance = tolerance)
+  }, character(1))
+
+  stats <- vapply(seq_len(n), function(i) display_claim_statistic(claims[i, , drop = FALSE]), character(1))
+  keys <- vapply(seq_len(n), function(i) display_claim_pair_key(claims[i, , drop = FALSE]), character(1))
+
+  upgrade <- function(i, sig_grade) {
+    if (!nzchar(sig_grade) || !nzchar(grades[[i]]) || identical(grades[[i]], "exact")) {
+      return(invisible(NULL))
+    }
+    if (display_grade_rank(sig_grade) > display_grade_rank(grades[[i]])) {
+      grades[[i]] <<- sig_grade
+    }
+    invisible(NULL)
+  }
+
+  for (i in seq_len(n)) {
+    if (!stats[[i]] %in% c("z", "t", "stat")) {
+      next
+    }
+    sig <- claim_significance_grade(
+      claims$published[[i]],
+      claims$replicated[[i]],
+      claim_star_level_from_z(claims$published[[i]]),
+      claim_star_level_from_z(claims$replicated[[i]])
+    )
+    upgrade(i, sig)
+  }
+  if ("published" %in% names(claims) && "replicated" %in% names(claims)) {
+    for (i in seq_len(n)) {
+      if (!stats[[i]] %in% c("p", "pval", "pvalue", "p.value")) {
+        next
+      }
+      sig <- claim_significance_grade(
+        1,
+        1,
+        claim_star_level_from_p(claims$published[[i]]),
+        claim_star_level_from_p(claims$replicated[[i]])
+      )
+      upgrade(i, sig)
+    }
+  }
+
+  coef_idx <- which(stats == "coef")
+  se_idx <- which(stats == "se")
+  if (length(coef_idx) && length(se_idx) &&
+      "published" %in% names(claims) && "replicated" %in% names(claims)) {
+    for (i in coef_idx) {
+      mates <- se_idx[keys[se_idx] == keys[[i]]]
+      if (!length(mates)) {
+        next
+      }
+      j <- mates[[1]]
+      sig <- claim_significance_grade(
+        claims$published[[i]],
+        claims$replicated[[i]],
+        claim_star_level(claims$published[[i]], claims$published[[j]]),
+        claim_star_level(claims$replicated[[i]], claims$replicated[[j]])
+      )
+      upgrade(i, sig)
+      upgrade(j, sig)
+    }
+  }
+
+  claims$display_grade <- grades
+  claims
+}
+
+#' Worst display grade for one exhibit's claims
+#' @keywords internal
+exhibit_display_grade <- function(claims) {
+  if (is.null(claims) || !nrow(claims)) {
+    return("")
+  }
+  if (!"display_grade" %in% names(claims)) {
+    claims <- grade_display_claims(claims)
+  }
+  worst_display_grade(claims$display_grade)
+}
+
+#' Exhibit grades from a saved coefficient audit
+#' @keywords internal
+study_exhibit_display_grades <- function(folder, registry_root = NULL) {
+  folder <- as.character(folder %|na|% "")
+  if (!nzchar(folder)) {
+    return(stats::setNames(character(0), character(0)))
+  }
+  report <- read_study_coef_audit(folder, registry_root = registry_root)
+  if (is.null(report) || !nrow(report) || !"exhibit" %in% names(report)) {
+    return(stats::setNames(character(0), character(0)))
+  }
+  graded <- grade_display_claims(report)
+  exhibits <- unique(as.character(graded$exhibit))
+  grades <- vapply(exhibits, function(ex) {
+    exhibit_display_grade(graded[as.character(graded$exhibit) == ex, , drop = FALSE])
+  }, character(1))
+  stats::setNames(grades, exhibits)
+}
+
+#' HTML for the display color legend
+#' @keywords internal
+display_color_legend_html <- function() {
+  item <- function(color, text) {
+    sprintf(
+      "<li><span style=\"color:%s;font-weight:600\">&#9632;</span> %s</li>",
+      color,
+      text
+    )
+  }
+  paste0(
+    "<div class=\"display-color-legend\">",
+    "<p>Audited numbers use these colors. The exhibit in the list takes the most severe color among the audited numbers in that table.</p>",
+    "<ul>",
+    item("#212529", "Black: not audited."),
+    item("#1b7f3a", "Green: the printed digits match the paper."),
+    item("#7cb342", "Yellow-green: the printed digits differ, and the gap is within tolerance."),
+    item("#e67e22", "Orange: the gap is past tolerance, and the change is not a red significance change."),
+    item("#c0392b", "Red: significance changes. Stars change at .10, .05, or .01 and the sign stays the same, or a significantly positive estimate becomes significantly negative, or the reverse."),
+    item("#6c757d", "Grey: an added analysis that is not in the published table."),
+    "</ul>",
+    "<p>Tolerance is one unit in the last printed place: 0.001 for three digits, 0.01 for two digits, 0.1 for one digit. Counts are exact. A larger recorded tolerance is kept. Universal zero tolerance requires printed-digit agreement.</p>",
+    "<p>Significance is judged from the coefficient and standard error together. A sign change is orange when either side is insignificant. If the coefficient and the standard error both differ and the stars change, both take the same color. An exact printed match stays green. A standard error with no paired coefficient, and other statistics that are not significance tests, use the magnitude colors only.</p>",
+    "<p>Known deviations use these same colors. The deviation memo is the explanation.</p>",
+    "</div>"
+  )
 }
 
 #' Highlight one parsed HTML table
@@ -523,7 +874,11 @@ highlight_one_html_table <- function(html, claims) {
   }
 
   for (i in seq_len(nrow(claims))) {
-    status <- as.character(claims$status[[i]] %|na|% "")
+    status <- if ("display_grade" %in% names(claims)) {
+      as.character(claims$display_grade[[i]] %|na|% "")
+    } else {
+      as.character(claims$status[[i]] %|na|% "")
+    }
     color <- audit_status_color(status)
     if (is.na(color)) {
       next
@@ -561,36 +916,43 @@ highlight_one_html_table <- function(html, claims) {
   sub(body, new_body, html, fixed = TRUE)
 }
 
-#' Apply green/red/orange highlighting to audited numbers in HTML tables
+#' Apply display-grade highlighting to audited numbers in HTML tables
 #' @keywords internal
 highlight_html_coef_deviations <- function(html, claims) {
   html <- as.character(html[[1]] %|na|% "")
   if (!nzchar(html) || is.null(claims) || !nrow(claims)) {
     return(html)
   }
+  claims <- grade_display_claims(claims)
   blocks <- extract_html_table_contexts(html)
   if (!length(blocks)) {
     return(html)
   }
-  for (block in blocks) {
-    tab_claims <- claims_for_html_table(claims, block$context)
-    html <- sub(block$html, highlight_one_html_table(block$html, tab_claims), html, fixed = TRUE)
-  }
+  assigned <- vector("list", length(blocks))
+  unresolved <- list()
   for (i in seq_len(nrow(claims))) {
-    located <- FALSE
-    for (block in extract_html_table_contexts(html)) {
-      tab_claims <- claims_for_html_table(claims[i, , drop = FALSE], block$context)
-      if (!nrow(tab_claims)) {
-        next
-      }
-      if (!is.null(locate_parsed_claim(parse_html_table_cells(block$html), tab_claims))) {
-        located <- TRUE
-        break
-      }
+    hit <- locate_claim_block(blocks, claims[i, , drop = FALSE])
+    if (is.null(hit)) {
+      unresolved[[length(unresolved) + 1L]] <- claims[i, , drop = FALSE]
+      next
     }
-    if (!located) {
-      html <- highlight_unique_replicated_number(html, claims[i, , drop = FALSE])
+    assigned[[hit$index]] <- rbind(assigned[[hit$index]], claims[i, , drop = FALSE])
+  }
+  for (i in seq_along(blocks)) {
+    tab_claims <- assigned[[i]]
+    if (is.null(tab_claims) || !nrow(tab_claims)) {
+      next
     }
+    painted <- highlight_one_html_table(blocks[[i]]$html, tab_claims)
+    html <- sub(
+      blocks[[i]]$html,
+      painted,
+      html,
+      fixed = TRUE
+    )
+  }
+  for (claim in unresolved) {
+    html <- highlight_unique_replicated_number(html, claim)
   }
   html
 }
@@ -624,6 +986,127 @@ extract_html_table_contexts <- function(html) {
   })
 }
 
+#' Phrases that can tie a claim to one panel heading
+#' @keywords internal
+claim_table_context_phrases <- function(claim) {
+  phrases <- character(0)
+  sample <- claim_chr_field(claim, "sample", "")
+  if (nzchar(sample)) {
+    phrases <- c(phrases, normalize_html_label(sample))
+  }
+  model <- claim_chr_field(claim, "model", "")
+  if (nzchar(model)) {
+    phrases <- c(phrases, normalize_html_label(model))
+    if (grepl("^p[0-9]+$", model, ignore.case = TRUE)) {
+      n <- suppressWarnings(as.integer(sub("^[pP]", "", model)))
+      if (is.finite(n) && n >= 1L && n <= 30L) {
+        roman <- tolower(as.character(utils::as.roman(n)))
+        phrases <- c(
+          phrases,
+          paste("panel", n),
+          paste("panel", roman),
+          paste("column", n),
+          paste("col", n)
+        )
+      }
+    }
+  }
+  unique(phrases[nzchar(phrases)])
+}
+
+#' Whether a claim's panel label appears in this table heading
+#' @keywords internal
+claim_matches_table_context <- function(claim, context) {
+  ctx <- paste0(" ", normalize_html_label(context), " ")
+  if (!nzchar(trimws(ctx))) {
+    return(FALSE)
+  }
+  phrases <- claim_table_context_phrases(claim)
+  if (!length(phrases)) {
+    return(FALSE)
+  }
+  any(vapply(phrases, function(phrase) {
+    grepl(paste0(" ", phrase, " "), ctx, fixed = TRUE)
+  }, logical(1)))
+}
+
+#' Printed display token for a claim's replicated value
+#' @keywords internal
+claim_replicated_printed <- function(claim) {
+  replicated <- suppressWarnings(as.numeric(claim$replicated[[1]] %|na|% NA))
+  digits <- suppressWarnings(as.integer(claim$digits[[1]] %|na|% NA))
+  if (!is.finite(replicated)) {
+    return("")
+  }
+  if (is.finite(digits) && digits >= 0L) {
+    return(sprintf(paste0("%.", digits, "f"), replicated))
+  }
+  format(replicated, scientific = FALSE, trim = TRUE)
+}
+
+#' Choose the one table that belongs to a claim
+#'
+#' Repeated row and column labels can locate the same claim in several
+#' panels. Prefer a unique panel heading, then a unique printed value.
+#' Leave the claim unpainted when the table is still ambiguous.
+#' @keywords internal
+locate_claim_block <- function(blocks, claim) {
+  if (!length(blocks)) {
+    return(NULL)
+  }
+  hits <- list()
+  for (i in seq_along(blocks)) {
+    tab_claims <- claims_for_html_table(claim, blocks[[i]]$context)
+    if (!nrow(tab_claims)) {
+      next
+    }
+    parsed <- parse_html_table_cells(blocks[[i]]$html)
+    loc <- locate_parsed_claim(parsed, claim)
+    if (is.null(loc)) {
+      next
+    }
+    hits[[length(hits) + 1L]] <- list(index = i, parsed = parsed, loc = loc)
+  }
+  if (!length(hits)) {
+    return(NULL)
+  }
+  if (length(hits) == 1L) {
+    return(hits[[1]])
+  }
+  ctx_hits <- Filter(function(hit) {
+    claim_matches_table_context(claim, blocks[[hit$index]]$context)
+  }, hits)
+  if (length(ctx_hits) == 1L) {
+    return(ctx_hits[[1]])
+  }
+  pool <- if (length(ctx_hits)) ctx_hits else hits
+  printed <- claim_replicated_printed(claim)
+  html_part <- claim_chr_field(claim, "html_part", claim_chr_field(claim, "statistic", "coef"))
+  digits <- suppressWarnings(as.integer(claim$digits[[1]] %|na|% NA))
+  if (nzchar(printed)) {
+    num_hits <- Filter(function(hit) {
+      row_cells <- hit$parsed$rows[[hit$loc$row]]$cells
+      if (hit$loc$col > length(row_cells)) {
+        return(FALSE)
+      }
+      displayed <- extract_html_part_number(row_cells[[hit$loc$col]], html_part)
+      if (!is.finite(displayed)) {
+        return(FALSE)
+      }
+      shown <- if (is.finite(digits) && digits >= 0L) {
+        sprintf(paste0("%.", digits, "f"), displayed)
+      } else {
+        format(displayed, scientific = FALSE, trim = TRUE)
+      }
+      identical(shown, printed)
+    }, pool)
+    if (length(num_hits) == 1L) {
+      return(num_hits[[1]])
+    }
+  }
+  NULL
+}
+
 #' Keep claims whose sample matches this table's heading, when possible
 #' @keywords internal
 claims_for_html_table <- function(claims, context) {
@@ -652,9 +1135,13 @@ claims_for_html_table <- function(claims, context) {
 #' Conservative fallback: highlight a unique replicated number in the HTML
 #' @keywords internal
 highlight_unique_replicated_number <- function(html, claim) {
-  status <- as.character(claim$status[[1]] %|na|% "")
+  status <- if ("display_grade" %in% names(claim)) {
+    as.character(claim$display_grade[[1]] %|na|% "")
+  } else {
+    as.character(claim$status[[1]] %|na|% "")
+  }
   color <- audit_status_color(status)
-  if (is.na(color) || identical(status, "match")) {
+  if (is.na(color) || status %in% c("exact", "match")) {
     return(html)
   }
   replicated <- suppressWarnings(as.numeric(claim$replicated[[1]]))

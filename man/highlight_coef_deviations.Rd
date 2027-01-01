@@ -5,8 +5,12 @@
 \title{Highlight audited numbers on baked display HTML}
 \description{
 Applies to any audited displayed number: coefficients, z/t, SE, p, N, R2,
-and summary statistics. Unaudited numbers stay black. Audited matches are
-green; audited failures are red; audited matches to a correction (not the
-original) are orange. Hover text shows the published number.
+and summary statistics. Unaudited numbers stay black. Printed matches are
+green. A printed difference within tolerance is yellow-green. A larger
+difference is orange, unless it changes significance, in which case it is
+red. The exhibit in the Shiny list takes the most severe color among
+its audited numbers.
+Hover text shows the published number. The color rules are listed by
+\code{\link[=display_color_legend_html]{display_color_legend_html()}}.
 }
 \keyword{internal}

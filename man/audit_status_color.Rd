@@ -2,11 +2,11 @@
 % Please edit documentation in R/highlight_coef_deviations.R
 \name{audit_status_color}
 \alias{audit_status_color}
-\title{Color for an audit status; unaudited stays black/unmarked}
+\title{Color for a display grade or legacy audit status}
 \usage{
 audit_status_color(status)
 }
 \description{
-Color for an audit status; unaudited stays black/unmarked
+Color for a display grade or legacy audit status
 }
 \keyword{internal}

@@ -101,10 +101,12 @@ exhibit_step_audit_status <- function(jobs_subset) {
   } else {
     rep(FALSE, nrow(jobs_subset))
   }
-  success <- if ("success" %in% names(jobs_subset)) {
-    as.logical(jobs_subset$success)
-  } else if ("run_ok" %in% names(jobs_subset)) {
+  # build_ok is the run/audit tick. `success` is false when the run
+  # succeeded and the ground-truth check failed, so prefer `run_ok`.
+  success <- if ("run_ok" %in% names(jobs_subset)) {
     as.logical(jobs_subset$run_ok)
+  } else if ("success" %in% names(jobs_subset)) {
+    as.logical(jobs_subset$success)
   } else {
     rep(NA, nrow(jobs_subset))
   }

@@ -6,9 +6,9 @@
 \description{
 After a study audit, write a capped per-study coefficient report under
 \verb{registry/audit_coef/}. Display reads that report (or truth vs displayed
-cells). Unaudited cells stay black; audited matches are green; audited
-failures are red; audited matches to a correction (not the original) are
-orange.
+cells). Cell colors follow the display grades: exact, within tolerance,
+past tolerance, or a significance change. A table takes the most severe
+grade among its audited numbers.
 }
 \details{
 Size cap (documented): at most \code{AUDIT_COEF_MAX_ROWS} rows and

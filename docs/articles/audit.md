@@ -212,7 +212,7 @@ Registry jobs feed the prebuilt exhibit TOC at
 
 | Mark | Field | Meaning |
 |----|----|----|
-| Green | `build_ok` | Runnable audit passed (not timed out) |
+| Green | `build_ok` | Runnable audit passed (not timed out). A ground-truth miss does not clear this tick. |
 | Blue | `verified` ← `substantive_ok` | ≥1 published-value claim checked and all matched |
 | Muted | `NA` | Not yet checked, or a Coppock-style layout that leaves a missing figure check unchecked |
 

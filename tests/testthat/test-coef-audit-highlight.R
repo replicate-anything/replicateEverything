@@ -1,18 +1,61 @@
-test_that("classify_coef_claim distinguishes match, known, and fail", {
+test_that("classify_coef_claim uses printed digits or effective tolerance", {
   expect_identical(classify_coef_claim(1.001, 1.000, tolerance = 0.01), "match")
   expect_identical(
     classify_coef_claim(1.20, 1.00, corrected = 1.20, tolerance = 0.01),
-    "known"
+    "fail"
   )
   expect_identical(
     classify_coef_claim(1.20, 1.00, known_flag = TRUE, tolerance = 0.01),
-    "known"
+    "fail"
   )
   expect_identical(classify_coef_claim(1.20, 1.00, tolerance = 0.01), "fail")
   expect_identical(classify_coef_claim(1.004, 1.000, digits = 2, tolerance = NA), "match")
+  expect_identical(classify_coef_claim(1.206, 1.20, digits = 2, tolerance = 0.005), "match")
+  expect_identical(classify_coef_claim(1.22, 1.20, digits = 2, tolerance = 0.005), "fail")
 })
 
-test_that("highlight marks match green, fail red, known orange, unaudited black", {
+test_that("display grades separate exact, within tolerance, and past tolerance", {
+  claims <- data.frame(
+    statistic = c("coef", "nobs", "mean"),
+    published = c(1.20, 100, 8.05),
+    replicated = c(1.20, 100, 8.06),
+    digits = c(2L, 0L, 2L),
+    tolerance = c(0.005, 0, 0.005),
+    stringsAsFactors = FALSE
+  )
+  graded <- grade_display_claims(claims)
+  expect_identical(graded$display_grade, c("exact", "exact", "within"))
+  past <- claims
+  past$replicated[[3]] <- 8.20
+  expect_identical(grade_display_claims(past)$display_grade[[3]], "minor")
+})
+
+test_that("significance changes color a coefficient and its standard error", {
+  claims <- data.frame(
+    model = "m1",
+    term = c("x", "x", "z", "z"),
+    statistic = c("coef", "se", "coef", "se"),
+    html_row = c("x", "x", "z", "z"),
+    html_col = c("I", "I", "I", "I"),
+    published = c(0.50, 0.20, 0.50, 0.20),
+    replicated = c(0.50, 0.40, -0.50, 0.20),
+    digits = c(2L, 2L, 2L, 2L),
+    tolerance = c(0.01, 0.01, 0.01, 0.01),
+    stringsAsFactors = FALSE
+  )
+  graded <- grade_display_claims(claims)
+  expect_identical(graded$display_grade[[1]], "exact")
+  expect_identical(graded$display_grade[[2]], "major")
+  expect_identical(graded$display_grade[[3]], "major")
+  expect_identical(graded$display_grade[[4]], "exact")
+  small_sign <- claims[3:4, ]
+  small_sign$published <- c(0.04, 0.20)
+  small_sign$replicated <- c(-0.04, 0.20)
+  expect_identical(grade_display_claims(small_sign)$display_grade[[1]], "minor")
+  expect_identical(exhibit_display_grade(graded), "major")
+})
+
+test_that("highlight marks exact green, within yellow-green, past tolerance orange, and unaudited black", {
   html <- paste0(
     "<table><thead><tr><th>Independent Variable</th><th>I</th><th>II</th></tr></thead>",
     "<tbody>",
@@ -29,22 +72,24 @@ test_that("highlight marks match green, fail red, known orange, unaudited black"
     html_part = c("coef", "z", "coef", "coef", "nobs", "r2"),
     published = c(1.234, 2.00, 1.100, 0.400, 1482, 0.40),
     replicated = c(1.234, 2.00, 9.999, 0.500, 1482, 0.42),
-    status = c("match", "match", "fail", "known", "match", "fail"),
+    status = c("match", "match", "fail", "fail", "match", "fail"),
     pass = c(TRUE, TRUE, FALSE, FALSE, TRUE, FALSE),
-    known = c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE),
+    known = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
     note = c("", "", "", "erratum", "", ""),
     digits = c(3, 2, 3, 3, 0, 2),
+    tolerance = c(0.001, 0.01, 0.001, 0.001, 0, 0.01),
     stringsAsFactors = FALSE
   )
   out <- highlight_html_coef_deviations(html, claims)
   expect_match(out, "style=\"color:#1b7f3a\"[^>]*>1.234")
   expect_match(out, "style=\"color:#1b7f3a\"[^>]*>2.00")
-  expect_match(out, "style=\"color:red\"[^>]*>9.999")
+  expect_match(out, "style=\"color:#e67e22\"[^>]*>9.999")
   expect_match(out, "title=\"Published: 1.1")
   expect_match(out, "style=\"color:#e67e22\"[^>]*>0.500")
-  expect_match(out, "Known deviation: erratum")
+  expect_false(grepl("Known deviation", out, fixed = TRUE))
   expect_match(out, "style=\"color:#1b7f3a\"[^>]*>1,482")
-  expect_match(out, "style=\"color:red\"[^>]*>0.42")
+  expect_match(out, "style=\"color:#e67e22\"[^>]*>0.42")
+  expect_false(grepl("outline:2px", out, fixed = TRUE))
   expect_false(grepl("re-coef-dev[^>]*>3.210", out))
   expect_false(grepl("re-coef-dev[^>]*>900", out))
   expect_match(sanitize_display_html(out), "re-coef-dev")
@@ -73,9 +118,38 @@ test_that("audited errors color in red, including NA and bracketed z", {
     stringsAsFactors = FALSE
   )
   out <- highlight_html_coef_deviations(html, claims)
-  expect_match(out, "style=\"color:red\"[^>]*>0.111")
-  expect_match(out, "style=\"color:red\"[^>]*>NA")
+  expect_match(out, "style=\"color:#e67e22\"[^>]*>0.111")
+  expect_match(out, "style=\"color:#c0392b\"[^>]*>NA")
   expect_match(out, "title=\"Published: -0.038")
+})
+
+test_that("repeated panel labels keep each published hover on its own table", {
+  html <- paste0(
+    "<h4>Panel I</h4>",
+    "<table><thead><tr><th></th><th>RUF Abductees</th></tr></thead>",
+    "<tbody><tr><td>Interaction</td><td>-1.40<br/>[0.82]</td></tr></tbody></table>",
+    "<h4>Panel IV</h4>",
+    "<table><thead><tr><th></th><th>RUF Abductees</th></tr></thead>",
+    "<tbody><tr><td>Interaction</td><td>-0.68<br/>[0.21]</td></tr></tbody></table>"
+  )
+  claims <- data.frame(
+    model = c("p1", "p4"),
+    html_row = c("Interaction", "Interaction"),
+    html_col = c("RUF Abductees", "RUF Abductees"),
+    html_part = c("se", "se"),
+    statistic = c("se", "se"),
+    published = c(0.83, 0.21),
+    digits = c(2L, 2L),
+    status = c("fail", "match"),
+    note = c("", ""),
+    stringsAsFactors = FALSE
+  )
+  out <- highlight_html_coef_deviations(html, claims)
+  panel_iv <- sub(".*<h4>Panel IV</h4>", "", out)
+  expect_match(panel_iv, "title=\"Published: 0.21\"")
+  expect_false(grepl("Published: 0.83", panel_iv, fixed = TRUE))
+  expect_match(panel_iv, "style=\"color:#1b7f3a\"[^>]*>0.21")
+  expect_match(out, "title=\"Published: 0.83\"")
 })
 
 test_that("sample headings keep panel tables from sharing one claim", {
@@ -93,13 +167,15 @@ test_that("sample headings keep panel tables from sharing one claim", {
     statistic = "mean",
     html_part = "mean",
     published = 8.05,
+    replicated = 8.1,
+    digits = 2L,
     status = "fail",
     note = "",
     stringsAsFactors = FALSE
   )
   out <- highlight_html_coef_deviations(html, claims)
   expect_false(grepl("re-coef-dev[^>]*>8.3", out))
-  expect_match(out, "style=\"color:red\"[^>]*>8.1")
+  expect_match(out, "style=\"color:#e67e22\"[^>]*>8.1")
 })
 
 test_that("modelsummary standard errors color the following blank row", {
@@ -115,14 +191,16 @@ test_that("modelsummary standard errors color the following blank row", {
     term = c("avexpr", "avexpr", "avexpr"),
     statistic = c("coef", "se", "nobs"),
     html_part = c("coef", "se", "nobs"),
-    published = c(0.52, 0.06, 64),
+    published = c(0.52, 0.20, 64),
+    replicated = c(0.52, 0.06, 64),
+    digits = c(2L, 2L, 0L),
     status = c("match", "fail", "match"),
     note = c("", "", ""),
     stringsAsFactors = FALSE
   )
   out <- highlight_html_coef_deviations(html, claims)
   expect_match(out, "style=\"color:#1b7f3a\"[^>]*>0.52")
-  expect_match(out, "style=\"color:red\"[^>]*>0.06")
+  expect_match(out, "style=\"color:#e67e22\"[^>]*>0.06")
   expect_match(out, "style=\"color:#1b7f3a\"[^>]*>64")
 })
 
@@ -146,7 +224,7 @@ test_that("model and term locate an audited coefficient without html_row", {
   )
   out <- highlight_html_coef_deviations(html, claims)
   expect_match(out, "style=\"color:#1b7f3a\"[^>]*>0.204")
-  expect_match(out, "style=\"color:red\"[^>]*>0.999")
+  expect_match(out, "style=\"color:#c0392b\"[^>]*>0.999")
 })
 
 test_that("cap_coef_audit_report keeps failures first and respects the row cap", {
@@ -162,6 +240,29 @@ test_that("cap_coef_audit_report keeps failures first and respects the row cap",
   expect_equal(nrow(capped$report), 3L)
   expect_equal(capped$report$status[[1]], "fail")
   expect_true(all(capped$report$status[1:2] %in% c("fail", "known")))
+})
+
+test_that("multi-row headers still locate roman-numeral columns", {
+  html <- paste0(
+    "<table><thead>",
+    "<tr><th></th><th>I</th><th>II</th></tr>",
+    "<tr><th>Measure of Strength/Weakness</th><th>Instability</th><th>Strong</th></tr>",
+    "</thead><tbody>",
+    "<tr><td>Natural resources</td><td>2.415<br/>(3.93)</td><td>8.537<br/>(3.36)</td></tr>",
+    "</tbody></table>"
+  )
+  parsed <- parse_html_table_cells(html)
+  expect_equal(unname(parsed$headers), c("", "i", "ii"))
+  claim <- data.frame(
+    html_row = "Natural resources",
+    html_col = "II",
+    html_part = "coef",
+    statistic = "coef",
+    stringsAsFactors = FALSE
+  )
+  loc <- locate_parsed_claim(parsed, claim)
+  expect_equal(loc$col, 3L)
+  expect_equal(extract_html_part_number(parsed$rows[[loc$row]]$cells[[loc$col]], "coef"), 8.537)
 })
 
 test_that("multi-key locators distinguish repeated html_row labels", {
@@ -245,4 +346,10 @@ test_that("write_study_coef_audit writes a capped CSV and JSON sidecar", {
   expect_equal(meta$max_rows, AUDIT_COEF_MAX_ROWS)
   expect_equal(meta$max_bytes, AUDIT_COEF_MAX_BYTES)
   expect_false(isTRUE(meta$truncated))
+})
+
+test_that("color legend includes grey for added analyses", {
+  html <- display_color_legend_html()
+  expect_match(html, "#6c757d")
+  expect_match(html, "Grey: an added analysis that is not in the published table.")
 })

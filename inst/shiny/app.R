@@ -1437,6 +1437,77 @@ study_materials_info <- function(doi, folder = NULL, repo = NULL) {
   ))
 }
 
+study_mismatch_memo_ui <- function(
+  doi,
+  study_root = NULL,
+  folder = NULL,
+  repo = NULL
+) {
+  memo <- tryCatch(
+    replicate_fn(
+      "resolve_study_mismatch_memo",
+      doi = doi,
+      study_root = study_root,
+      registry_root = getOption("replicateEverything.registry_root", NULL),
+      folder = folder,
+      repo = repo
+    ),
+    error = function(e) NULL
+  )
+  if (is.null(memo) || !isTRUE(memo$present)) {
+    return(NULL)
+  }
+  href <- as.character(memo$href %|na|% "")
+  repo_chr <- as.character(repo %|na|% "")
+  if (nzchar(href) && !grepl("^https?://", href, ignore.case = TRUE)) {
+    href <- paste0(
+      "https://replicate-anything.github.io/registry/",
+      href
+    )
+  } else if (!nzchar(href) && nzchar(repo_chr)) {
+    href <- paste0(
+      "https://github.com/",
+      repo_chr,
+      "/blob/main/notes/mismatches.md"
+    )
+  }
+  if (!nzchar(href)) {
+    return(NULL)
+  }
+  tags$p(
+    class = "study-mismatch-memo mb-0",
+    strong("Notes: "),
+    tags$a(href = href, target = "_blank", rel = "noopener", "Deviation memo")
+  )
+}
+
+study_color_legend_ui <- function() {
+  tags$p(
+    class = "study-color-legend mb-0",
+    tags$a(
+      href = "#",
+      onclick = "Shiny.setInputValue('display_color_legend', Date.now(), {priority: 'event'}); return false;",
+      "Color key"
+    )
+  )
+}
+
+display_html_uses_audit_colors <- function(html) {
+  grepl("re-coef-dev", as.character(html[[1]] %|na|% ""), fixed = TRUE)
+}
+
+display_html_ui <- function(html, class = "replication-table table-responsive") {
+  html <- as.character(html[[1]] %|na|% "")
+  html <- replicate_fn("sanitize_display_html", html)
+  tags$div(
+    class = class,
+    if (display_html_uses_audit_colors(html)) {
+      study_color_legend_ui()
+    },
+    HTML(html)
+  )
+}
+
 study_materials_summary_ui <- function(
   doi,
   folder = NULL,
@@ -3573,13 +3644,12 @@ audit_status_check_icon_svg <- function() {
   ))
 }
 
-audit_status_cross_icon_svg <- function() {
+audit_status_fail_icon_svg <- function() {
   HTML(paste0(
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" ',
-    'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" ',
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-    '<path d="M18 6L6 18"></path>',
-    '<path d="M6 6l12 12"></path>',
+    'viewBox="0 0 24 24" aria-hidden="true">',
+    '<text x="12" y="18.5" text-anchor="middle" fill="currentColor" ',
+    'font-size="18" font-weight="700" font-family="Georgia, serif">!</text>',
     "</svg>"
   ))
 }
@@ -3673,7 +3743,7 @@ exhibit_audit_bool_mark <- function(
       class = "exhibit-audit-status exhibit-audit-fail",
       title = title_false,
       `aria-label` = title_false,
-      audit_status_cross_icon_svg()
+      audit_status_fail_icon_svg()
     )
   } else {
     tags$span(
@@ -3718,7 +3788,50 @@ exhibit_audit_runtime_mark <- function(audit, engine = NULL) {
 #'
 #' Status follows the currently selected engine's TOC/audit entry (not an
 #' AND across bilingual siblings).
-exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL, doi = NULL) {
+replication_label_ui <- function(label, label_full, entry = NULL, doi = NULL, folder = NULL) {
+  grade <- exhibit_display_grade_for_entry(entry, doi = doi, folder = folder)
+  color <- exhibit_grade_color(grade)
+  tags$span(
+    label,
+    class = "replication-label",
+    title = label_full,
+    style = if (nzchar(grade) && !is.na(color)) paste0("color:", color, ";") else NULL
+  )
+}
+
+exhibit_display_grade_for_entry <- function(entry = NULL, doi = NULL, folder = NULL) {
+  what <- as.character(entry$id %|na|% entry$object %|na|% "")
+  if (!nzchar(what)) {
+    return("")
+  }
+  folder_chr <- as.character(folder %|na|% "")
+  if (!nzchar(folder_chr) && !is.null(doi) && nzchar(as.character(doi[[1]] %|na|% ""))) {
+    folder_chr <- tryCatch(
+      replicate_fn("doi_to_registry_folder", doi),
+      error = function(e) ""
+    )
+  }
+  if (!nzchar(folder_chr)) {
+    return("")
+  }
+  grades <- tryCatch(
+    replicate_fn("study_exhibit_display_grades", folder_chr),
+    error = function(e) character(0)
+  )
+  if (!length(grades) || !what %in% names(grades)) {
+    return("")
+  }
+  as.character(grades[[what]] %|na|% "")
+}
+
+exhibit_grade_color <- function(grade) {
+  tryCatch(
+    replicate_fn("audit_status_color", grade),
+    error = function(e) NA_character_
+  )
+}
+
+exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL, doi = NULL, folder = NULL) {
   if (is.null(engine) || !nzchar(as.character(engine %|na|% ""))) {
     engine <- tryCatch(entry_engine(entry), error = function(e) NULL)
   }
@@ -3750,6 +3863,40 @@ exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL, doi = NULL)
       error = function(e) ""
     )
   }
+  grade <- exhibit_display_grade_for_entry(entry, doi = doi, folder = folder)
+  grade_color <- exhibit_grade_color(grade)
+  verified_mark <- if (nzchar(grade) && !is.na(grade_color)) {
+    mark_title <- exhibit_audit_title(
+      switch(
+        grade,
+        exact = "Printed digits match",
+        within = "Within tolerance",
+        minor = "Past tolerance",
+        major = "Significance change",
+        "Ground-truth check"
+      ),
+      engine
+    )
+    tags$span(
+      class = paste("exhibit-audit-status", paste0("exhibit-audit-grade-", grade)),
+      title = mark_title,
+      `aria-label` = mark_title,
+      style = paste0("color:", grade_color, ";"),
+      if (grade %in% c("exact", "within")) {
+        audit_status_check_icon_svg()
+      } else {
+        audit_status_fail_icon_svg()
+      }
+    )
+  } else {
+    exhibit_audit_bool_mark(
+      audit$verified,
+      title_true = exhibit_audit_title("Numbers verified against ground truth", engine),
+      title_false = exhibit_audit_title("Ground-truth check failed", engine),
+      title_na = exhibit_audit_title("Ground-truth verification N/A", engine),
+      pass_class = "exhibit-audit-verified"
+    )
+  }
   tags$span(
     class = "exhibit-audit-cluster",
     title = if (nzchar(last_checked)) paste0("Last checked ", last_checked) else NULL,
@@ -3760,13 +3907,7 @@ exhibit_row_audit_status_ui <- function(entry = NULL, engine = NULL, doi = NULL)
       title_na = exhibit_audit_title("Build audit unknown", engine),
       pass_class = "exhibit-audit-build"
     ),
-    exhibit_audit_bool_mark(
-      audit$verified,
-      title_true = exhibit_audit_title("Numbers verified against ground truth", engine),
-      title_false = exhibit_audit_title("Ground-truth check failed", engine),
-      title_na = exhibit_audit_title("Ground-truth verification N/A", engine),
-      pass_class = "exhibit-audit-verified"
-    ),
+    verified_mark,
     exhibit_audit_runtime_mark(audit, engine = engine),
     if (nzchar(last_checked)) {
       tags$span(
@@ -5385,7 +5526,7 @@ as_figure_ui <- function(result) {
           if (length(image_paths) + length(html_paths) > 1L) {
             tags$div(class = "small text-muted mb-1", basename(p))
           },
-          HTML(replicate_fn("sanitize_display_html", html))
+          display_html_ui(html, class = NULL)
         )
       }
       if (length(panels)) {
@@ -5542,27 +5683,20 @@ as_table_ui <- function(result) {
     }
     if (identical(ext, "html")) {
       html <- paste(readLines(obj, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-      return(tags$div(
-        class = "replication-table table-responsive",
-        HTML(replicate_fn("sanitize_display_html", html))
-      ))
+      return(display_html_ui(html))
     }
   }
 
   if (is.character(obj) && length(obj) == 1 && grepl("<table|<pre", obj, ignore.case = TRUE)) {
-    html <- if (grepl("<table", obj, ignore.case = TRUE)) {
-      replicate_fn("sanitize_display_html", obj)
-    } else {
-      obj
-    }
-    return(tags$div(
-      class = "replication-table table-responsive",
-      HTML(replicate_fn("sanitize_display_html", html))
-    ))
+    return(display_html_ui(obj))
   }
 
   if (is.character(obj) && length(obj) == 1 && grepl("^\\s*<", obj)) {
-    return(HTML(replicate_fn("sanitize_display_html", obj)))
+    html <- replicate_fn("sanitize_display_html", obj)
+    if (display_html_uses_audit_colors(html)) {
+      return(display_html_ui(html))
+    }
+    return(HTML(html))
   }
 
   if (is.data.frame(obj) || is.matrix(obj)) {
@@ -5577,10 +5711,7 @@ as_table_ui <- function(result) {
       ext <- tolower(tools::file_ext(path))
       if (identical(ext, "html")) {
         html <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-        return(tags$div(
-          class = "replication-table table-responsive",
-          HTML(replicate_fn("sanitize_display_html", html))
-        ))
+        return(display_html_ui(html))
       }
       if (ext %in% c("xlsx", "xlsm", "xls")) {
         return(xlsx_preview_ui(path))
@@ -7388,6 +7519,11 @@ ui <- tagList(
     .exhibit-audit-verified {
       color: #0d6efd;
     }
+    .exhibit-audit-grade-exact { color: #1b7f3a; }
+    .exhibit-audit-grade-within { color: #7cb342; }
+    .exhibit-audit-grade-minor { color: #e67e22; }
+    .exhibit-audit-grade-major { color: #c0392b; }
+    .study-color-legend { margin-top: 0.15rem; }
     .exhibit-audit-fail {
       color: #dc3545;
     }
@@ -9258,6 +9394,13 @@ server <- function(input, output, session) {
                 error = function(e) character(0)
               )
             ),
+            study_mismatch_memo_ui(
+              state$doi,
+              study_root = state$local_study_root,
+              folder = state$registry_folder,
+              repo = state$registry_repo
+            ),
+            study_color_legend_ui(),
             study_dag_link_ui(
               state$doi,
               folder = state$registry_folder,
@@ -9603,7 +9746,7 @@ server <- function(input, output, session) {
       }
       return(tags$div(
         class = row_class,
-        tags$span(label, class = "replication-label", title = label_full),
+        replication_label_ui(label, label_full, sel_entry, doi = state$doi, folder = state$registry_folder),
         tags$div(
           class = "replication-actions",
           if (row_engine_count(row) > 1L) {
@@ -9611,7 +9754,7 @@ server <- function(input, output, session) {
           } else if (req_eng %in% c("mathematica", "wolfram", "wolframscript")) {
             tags$span(class = "engine-badge", title = "Mathematica", engine_icon_mathematica())
           },
-          exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang, doi = state$doi),
+          exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang, doi = state$doi, folder = state$registry_folder),
           if (use_strikethrough) {
             tags$span(
               class = "blocked-reason-badge",
@@ -9646,11 +9789,11 @@ server <- function(input, output, session) {
     }
     tags$div(
       class = row_class,
-      tags$span(label, class = "replication-label", title = label_full),
+      replication_label_ui(label, label_full, sel_entry, doi = state$doi, folder = state$registry_folder),
       tags$div(
         class = "replication-actions",
         engine_picks,
-        exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang, doi = state$doi),
+        exhibit_row_audit_status_ui(sel_entry, engine = dispatch_lang, doi = state$doi, folder = state$registry_folder),
         display_btn(unavailable = !isTRUE(displayable)),
         if (shiny_live_run_enabled()) {
           run_title <- "Run live replication"
@@ -11134,6 +11277,15 @@ server <- function(input, output, session) {
 
   observeEvent(input$show_study_types_guide, {
     show_study_types_guide_modal()
+  })
+
+  observeEvent(input$display_color_legend, {
+    showModal(modalDialog(
+      title = "Color key",
+      HTML(replicate_fn("display_color_legend_html")),
+      easyClose = TRUE,
+      footer = modalButton("Close")
+    ))
   })
 
   observeEvent(input$show_contribute_yaml_template, {

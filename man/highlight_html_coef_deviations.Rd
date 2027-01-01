@@ -2,11 +2,11 @@
 % Please edit documentation in R/highlight_coef_deviations.R
 \name{highlight_html_coef_deviations}
 \alias{highlight_html_coef_deviations}
-\title{Apply green/red/orange highlighting to audited numbers in HTML tables}
+\title{Apply display-grade highlighting to audited numbers in HTML tables}
 \usage{
 highlight_html_coef_deviations(html, claims)
 }
 \description{
-Apply green/red/orange highlighting to audited numbers in HTML tables
+Apply display-grade highlighting to audited numbers in HTML tables
 }
 \keyword{internal}

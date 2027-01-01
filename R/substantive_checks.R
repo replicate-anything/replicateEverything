@@ -261,6 +261,53 @@ claim_within_tolerance <- function(got, expected, tolerance = NA) {
   gap <= tol + sqrt(.Machine$double.eps)
 }
 
+#' One unit in the last printed place
+#'
+#' Digits 3 give 0.001, digits 2 give 0.01, digits 1 give 0.1. Counts
+#' (\code{digits = 0}) give 0. Missing digits give \code{NA}.
+#'
+#' @keywords internal
+claim_last_place_tolerance <- function(digits = NA) {
+  dig <- suppressWarnings(as.integer(digits))
+  if (length(dig) != 1L || !is.finite(dig) || dig < 0L) {
+    return(NA_real_)
+  }
+  if (dig == 0L) {
+    return(0)
+  }
+  10^(-dig)
+}
+
+#' Slack used for a within-tolerance comparison
+#'
+#' Counts stay exact. Otherwise the slack is the larger of the recorded
+#' tolerance and one unit in the last printed place. Universal zero
+#' tolerance sets the slack to 0.
+#'
+#' @keywords internal
+claim_effective_tolerance <- function(digits = NA, tolerance = NA) {
+  if (isTRUE(claim_zero_tolerance_enabled())) {
+    return(0)
+  }
+  floor_tol <- claim_last_place_tolerance(digits)
+  tol <- suppressWarnings(as.numeric(tolerance))
+  recorded <- if (length(tol) == 1L && is.finite(tol) && tol >= 0) tol else NA_real_
+  dig <- suppressWarnings(as.integer(digits))
+  if (length(dig) == 1L && is.finite(dig) && dig == 0L) {
+    return(0)
+  }
+  if (is.finite(floor_tol) && is.finite(recorded)) {
+    return(max(floor_tol, recorded))
+  }
+  if (is.finite(floor_tol)) {
+    return(floor_tol)
+  }
+  if (is.finite(recorded)) {
+    return(recorded)
+  }
+  NA_real_
+}
+
 #' Whether optional universal zero tolerance is on
 #'
 #' Set \code{options(replicateEverything.zero_tolerance = TRUE)} to require
@@ -273,8 +320,9 @@ claim_zero_tolerance_enabled <- function() {
 
 #' Whether a replicated number matches a published claim
 #'
-#' Default rule: a finite recorded \code{tolerance} match, or printed
-#' \code{digits} agreement. When
+#' Default rule: printed \code{digits} agreement, or a gap within the
+#' effective tolerance. That slack is one unit in the last printed place,
+#' or a larger recorded tolerance. Counts stay exact. When
 #' \code{options(replicateEverything.zero_tolerance = TRUE)}, only the
 #' printed-digit (or exact) check is used.
 #'
@@ -289,7 +337,11 @@ claim_matches <- function(got, expected, digits = NA, tolerance = NA) {
   if (isTRUE(claim_zero_tolerance_enabled())) {
     return(isTRUE(printed))
   }
-  within <- claim_within_tolerance(got, expected, tolerance = tolerance)
+  within <- claim_within_tolerance(
+    got,
+    expected,
+    tolerance = claim_effective_tolerance(digits, tolerance)
+  )
   if (isTRUE(within)) {
     return(TRUE)
   }

@@ -1,12 +1,50 @@
 # replicateEverything 0.7.68
 
+## Display colors follow the size and significance of a deviation
+
+* Audited numbers are black when unaudited, green when the printed digits
+  match, yellow-green when the printed digits differ within tolerance,
+  orange when the gap is past tolerance, and red when significance changes.
+* Grey marks an added analysis that is not in the published table.
+* Tolerance is one unit in the last printed place. Counts stay exact. A
+  larger recorded tolerance is kept.
+* Significance is judged from the coefficient and standard error together.
+  A same-sign star change, or a move from significantly positive to
+  significantly negative, is red. A sign change while either side is
+  insignificant is orange.
+* The exhibit in the Shiny list takes the most severe color among the
+  audited numbers in that table. Known deviations use the same colors;
+  the deviation memo is the explanation.
+* Tables that use these colors show a Color key link. Tables themselves
+  are not outlined.
+* The first exhibit mark is the run audit. A successful run keeps that
+  tick when the ground-truth check fails.
+* Prep-step Display shows the saved data preview. A successful artifact
+  load is no longer reported as unavailable.
+
+## Deviation memos
+
+* A study may keep `notes/mismatches.md` for explained and unexplained
+  deviations, each split into major and minor deviations. Empty sections
+  keep the header and say `None.` `refresh_registry()` copies the memo
+  into the registry. The Shiny study header shows only a Notes link to the
+  memo. The registry audit report links to the same memo.
+
+## Display keeps panel hover values with the right table
+
+* When several tables repeat the same row labels, display paints each
+  audited number on its own panel. Hover text shows that panel’s published
+  value. A truncated coefficient-audit CSV is not used for display when the
+  study truth table is available.
+
 ## Display colors audited numbers
 
-* Display paints every located audited number: black if unaudited, green if
-  the claim matches, red if it fails, and orange if it matches a correction
-  rather than the original. Hover text shows the published value. Locators
-  cover model/term tables, sample panels, modelsummary standard-error rows,
-  and multi-key matching tables.
+* Display paints every located audited number. Hover text shows the
+  published value. Locators cover model/term tables, sample panels,
+  modelsummary standard-error rows, multi-row table headers, and
+  multi-key matching tables. The current color rules are in the section
+  above.
+* Shiny marks an audited exhibit failure with a red exclamation mark.
 
 ## Audit reports printed deviations and tolerance separately
 

@@ -179,6 +179,7 @@ sync_study_to_registry <- function(
 
   index_updated <- build_registry_index(registry_root)
   row <- registry_index_row_from_meta(meta, study_root = study_root)
+  copy_registry_mismatch_memos(registry_root, verbose = verbose)
 
   message("Synced registry stub: ", stub_path)
   message("Updated index: ", index_updated$index_path)
@@ -337,6 +338,8 @@ refresh_registry <- function(
   } else {
     refresh_registry_audit_summary(registry_root = registry_root)
   }
+
+  copy_registry_mismatch_memos(registry_root, verbose = verbose)
 
   tryCatch(
     render_registry_audit_report(registry_root = registry_root, verbose = verbose),

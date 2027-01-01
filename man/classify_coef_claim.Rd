@@ -2,7 +2,7 @@
 % Please edit documentation in R/audit_coef_report.R
 \name{classify_coef_claim}
 \alias{classify_coef_claim}
-\title{Classify one claim against published (and optional corrected) values}
+\title{Classify one claim against the published value}
 \usage{
 classify_coef_claim(
   replicated,
@@ -14,9 +14,9 @@ classify_coef_claim(
 )
 }
 \description{
-Match published -> \code{match} (green). Else a match to \code{value_corrected}
-(erratum / accepted recomputation) but not the original -> \code{known}
-(orange). Else \code{fail} (red). Unlisted cells stay unaudited (black).
-Uses \code{\link[=claim_matches]{claim_matches()}} and the truth-table tolerance / digits.
+\code{match} when printed digits agree or the gap is within the effective
+tolerance. Otherwise \code{fail}. Known deviations and corrected values stay
+in the deviation memo; they do not change this pass rule. Display colors
+are assigned separately by \code{\link[=grade_display_claims]{grade_display_claims()}}.
 }
 \keyword{internal}
